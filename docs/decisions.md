@@ -3736,3 +3736,76 @@ discounting in importance scoring, question shape from relation type)
 should land on evidence from using this reader, not on the strength of a
 3/10 overlap on 6% of the vault. Whether the ranking is *better* is still
 a judgement call the measurement enables rather than settles.
+
+---
+
+## 66. Gating the schema migration and indexing the hot paths
+
+**Context:** A review of #63's database work found two defects and one
+non-defect. The implementation is sound in design — immutable evidence with
+an append-only review overlay, an atomic idempotent session write, an
+optimistic staleness check on corrections — so this entry is narrow.
+
+**Defect 1: `_migrate()` ran on every connection.** `_connect()` called it
+unconditionally, so every `query_*` executed five DDL statements plus a
+`PRAGMA user_version` write. Measured on a 200-row table: **2.12 ms per
+read**, against 0.088 ms for the same query on a reused connection. Worse
+than the cost, `PRAGMA user_version = N` is a *write* to the database
+header, so every read needed write access — confirmed by a read-only
+connection failing with "attempt to write a readonly database". That
+partly defeated the WAL mode added in #63 specifically so the planner, MCP
+server and backup could read while another process writes.
+
+**Defect 2: the hot query shapes were full scans.** The UNIQUE index from
+#63 leads with `session_id`, so it cannot serve what scoring actually asks
+for — `(domain, concept)` with no session at all. `EXPLAIN QUERY PLAN`
+before this entry:
+
+| Query | Plan |
+|---|---|
+| evidence by domain+concept (scoring) | `SCAN evidence` |
+| mistakes by domain+concept | `SCAN mistakes` |
+| latest review for one key | `SCAN evidence_reviews` + temp B-tree |
+| evidence by session | `SEARCH` (the UNIQUE index worked here) |
+
+**Not a defect, deliberately left alone:** the archive hooks rewrite the
+whole JSON export on every write, and `write_export`'s own docstring
+already says why — the file stays consistent with the database by
+construction, it is a git-tracked diffable audit trail, and "if the store
+ever grows to where that hurts, that is the moment to revisit, not now."
+That is a considered tradeoff with a stated trigger, and the trigger is
+not met. Overriding it on scale grounds that do not yet apply would be
+worse than leaving it.
+
+**Decision:**
+
+1. `_connect()` compares `PRAGMA user_version` against `SCHEMA_VERSION` and
+   migrates only on a mismatch. `journal_mode=WAL` moved into `_migrate()`,
+   since it is a persistent property of the file and setting it is itself a
+   write; `busy_timeout` stays per-connection, where it costs nothing.
+2. `SCHEMA_VERSION` bumped to 2 — and it is now actually *compared* rather
+   than merely stamped, which is what makes an existing database pick up
+   the new indexes on its next connection.
+3. Four lookup indexes, each `COLLATE NOCASE` on the text columns to match
+   how every comparison in the module is written (without it the planner
+   will not use them for a `= ? COLLATE NOCASE` predicate):
+   `idx_evidence_domain_concept`, `idx_mistakes_domain_concept`,
+   `idx_mistakes_domain_recent` and `idx_reviews_key_latest`.
+
+`idx_mistakes_domain_recent` is `(domain, timestamp DESC)` rather than
+`timestamp` alone: the real recency shape is always filtered by domain
+first, so leading with timestamp would still scan. And no
+`concept`-without-`domain` index was added — a check of every call site
+found no caller that asks that way, so it would be an index nothing uses.
+
+**Result:** reads drop to 1.52 ms (from 2.12), a read-only connection now
+works, and all four real query shapes use an index. The remaining 1.5 ms is
+the database file open itself, inherent to open-per-query; connection reuse
+would be the next step and is not taken here — it is a lifecycle and
+thread-safety change, not a tuning one, and nothing today needs it.
+
+**Status:** Decided and built (2026-09-11). Seven new tests: a read-only
+connection succeeding, the migration running exactly once across six
+connections, an outdated database picking up a dropped index, and a
+parametrized guard asserting none of the four hot shapes falls back to
+`SCAN`. `uv run pytest`: 311 passed.

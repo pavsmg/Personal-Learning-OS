@@ -11,7 +11,12 @@ from learning_os.mistakes.models import Evidence, EvidenceReview, MistakeEntry
 # existing table definitions (SQLite cannot add CHECKs via ALTER) and
 # rely on the pydantic validation enforced on every write path plus the
 # UNIQUE index, which *can* be added to an existing table.
-SCHEMA_VERSION = 1
+#
+# decisions.md #66: bumped to 2 to add the lookup indexes below. The
+# version is now actually *compared* before migrating rather than merely
+# stamped, so raising this number is what makes an existing database pick
+# up the new indexes on its next connection.
+SCHEMA_VERSION = 2
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS mistakes (
@@ -54,6 +59,40 @@ EVIDENCE_UNIQUE_INDEX = """
 CREATE UNIQUE INDEX IF NOT EXISTS idx_evidence_session_concept
     ON evidence (session_id, domain COLLATE NOCASE, concept COLLATE NOCASE);
 """
+
+# decisions.md #66: lookup indexes for the paths that were full scans.
+# The UNIQUE index above leads with session_id, so it cannot serve the
+# most common query shape -- scoring asks for (domain, concept) with no
+# session at all. COLLATE NOCASE on each column matches how every lookup
+# in this module compares them; without it the planner won't use the
+# index for a `= ? COLLATE NOCASE` predicate.
+LOOKUP_INDEXES = (
+    """
+    CREATE INDEX IF NOT EXISTS idx_evidence_domain_concept
+        ON evidence (domain COLLATE NOCASE, concept COLLATE NOCASE);
+    """,
+    """
+    CREATE INDEX IF NOT EXISTS idx_mistakes_domain_concept
+        ON mistakes (domain COLLATE NOCASE, concept COLLATE NOCASE);
+    """,
+    # `query_mistakes(domain=..., order_by_recent=True)` is the real
+    # recency shape -- always filtered by domain first. An index on
+    # timestamp alone would not serve it, since the filter would still
+    # scan; leading with domain lets one index satisfy both the WHERE and
+    # the ORDER BY, so the LIMIT stops early instead of sorting the lot.
+    """
+    CREATE INDEX IF NOT EXISTS idx_mistakes_domain_recent
+        ON mistakes (domain COLLATE NOCASE, timestamp DESC);
+    """,
+    # insert_review's staleness check reads the latest review for one key;
+    # timestamp/id descending in the index turns that into a lookup rather
+    # than a scan plus a temp b-tree sort.
+    """
+    CREATE INDEX IF NOT EXISTS idx_reviews_key_latest
+        ON evidence_reviews (session_id, domain COLLATE NOCASE,
+                             concept COLLATE NOCASE, timestamp DESC, id DESC);
+    """,
+)
 
 # decisions.md #63: compact session ledger -- plan metadata and grading
 # state only, never transcripts (those stay in logs/<session_id>.log,
@@ -100,12 +139,26 @@ REVIEWED_QUALITY = 1.0  # a human correction carries full certainty by construct
 def _migrate(conn: sqlite3.Connection) -> None:
     """Idempotent, additive-only migration to SCHEMA_VERSION. Every
     statement is IF NOT EXISTS, so re-running on an already-migrated
-    database is a no-op (verified by test)."""
+    database is a no-op (verified by test).
+
+    decisions.md #66: only called when the database's user_version differs
+    from SCHEMA_VERSION. It used to run on every connection, which made
+    each read execute five DDL statements and one `PRAGMA user_version`
+    write -- so every read needed write access, partly defeating the WAL
+    mode added right above it for concurrent readers.
+
+    journal_mode is set here rather than per-connection because it is a
+    persistent property of the database file, and setting it is itself a
+    write.
+    """
+    conn.execute("PRAGMA journal_mode=WAL")
     conn.execute(SCHEMA)
     conn.execute(EVIDENCE_SCHEMA)
     conn.execute(EVIDENCE_UNIQUE_INDEX)
     conn.execute(SESSIONS_SCHEMA)
     conn.execute(REVIEWS_SCHEMA)
+    for statement in LOOKUP_INDEXES:
+        conn.execute(statement)
     conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
 
@@ -116,10 +169,12 @@ def _connect() -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     # decisions.md #63: WAL lets a reader (planner, MCP, backup) proceed
     # while another process writes; busy_timeout turns an instant
-    # "database is locked" into a bounded wait instead.
-    conn.execute("PRAGMA journal_mode=WAL")
+    # "database is locked" into a bounded wait instead. busy_timeout is
+    # per-connection state and costs no disk write, so it is always set;
+    # journal_mode is persistent and lives in _migrate.
     conn.execute("PRAGMA busy_timeout = 5000")
-    _migrate(conn)
+    if conn.execute("PRAGMA user_version").fetchone()[0] != SCHEMA_VERSION:
+        _migrate(conn)
     return conn
 
 

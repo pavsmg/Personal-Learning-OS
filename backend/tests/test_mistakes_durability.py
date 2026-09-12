@@ -333,3 +333,93 @@ def test_reviews_export_round_trips_and_backup_refreshes_all(tmp_path, monkeypat
     assert json.loads(archive.evidence_export_path(db_path).read_text(encoding="utf-8"))[0]["outcome"] == (
         "incorrect"
     )
+
+
+class TestMigrationIsGated:
+    """decisions.md #66: _migrate used to run on every connection, so every
+    read executed five DDL statements plus a `PRAGMA user_version` write --
+    which meant reads needed write access, partly defeating the WAL mode
+    added for concurrent readers."""
+
+    def test_a_read_does_not_require_write_access(self, tmp_path, monkeypatch):
+        monkeypatch.setenv("DB_PATH", str(tmp_path / "m.db"))
+        store.insert_evidence(_evidence())
+
+        read_only = sqlite3.connect(f"file:{tmp_path / 'm.db'}?mode=ro", uri=True)
+        try:
+            rows = read_only.execute("SELECT COUNT(*) FROM evidence").fetchone()
+            assert rows[0] == 1
+        finally:
+            read_only.close()
+
+    def test_migration_runs_once_not_on_every_connection(self, tmp_path, monkeypatch):
+        monkeypatch.setenv("DB_PATH", str(tmp_path / "m.db"))
+
+        calls: list[int] = []
+        original = store._migrate
+
+        def spy(conn):
+            calls.append(1)
+            return original(conn)
+
+        monkeypatch.setattr(store, "_migrate", spy)
+
+        store._connect().close()  # fresh database: user_version 0, migrates
+        assert len(calls) == 1
+
+        for _ in range(5):
+            store._connect().close()
+        assert len(calls) == 1, "migration re-ran on an already-current database"
+
+    def test_an_outdated_database_is_migrated_on_next_connection(self, tmp_path, monkeypatch):
+        db = tmp_path / "m.db"
+        monkeypatch.setenv("DB_PATH", str(db))
+        store._connect().close()
+
+        stale = sqlite3.connect(db)
+        stale.execute("DROP INDEX idx_evidence_domain_concept")
+        stale.execute("PRAGMA user_version = 1")
+        stale.commit()
+        stale.close()
+
+        store._connect().close()
+
+        check = sqlite3.connect(db)
+        try:
+            assert check.execute("PRAGMA user_version").fetchone()[0] == store.SCHEMA_VERSION
+            names = {r[0] for r in check.execute("SELECT name FROM sqlite_master WHERE type='index'")}
+            assert "idx_evidence_domain_concept" in names
+        finally:
+            check.close()
+
+
+class TestHotPathsUseIndexes:
+    """decisions.md #66: the UNIQUE index leads with session_id, so it could
+    not serve the shape scoring actually asks for -- (domain, concept) with
+    no session at all. These pin the four real query shapes against a
+    regression back to full scans."""
+
+    @pytest.mark.parametrize(
+        "label,sql",
+        [
+            ("evidence by domain+concept",
+             "SELECT * FROM evidence WHERE domain='d' COLLATE NOCASE AND concept='c' COLLATE NOCASE"),
+            ("mistakes by domain+concept",
+             "SELECT * FROM mistakes WHERE domain='d' COLLATE NOCASE AND concept='c' COLLATE NOCASE"),
+            ("mistakes by domain, recent first",
+             "SELECT * FROM mistakes WHERE domain='d' COLLATE NOCASE ORDER BY timestamp DESC LIMIT 5"),
+            ("latest review for one key",
+             "SELECT new_outcome FROM evidence_reviews WHERE session_id='s' "
+             "AND domain='d' COLLATE NOCASE AND concept='c' COLLATE NOCASE "
+             "ORDER BY timestamp DESC, id DESC LIMIT 1"),
+        ],
+    )
+    def test_no_full_table_scan(self, tmp_path, monkeypatch, label, sql):
+        monkeypatch.setenv("DB_PATH", str(tmp_path / "m.db"))
+        conn = store._connect()
+        try:
+            plan = " ".join(row["detail"] for row in conn.execute("EXPLAIN QUERY PLAN " + sql))
+        finally:
+            conn.close()
+        assert "SCAN" not in plan, f"{label} fell back to a full scan: {plan}"
+        assert "USING INDEX" in plan or "USING COVERING INDEX" in plan
