@@ -1,6 +1,8 @@
 from learning_os.config import get_settings
 from learning_os.retrieval.index import get_vault_index
+from learning_os.retrieval.loader import load_vault
 from learning_os.retrieval.models import Note, NoteSummary
+from learning_os.retrieval.relations import Coverage, Ranked, RelationGraph
 
 
 def search_notes(query: str, limit: int = 10) -> list[NoteSummary]:
@@ -21,3 +23,23 @@ def concept_importance(title: str) -> int:
 
 def most_important_notes(limit: int = 20) -> list[NoteSummary]:
     return get_vault_index(get_settings().vault_path).most_important(limit=limit)
+
+
+def get_relation_graph() -> RelationGraph:
+    """decisions.md #62: the typed-relation layer over the same vault the
+    rest of this module reads. Separate from `VaultIndex` on purpose --
+    that one answers questions about text and untyped links, this one
+    about declared relations, and neither should grow into the other."""
+    return RelationGraph.from_notes(load_vault(get_settings().vault_path))
+
+
+def foundational_concepts(limit: int = 20) -> tuple[list[Ranked], Coverage]:
+    """Notes ranked by how many others transitively require them.
+
+    Returns its own coverage alongside the ranking: this reads only the
+    typed layer, which is a small fraction of the vault, and a bare list
+    would read as if it ranked everything. Callers that need whole-vault
+    coverage want `most_important_notes` instead, which is blind to
+    relation types but sees every note.
+    """
+    return get_relation_graph().foundational(limit=limit)

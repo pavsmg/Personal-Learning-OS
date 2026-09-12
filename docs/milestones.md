@@ -48,6 +48,19 @@ current milestone status, mandatory documentation checks, architecture and
 pedagogy constraints, data safety, package layout, and `uv` commands. No
 product behavior changed.
 
+**Typed-relation reader built and measured, 2026-09-11 (`decisions.md`
+#65).** `retrieval/relations.py` plus `uv run learning-os-graph`. Answers
+#62's open question with real numbers: restricted to the 112 typed notes,
+prerequisite depth and raw backlink counting overlap on only 3 of the top
+10, five of the raw top 10 have zero transitive dependants (both hubs
+among them), and `requires` is a DAG so a study order is computable.
+Measuring also corrected three wrong claims — the vault has 1,828 notes
+not ~1,000 (so coverage is 6%, not 11%), the first comparison was rigged
+in the typed layer's favour, and `study_order()` was dropping untyped
+prerequisites. **Nothing consumes it yet on purpose**: `most_important()`
+is untouched and no tool exposes it, so the backlog items land on evidence
+from use rather than on a 3/10 overlap over 6% of the vault.
+
 **Voice persistence gap has a path now, 2026-09-11 (`decisions.md` #64).**
 #22's `save_mistake`-never-fires gap is no longer open-ended. Put to
 OpenAI's API guidance with #22's evidence: the behaviour is plausible but

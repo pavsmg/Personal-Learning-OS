@@ -2,7 +2,7 @@
 
 The corpus this project retrieves from is the Obsidian vault
 (`~/Documents/Obsidian-Digital-Brain`) itself — a Zettelkasten-style
-knowledge base of ~1,000 atomic markdown notes linked by `[[wikilinks]]`,
+knowledge base of ~1,830 atomic markdown notes linked by `[[wikilinks]]`,
 plus numbered "roadmap" notes that act as tables of contents for a given
 domain (e.g. `LINUX ROADMAP.md`, `TURKISH ROADMAP.md`). See that vault's
 own `CLAUDE.md` for the note-format and linking conventions this retrieval
@@ -40,8 +40,9 @@ What retrieval gets from it:
 
 - **A real foundational ranking.** `requires` is transitive and cycle-free
   (verified), so following it gives prerequisite depth instead of link
-  volume. On the typed subset this disagrees with raw backlink counting on
-  6 of the top 10 — see #62 for the numbers.
+  volume. Restricted to typed notes so the comparison is like-for-like, it
+  disagrees with raw backlink counting on 7 of the top 10 — see #65 for
+  the measurement and #62 for the reasoning.
 - **A legal study order.** A topological sort over `requires` says what
   can be introduced before what.
 - **Question shape per edge.** `contrasts-with` implies a discrimination
@@ -61,7 +62,7 @@ Three constraints any consumer must respect:
    non-transitive relation invents facts nobody asserted.
 2. **Discount out-links from `moc` and `hub` notes** — they are indexes,
    not dependencies. This alone fixes most of what #37 flagged.
-3. **Coverage is partial** (~10% of notes as of writing). Typed edges are
+3. **Coverage is partial** (112 of 1,828 notes, 6%, as of 2026-09-11). Typed edges are
    an enrichment over the untyped graph, not a replacement for it; an
    untyped fallback is mandatory, and any ranking must say which
    population it was computed over.
@@ -85,3 +86,18 @@ provider-resilience principle in `architecture.md`. No specific retrieval
 technology has been chosen yet — that's an open decision, not something
 this doc should pre-commit to; log the actual choice in `decisions.md` once
 made.
+
+## Reading the typed layer
+
+`retrieval/relations.py` implements this (`decisions.md` #65).
+`RelationGraph.from_notes()` builds it from the same loaded vault
+`VaultIndex` uses; `foundational()`, `study_order()`, `closure()` and
+`discounted_backlinks()` are the useful entry points, and
+`vocabulary_violations()` reports authoring errors the reader can see.
+Exposed through `service.py` as `get_relation_graph()` and
+`foundational_concepts()`.
+
+`uv run learning-os-graph` measures it against the real vault —
+`coverage`, `rank`, `order`, `check`. It is a measurement tool, not a
+feature: the question of whether prerequisite depth ranks *better* is
+about this vault specifically, so it has to be answered by looking.

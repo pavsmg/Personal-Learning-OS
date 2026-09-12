@@ -3465,9 +3465,9 @@ For this project, three properties matter more than the names:
 3. **Node type gates the count.** Out-links from a `moc`/`hub` are index
    entries, not dependencies, and must be discounted when scoring.
 
-Measured on a 102-note typed subset (two Linux chapters, the
-filesystem/storage cluster, networking, and part of the ML cluster; 163
-relation values, all seven validation rules passing):
+Measured on a 112-note typed subset (two Linux chapters, the
+filesystem/storage cluster, networking, and part of the ML cluster; 160
+edges plus 17 string annotations, all seven validation rules passing):
 
 - **The two rankings overlap on only 4 of the top 10.** Raw counting's
   top three are `filesystem` (37 backlinks), `HTTP` (29), and `Linux
@@ -3485,7 +3485,7 @@ relation values, all seven validation rules passing):
 **Status:** Proposed (2026-09-11). The vault-side vocabulary is decided
 and applied; nothing is built in this backend yet, and the decision to
 *consume* it is what remains open. Two honest limits before that
-happens. **Coverage is 111 of ~1,000 notes (~11%)** — any consumer needs
+happens. **Coverage is 112 of 1,828 notes (6%)** — any consumer needs
 an untyped fallback for the rest, and `most_important()` must not silently
 return a ranking computed over a tenth of the vault. **Most of the
 vocabulary is still unused**, including the whole evidential family
@@ -3663,3 +3663,76 @@ reachable only through model-chosen tool calls.
 "document as unresolved" resolution. Closing this is what makes voice
 sessions a real memory loop; until it is built, #22's practical
 consequence still describes production behaviour.
+
+---
+
+## 65. The typed-relation reader, and what measuring it actually showed
+
+**Context:** #62 proposed consuming the vault's typed relation layer but
+built nothing, and left the real question open: does prerequisite depth
+rank better than raw backlink counting on *this* vault? That is a question
+about real notes, so it needed a reader and a measurement, not another
+design pass.
+
+**Decision:** `retrieval/relations.py` reads the typed layer;
+`retrieval/graph_cli.py` (`uv run learning-os-graph`) measures it. Kept
+separate from `VaultIndex` on purpose — that answers questions about text
+and untyped links, this one about declared relations, and neither should
+grow into the other. Exposed through `retrieval/service.py` as
+`get_relation_graph()` and `foundational_concepts()`; no tool contract
+changed, so nothing the model can call moved.
+
+Three properties drive the implementation:
+
+- `requires` is transitive, so `closure()` closes it and `foundational()`
+  counts transitive dependants. `study_order()` is Kahn over that DAG.
+- Most relations are **not** transitive. `closure()` refuses to chain
+  those and returns the direct targets, because one hop is what the author
+  asserted. A test pins the Winston et al. case directly: finger part-of
+  hand, hand part-of musician, finger not part-of musician.
+- `moc`/`hub` out-links are an index, so `discounted_backlinks()` drops
+  them — the whole-vault fallback for the 94% of notes still untyped.
+
+Every ranking returns a `Coverage` alongside it. A bare list would read as
+if it ranked the vault.
+
+**What the measurement showed, restricted to the 112 typed notes so the
+comparison is like-for-like:**
+
+- **Overlap in the top 10 is 3/10.** Raw counting's top three are
+  `filesystem` (37 backlinks), `HTTP` (29) and `Linux Directory Hierarchy`
+  (28); by transitive `requires` they are `storage device` (12),
+  `filesystem` (9) and `UID and GID` (5).
+- Five notes in the raw top 10 have **zero** transitive dependants,
+  including both hubs. `storage device` ranks 8th by backlinks and 1st by
+  prerequisite depth.
+- `requires` is a DAG on real data (119 nodes once untyped prerequisite
+  targets are included), so a legal study order is computable today.
+
+**Three corrections the measurement forced, worth recording because each
+was a wrong claim before it was a fixed bug:**
+
+1. **The vault has 1,828 notes, not ~1,000.** Both this project's
+   `retrieval.md` and the vault's own `CLAUDE.md` said ~1,000. Coverage is
+   therefore **6%**, not the ~11% #62 originally claimed. #62 is corrected
+   in place.
+2. **The first comparison was rigged in the typed layer's favour.** It
+   ranked raw backlinks over all 1,828 notes against `requires` over 112,
+   so a note scored 0 for never having been typed and that counted as
+   disagreement — reporting 1/10 overlap where the honest figure is 3/10.
+   The CLI now restricts both sides to typed notes and reports untyped
+   absences separately, as context rather than evidence.
+3. **`study_order()` silently dropped untyped prerequisites**, producing
+   an order that violated a prerequisite the author had written (`bin
+   directory` before `single user mode`). Fixed to include any note a
+   typed note requires; a regression test covers it.
+
+**Status:** Decided and built (2026-09-11). 27 new tests, all built on
+hand-written fixtures rather than the live vault so they stay true as it
+changes; `uv run pytest`: 304 passed. **Not yet consumed by anything** —
+`most_important()` is untouched and no tool exposes this, which is
+deliberate: #62's backlog items (relation-aware `related()`, hub
+discounting in importance scoring, question shape from relation type)
+should land on evidence from using this reader, not on the strength of a
+3/10 overlap on 6% of the vault. Whether the ranking is *better* is still
+a judgement call the measurement enables rather than settles.
