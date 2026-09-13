@@ -23,9 +23,14 @@ worth revisiting, target difficulty, and expected duration — drawing on
 The planner builds a session one of two ways:
 
 - **Automatic.** No topic given: the planner picks one itself, driven by
-  what's actually due for review (`recommend_review` over mistake-memory,
-  once Milestone 6 wires it in) rather than guessing at random — open the
-  app with no stated goal, and it proposes what to work on.
+  what's actually due for review rather than guessing at random — open the
+  app with no stated goal, and it proposes what to work on. It picks a
+  *domain* first (`recommend_domain` — whichever has gone longest without
+  tracked activity), then that domain's most overdue concept
+  (`recommend_review`), so one stubborn concept can't monopolize every
+  automatic session. With nothing tracked anywhere yet, it falls back to a
+  foundational never-tracked vault concept (`_find_blind_spot_topic`)
+  rather than erroring.
 - **Learner-directed.** The learner names a topic; the planner builds the
   session around that instead of picking on its own.
 
@@ -35,9 +40,9 @@ objective/concepts get chosen. Which mode applies for a given session is a
 backend/orchestration decision made *before* the conversation starts
 (`create_session` is backend-orchestrated, not model-callable — see
 `tools.md`, `decisions.md` #14), not something the model chooses
-mid-conversation. Until Milestone 6 lands, only the learner-directed path is
-actually implemented — `create_session` currently requires `topic`; see
-`milestones.md` Milestone 6.
+mid-conversation. Both paths are implemented: `create_session(topic: str |
+None = None)` in `sessions/service.py` takes the automatic path when
+`topic` is omitted.
 
 The conversation itself then follows:
 

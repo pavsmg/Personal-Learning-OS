@@ -26,6 +26,69 @@ re-deriving scope from `vision.md`/`architecture.md` each time.
 
 ## Where to resume
 
+**Typed-relation bulk pass + duplicate cleanup, 2026-09-12 (decisions.md
+#67).** Seven parallel agents typed **473 of 477** assigned notes across
+networking, Linux/OS, AI and cybersecurity — coverage went from 169/1,879
+(9%) to **680/1,880 (36%)**, clearing the 30% target the user set. Zero
+dangling relations and zero invented relation names across ~650 edges;
+the one body-prose edit found was a concurrent *other* session's work,
+not an agent's, and was restored. The agents' cross-slice
+backlog has since been applied: **21 asymmetric pairs closed** (all but
+`router`/`switch`, held because `switch` is a `#transconcept` note whose
+router contrast is true of only one of its three senses) and **33 of 37
+`CANDIDATE:` edges written**. Three candidates were rejected on the spec's
+own bar — the evidence sat in the *other* note, not the source
+(`ANN kind-of Machine Learning`, `Optimizer requires Loss`) or the claim
+failed scrutiny (`Data augmentation kind-of data balancing`, which is
+"listed beside" not "is a kind of"). `VPN` was switched from
+`requires: [[Tunneling]]` to `kind-of`, since its own first line says "a
+VPN is tunneling applied to…" and the decision list puts `kind-of` first.
+
+Applying those also surfaced the real gap in the agent partitioning:
+slices were built from notes carrying `domain:`, but **979 of 1,878 notes
+have no `domain:` at all**, so over half the vault was never in reach. The
+untyped notes the reciprocals landed on (`Thread`, `switch`, `cron`,
+`firewall`, `MBR`…) were all in that blind spot.
+
+The pass doubled as a duplicate detector. One find was a real bug:
+`validation data` existed as two files, and `load_vault` keys by lowercased
+title, so one silently overwrote the other. Fixed, plus six merges, plus a
+new `uv run learning-os-graph duplicates` check so it cannot recur. `uv run
+pytest`: 321 passed. Vault now: zero exact and zero punctuation-tier
+collisions. **Still open for the vault author:** `Linux.md`'s
+`also-known-as: "[[Linux Kernel]]"` asserts the OS and the kernel are one
+thing — a content call, see #67.
+
+**Documentation accuracy pass, 2026-09-12 (no code changed).** Swept every
+doc against the actual source. Fixed: `retrieval.md` claimed no retrieval
+technology had been chosen (it's BM25, #12/#36); `mcp.md` was still written
+as a future proposal though Milestone 11 shipped it; `learning-engine.md`
+said automatic session planning was unimplemented and `create_session`
+required a topic (both false since Milestone 6); `tools.md` didn't say that
+only 7 of the 18 registered tools reach the tutor, or that
+`get_learning_statistics` is a stub that raises over MCP;
+`architecture.md`'s module list didn't map to the real packages;
+`README.md` implied the tools were served over HTTP and listed 5 of 11
+commands; `CLAUDE.md`/`roadmap.md` called Milestone 12 "next" rather than
+blocked, and cited #22 without #64 superseding it. Also added the #66
+entry below, which the previous session never recorded here. Current suite:
+`uv run pytest` 311 passed (the per-session counts in older entries below
+are the counts at the time, left as written).
+
+**Schema migration gated, hot paths indexed, 2026-09-11 (decisions.md
+#66).** Review of #63's database work found two real defects.
+`_migrate()` ran on every connection — 2.12 ms per read, and because
+`PRAGMA user_version = N` writes the file header, every *read* needed write
+access, partly defeating #63's WAL mode. And the hot query shapes were full
+scans: #63's UNIQUE index leads with `session_id`, so scoring's
+`(domain, concept)` lookups couldn't use it. Fixed by comparing
+`user_version` before migrating (`SCHEMA_VERSION` bumped to 2, now actually
+compared rather than stamped) and adding four `COLLATE NOCASE` lookup
+indexes. Reads 2.12 → 1.52 ms, read-only connections work, all four real
+query shapes use an index. Deliberately left alone: the JSON export rewrite
+per write, whose own stated revisit-trigger isn't met. `uv run pytest`:
+311 passed (7 new).
+
 **Database hardening, 2026-09-12 (decisions.md #63).** The learning
 memory is now versioned (`PRAGMA user_version = 1`), atomic, and
 human-correctable: one transaction per session's evidence with
@@ -668,10 +731,12 @@ documented.
   (`decisions.md` #17).
 - [x] Wire mistake detection into Milestone 5's loop — when the agent flags
   an error mid-conversation, it gets saved, not just mentioned.
-  `conversation/loop.py`'s `CONVERSATION_TOOLS` now includes `save_mistake`
-  (and `get_recent_mistakes`, so the model can check known gaps at session
+  the tutor's tool list now includes `save_mistake` (and
+  `get_recent_mistakes`, so the model can check known gaps at session
   start); `prompt.py` instructs the model to call it on every correction,
-  using the session's real (server-inferred) domain.
+  using the session's real (server-inferred) domain. (That list was
+  `CONVERSATION_TOOLS` in `conversation/loop.py` at the time; it is now
+  `TUTORING_TOOLS` in `conversation/prompt.py`, shared with voice.)
 - [x] Wire `recommend_review` / `estimate_mastery` (reading saved mistakes)
   back into Milestone 4's planner — `create_session(topic: str | None =
   None)`: omitted topic now falls back to `recommend_review()`'s top pick,
@@ -822,8 +887,10 @@ learning-os-voice` right now since this machine has real audio hardware.
 `learning-os-voice` for real and found two real gaps — no `backend/.env`
 existed yet (fixed: created from `.env.example` with the real vault path),
 and no way to review a session's transcript or tool calls afterward (fixed:
-`realtime/session_log.py`'s `SessionLog` writes a per-session log to
-`logs/<session_id>.log`, and tool calls now print live too). Not part of
+`SessionLog` writes a per-session log to `logs/<session_id>.log`, and tool
+calls now print live too; the module lived at `realtime/session_log.py`
+then and is now `learning_os/session_log.py`, shared with text — see
+`decisions.md` #47). Not part of
 Milestone 9's scope — this is a local convenience log, not domain-model
 persistence.
 

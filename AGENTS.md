@@ -11,7 +11,9 @@ through text, voice, and MCP clients.
 Milestones 1-11 are complete. Milestone 12, evaluating a second realtime
 provider without changing durable data or the tool contract, is blocked until
 a second provider API key is available. Do not work out of the documented
-roadmap order without user approval.
+roadmap order without user approval. Work since Milestone 11 has been
+hardening, logged in `docs/decisions.md` #58-#66, so the ADR numbers run
+ahead of the milestone numbers.
 
 ## Start And Finish Every Session
 
@@ -53,9 +55,10 @@ roadmap order without user approval.
 - Preserve retrieval practice: ask for production before explaining, correct
   errors promptly, and avoid lecture-and-affirm behavior. Treat new learning
   mechanisms as pedagogy decisions, not implementation details.
-- The live store is `backend/data/mistakes.db`; its rotating backup and
-  tracked JSON export refresh automatically on writes. Do not casually alter,
-  delete, or hand-edit durable learning data.
+- The live store is `backend/data/mistakes.db` (gitignored); its rotating
+  backup and its git-tracked JSON exports — mistakes, evidence, reviews —
+  refresh automatically on writes. Do not casually alter, delete, or
+  hand-edit durable learning data.
 - The Obsidian vault is the source corpus. Its typed-relation layer is only
   partially populated, so relation-aware consumers need untyped fallbacks and
   must state the population their result covers. Never treat non-transitive
@@ -77,6 +80,9 @@ roadmap order without user approval.
 - `backend/src/learning_os/tools_interface/`: provider-independent registry
   and dispatch contract.
 - `backend/src/learning_os/mcp_server/`: stdio MCP transport.
+- `backend/src/learning_os/career/`: CV summary and job-fit analysis.
+- `backend/src/learning_os/classification/`: embedding and neighbor-vote
+  domain inference for vault notes.
 - `backend/src/learning_os/language/`: Language-Lab adapter/importer.
 - `backend/tests/`: offline test suite; real-vault tests skip when the vault
   is unavailable.
@@ -86,13 +92,19 @@ roadmap order without user approval.
 Run backend commands from `backend/` with `uv`:
 
 ```sh
-uv run pytest
+uv run pytest                              # 311 tests, fully offline
 uv run pytest tests/test_some_area.py -v
-uv run learning-os
+uv run learning-os                         # health/status HTTP only, no tools
 uv run learning-os-chat --debug [topic]
 uv run learning-os-voice --debug [topic]
-uv run learning-os-mcp
+uv run learning-os-mcp                     # stdio, exposes all 18 tools
 ```
+
+Maintenance and measurement commands, run on demand rather than per
+session: `learning-os-career`, `learning-os-language-import`,
+`learning-os-observations`, `learning-os-backup`,
+`learning-os-classify-domains`, `learning-os-backfill-evidence`,
+`learning-os-graph`. `README.md` has the one-line description of each.
 
 Use `--debug` and session logs in `backend/logs/<session_id>.log` to inspect
 model tool use. Automated tests must not make real API calls. Validate changed

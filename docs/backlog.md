@@ -106,8 +106,15 @@ rule:
 
 ## Improvement ideas — session planner
 
-Discussion-stage, none of these are scoped or decided yet (opened
-2026-08-12):
+Opened 2026-08-12. Most of these have since been built and are kept as
+`[x]` records with their `decisions.md` entry; the `[ ]` ones are the
+genuinely open, not-yet-scoped items.
+
+**Denominator warning:** the vault-coverage percentages in the
+domain-classification items below were computed against a note count of
+1,560. `decisions.md` #65 later measured the vault at **1,828** notes, so
+those percentages read high. The absolute counts are still right; don't
+recompute a rate from them without re-measuring.
 
 - [x] ~~Feed real mastery data into difficulty/duration~~ — done,
   `decisions.md` #43. Evidence classes (`untracked`/`shaky`/`settled`,
@@ -259,6 +266,23 @@ Discussion-stage, none of these are scoped or decided yet (opened
 
 ## Improvement ideas — retrieval / knowledge graph
 
+**Read this first (`decisions.md` #65).** The reading primitives for the
+typed-relation items below are **already built** in
+`retrieval/relations.py` — `closure()` (relation-aware transitive
+traversal), `study_order()` (topological sort over `requires`),
+`foundational()` (transitive-`requires` ranking with its own coverage),
+`discounted_backlinks()` (hub/MOC-discounted in-degree),
+`has_cycle()`, `vocabulary_violations()`. `uv run learning-os-graph`
+measures them against the real vault. **Nothing consumes them on purpose**:
+`most_important()` is untouched and no tool exposes them. So what's left
+open below is the *consumer* decision in each case, not the graph code —
+don't rebuild the reader.
+
+#62's original numbers were measured on a rigged comparison and corrected
+by #65: the typed subset is **112 notes of 1,828 (6%)**, and the typed vs.
+raw-backlink top-10 overlap is **3, not 4**. Where an item below still
+quotes 102 notes or 4/10, #65's numbers are the right ones.
+
 - [x] ~~Weighted graph centrality core primitive~~ — done, `decisions.md`
   #37. `VaultIndex.most_important(limit)` ranks notes by backlink count;
   exposed as `most_important_notes`. Known tradeoff, still unresolved:
@@ -288,27 +312,37 @@ Discussion-stage, none of these are scoped or decided yet (opened
 - [ ] **Replace raw in-degree in `most_important()` with transitive
   `requires` depth** (`decisions.md` #62). The tradeoff #37 logged — raw
   in-degree conflating "foundational" with "generic and overused" — is now
-  measurable rather than suspected: on the 102-note typed subset the two
-  rankings overlap on only 4 of the top 10, and every note the raw count
+  measurable rather than suspected: on the 112-note typed subset the two
+  rankings overlap on only 3 of the top 10 (#65's corrected measurement;
+  five of the raw top 10 have zero transitive dependants), and every note the raw count
   over-ranks (`HTTP` 29 backlinks/0 requires, `TCP-IP` 20/0, `Linux
   Directory Hierarchy` 28/0) is either a hub or a leaf nothing depends on.
   PageRank, named in #37 as the fix, is no longer the first choice: it
   re-weights an untyped graph, whereas `requires` is a *declared*
-  prerequisite. Needs an untyped fallback for the ~90% of notes still
-  untyped, and the result must state which population it covers.
+  prerequisite. The ranking itself exists (`foundational()`, which already
+  returns its own `Coverage`); what's undecided is whether
+  `most_important()` should switch, given it needs an untyped fallback for
+  the 94% of notes still untyped.
 - [ ] **Relation-aware traversal in `related()`.** `requires`, `kind-of`,
   `generalizes`, `assumes`, `supersedes` are transitive; `part-of`,
   `contrasts-with`, `causes` are not (Winston et al. 1987 for the
-  `part-of` case). Today's traversal is relation-blind, so once typed
-  edges are consumed it would chain non-transitive ones and assert things
-  nobody wrote.
+  `part-of` case). `RelationGraph.closure()` already enforces this
+  (`TRANSITIVE` in `relations.py`); `related()` itself is still
+  relation-blind, so the open work is deciding how a tool-facing
+  `related_notes` should blend typed edges with the untyped 94%, not
+  writing the traversal.
 - [ ] **Discount `moc`/`hub` out-links when scoring importance.** An index
   note's links are a table of contents, not dependencies. Cheap, and it
   fixes most of the hub inflation on its own — independent of whether the
-  `requires` ranking lands.
+  `requires` ranking lands. Implemented as
+  `RelationGraph.discounted_backlinks()`; open question is whether
+  `most_important()` should adopt it, given it only knows `type:` for 6%
+  of notes.
 - [ ] **Topological study order from `requires`.** Verified as a DAG (no
-  cycles, 102 notes). Would let the session planner refuse to introduce a
-  concept before its prerequisites, which nothing currently prevents.
+  cycles). `RelationGraph.study_order()` computes it — #65 also fixed a
+  bug where it silently dropped untyped prerequisites. Still unconsumed:
+  the session planner doesn't refuse to introduce a concept before its
+  prerequisites, which is the actual open change.
 - [ ] **Question shape from relation type.** `contrasts-with` →
   discrimination, `often-confused-with` → deliberate trap, `solves` → "why
   does this exist" (answer already in the property), `assumes` → boundary

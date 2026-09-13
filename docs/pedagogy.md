@@ -7,9 +7,13 @@ Written to include real counter-arguments, not just supporting evidence —
 a rationale that only cites evidence for what's already been designed
 isn't a check, it's a rationalization.
 
-**Gate:** revisit this doc before `roadmap.md`'s voice-MVP step (steps 8–9).
-If the case for a specific piece is weak, that should change scope or
-build order before code gets written around it, not after.
+**Gate (cleared).** This doc had to be revisited before `roadmap.md`'s
+voice-MVP step (steps 8–9). That review happened against ~7 real session
+logs and returned an explicit GO — `decisions.md` #19, tracked in
+`milestones.md`'s "Gate" section. The same rule still applies to anything
+new: before adding a learning mechanism (a review algorithm, a quiz mode, a
+planning heuristic), check it against the evidence and limitations here
+first, not after code is written around it.
 
 ## What learning science actually supports
 

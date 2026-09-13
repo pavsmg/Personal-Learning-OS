@@ -21,9 +21,15 @@ MCP server (`uv run learning-os-mcp`) exposing the same 18 tools to
 secondary clients like Claude Desktop/Code over stdio — real language
 practice history now flows through the same mistake-memory/scheduling
 system as every other domain, and is queryable from outside the voice app
-too. Voice still can't persist mistakes (`docs/decisions.md` #22, a
-documented Realtime-API limitation, not a bug). Milestone 12 (additional
-AI providers) is next. `docs/roadmap.md`
+too. Voice still can't persist mistakes in practice, but that is no longer
+an open-ended limitation: `docs/decisions.md` #22 documents the gap and
+**#64 supersedes it with a decided fix** (persist from the backend inside
+the turn, not by asking the model to call `save_mistake`) — decided, not
+yet built. Milestone 12 (additional AI providers) is **blocked**, not
+simply next: it needs a second provider's API key that isn't available
+yet. Work since Milestone 11 has been hardening (`docs/decisions.md`
+#58–#66), which is why the newest entries in `docs/decisions.md` run ahead
+of the milestone numbering. `docs/roadmap.md`
 has the intended build order; `docs/milestones.md` breaks that into
 checkable tasks and tracks exactly where things stand — check its "Where to
 resume" section at the start of a session, and update it at the end of one,
@@ -35,6 +41,8 @@ it too at the start of a session.
 
 ## Working here
 
+- `AGENTS.md` at the repo root is the short version of this file plus the
+  package layout — read it if you want the map before the rationale.
 - Read `docs/architecture.md` before writing any backend code — the
   "backend owns the logic" and provider-resilience principles there are
   meant to constrain how modules get structured from the start, not

@@ -34,6 +34,32 @@ provider resilience below, and what makes it possible to build this
 incrementally instead of as one monolith. See `roadmap.md` for the actual
 build order across these modules.
 
+### How that maps onto the code today
+
+The list above is the intended decomposition, not a directory listing. What
+`backend/src/learning_os/` actually contains:
+
+| Module above | Package |
+|---|---|
+| knowledge retrieval | `retrieval/` (search, graph, typed relations) |
+| error/mistake retrieval, memory | `mistakes/` (SQLite store, scheduling, archives) |
+| session planning | `sessions/` (planner, lifecycle) |
+| evaluation | `sessions/grading.py` (end-of-session evidence grading) |
+| real-time conversation | `realtime/` (OpenAI Realtime) and `conversation/` (text) |
+| language-lab module | `language/` (adapter + importer) |
+
+Plus three packages the original list didn't anticipate: `career/`
+(CV/job-fit coaching), `classification/` (embedding + neighbor-vote domain
+inference for vault notes), and the two contract/transport layers —
+`tools_interface/` (the registry every surface calls through) and
+`mcp_server/` (stdio MCP transport).
+
+Still unbuilt from the list: question generation (it lives in the tutoring
+prompt's rules, not a module), sync, transcription as its own module (it's
+a Realtime API setting today), and conversation analysis beyond grading.
+
+`AGENTS.md` at the repo root carries the same layout in short form.
+
 ## Provider resilience across every component, not just conversation
 
 `Language-Lab`'s `CLAUDE.md` already has a "Provider independence"

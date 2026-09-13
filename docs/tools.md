@@ -1,10 +1,34 @@
 # Tool / Function Interface
 
-The realtime model talks to the backend through small, single-purpose
-functions rather than a few large ones. Each function does exactly one
-thing — avoid "god functions" that bundle multiple responsibilities, since
-that's exactly what would make swapping providers (`architecture.md`) hard
-later.
+The model talks to the backend through small, single-purpose functions
+rather than a few large ones. Each function does exactly one thing — avoid
+"god functions" that bundle multiple responsibilities, since that's exactly
+what would make swapping providers (`architecture.md`) hard later.
+
+All of the functions below are registered in
+`tools_interface/__init__.py` (18 today). That registry is the single
+contract; text (`conversation/loop.py`), voice (`realtime/loop.py`) and MCP
+(`mcp_server/server.py`) are three transports over it, not three interfaces.
+
+## Not every registered tool is offered to the tutor
+
+Being in the registry does not mean the tutoring model can call it. Three
+audiences read this list, and they see different subsets:
+
+- **The in-session tutor (text *and* voice)** sees only the 7 names in
+  `TUTORING_TOOLS` (`conversation/prompt.py`): `search_notes`, `get_note`,
+  `related_notes`, `save_mistake`, `get_recent_mistakes`,
+  `get_language_profile`, `get_curriculum`. Text and voice share one list on
+  purpose, so the two modes can't drift into different tutors.
+- **The backend** calls the rest itself — session lifecycle, mastery
+  estimates, review scheduling, career summaries. The model never triggers
+  those and isn't told they exist.
+- **MCP clients** get all 18, because a maintenance client asking "what did
+  I get wrong last week" is a different actor from a tutor mid-lesson.
+
+Adding a function to the registry therefore exposes it over MCP
+immediately, but exposes it to the tutor only if you also add it to
+`TUTORING_TOOLS`.
 
 ## Knowledge (`retrieval.md`)
 
@@ -39,8 +63,8 @@ later.
   triggers or is aware of.
 - `summarize_session`
 
-## Language module (delegates to `Language-Lab` once integrated — see
-`roadmap.md`)
+## Language module (delegates to `Language-Lab`, integrated in Milestone 10
+— see `decisions.md` #7, #23)
 
 - `get_language_profile`
 - `get_curriculum`
@@ -48,7 +72,11 @@ later.
 
 ## Stats
 
-- `get_learning_statistics`
+- `get_learning_statistics` — **stub, not implemented**
+  (`tools_interface/stubs.py` raises `NotImplementedError`). It is
+  registered, so MCP advertises it and a client calling it gets that error;
+  it is deliberately absent from `TUTORING_TOOLS`, so no tutoring session
+  can hit it. Not scheduled to a milestone yet.
 
 ## Career (`domain-model.md`'s learner profile, read-only)
 

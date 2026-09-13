@@ -689,7 +689,10 @@ Fixed by running that test from an empty `tmp_path` directory
 not by deleting the `.env` file it was implicitly depending on the absence
 of.
 
-**Status:** Decided (2026-08-11).
+**Status:** Decided (2026-08-11). Still in force; one path changed since —
+the module moved to `learning_os/session_log.py` (top level, not under
+`realtime/`) in **#47**, when text sessions started writing through the
+same log.
 
 ---
 
@@ -3809,3 +3812,87 @@ connection succeeding, the migration running exactly once across six
 connections, an outdated database picking up a dropped index, and a
 parametrized guard asserting none of the four hot shapes falls back to
 `SCAN`. `uv run pytest`: 311 passed.
+
+---
+
+## 67. Duplicate concepts: one is a loader bug, the rest are authoring debt
+
+**Context:** Typing 473 notes across seven agents (see `milestones.md`)
+turned the vault into its own duplicate detector — agents kept reporting
+the same concept written twice under two titles. A scan found twelve
+normalized-title collisions, and one of them is not a tidiness problem at
+all.
+
+`validation data` existed as two files: a 716-byte real note at the vault
+root and a 191-byte scratch note under
+`Artificial Intelligence/Machine Learning/`. `loader.py`'s `load_vault`
+keys every note by `note.title.lower()`, so **two files sharing one title
+collapse into one entry and whichever is walked last silently wins**. The
+evidence was already visible and unnoticed: `find` counted 1,884 markdown
+files while `learning-os-graph coverage` reported 1,883 notes. The tutor
+could have been grounding on either file, non-deterministically, depending
+on filesystem walk order.
+
+This is a class the existing checks cannot catch. `vocabulary_violations()`
+reads the loaded graph, and by then the collision has already happened.
+Rule 2 of the vault's own validation list (every relation target resolves)
+passes happily — the target *does* resolve, just possibly to the wrong
+file. The classical-ml agent hit the same blind spot from the other
+direction, writing `bootstrap sampling kind-of [[resampling]]` where
+`resampling` resolves to a signal-processing note about sample rates.
+Resolving is not meaning the same thing.
+
+**Decision:**
+
+1. **`find_collisions(vault_path)` in `retrieval/loader.py`**, next to the
+   bug rather than in `relations.py`. It reads the filesystem via
+   `iter_markdown_files`, not `load_vault`, because the severe tier is
+   invisible once the vault is a dict keyed by title.
+2. **Three tiers, by how much they can be trusted.** `exact` (same title
+   ignoring case) is always a real bug and is the only tier that exits
+   non-zero. `punctuation` (same once case/spacing/punctuation are removed)
+   is high-precision. `suffix` (also strips a trailing plural/gerund) is
+   labelled review-only because it has false positives by construction —
+   `HTTP`/`HTTPS`, `FTP`/`FTPS`, `FLOP`/`FLOPS` all land there. A file is
+   reported once, in the most severe tier it qualifies for.
+3. **`+` and `#` survive punctuation-stripping.** They are the entire
+   difference between `C`/`C++`/`C#` and `HFS`/`HFS+`. Stripping them
+   manufactured a false collision in the one tier meant to be trusted —
+   found by running the check against the real vault, not by reasoning.
+4. **`uv run learning-os-graph duplicates`** exposes it, alongside the
+   existing `coverage`/`rank`/`order`/`check`. Exit code is 0 for
+   review-only findings so the command is usable in a pre-commit hook
+   without failing on judgement calls.
+5. **`load_vault` keeps overwriting silently, deliberately.** It gained a
+   comment explaining why rather than a raise: one bad pair must not make
+   the whole vault unreadable, and the reporting belongs in a check the
+   author runs, not in every read path.
+
+**Vault cleanup applied at the same time** (separate commit in the vault
+repo, not this one): the `validation data` collision resolved by folding
+the scratch note's three-way mnemonic into the real note and deleting it;
+six merges where link-count decided the surviving title —
+`package manager` ← `Package Management` (the absorbed note's own body
+defined "a **package manager**"), `Text Preprocessing` ← `Text
+pre-processing`, `home directory` ← `Home directory (~)` (14 bytes),
+`Script` ← `scripting` (zero inbound links), `LOOCV` ← `leave-one-out`,
+and `GNU-Linux` deleted (31 bytes, its content already prose in
+`Linux.md`). Absorbed titles were preserved as `aliases:` where the old
+name is still worth resolving. All inbound wikilinks were retargeted
+first, verified case-insensitively, and `learning-os-graph check` confirms
+no dangling relation was introduced.
+
+**Still open, deliberately not decided here:** `Linux.md` carries
+`also-known-as: "[[Linux Kernel]]"`, written during the typing pass. That
+asserts the OS and the kernel are the same thing, which is the exact
+distinction the GNU/Linux argument exists over and which `Linux.md`'s own
+prose draws. Either the notes merge or the alias is wrong; it is a content
+call for the vault's author, not a tooling one.
+
+**Status:** Decided and built (2026-09-12). `uv run pytest`: 321 passed
+(311 before, 10 new — exact collisions across directories and by case
+only, the loader demonstrably swallowing one, punctuation-tier precision
+against real acronym pairs, `+`/`#` significance, single-reporting across
+tiers, severity ordering, and dotted directories like `.trash` skipped).
+Against the real vault: zero `exact`, zero `punctuation`, six `suffix`
+findings, all reviewed as genuine distinct concepts.

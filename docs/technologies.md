@@ -24,7 +24,8 @@ added.
 
 **Retrieval / knowledge organization**
 - Zettelkasten-style atomic notes + wikilinks (the Obsidian vault itself)
-- Hand-rolled keyword/token search scoring (BM25-adjacent, no FTS/Whoosh)
+- Okapi BM25 over note title and body, hand-rolled in-process (no
+  FTS5/Whoosh/search service), textbook `k1`/`b` constants
 - Embedding-based semantic similarity (domain classification)
 - Graph traversal over the wikilink/backlink graph (tiered `related_notes`)
 - Graph centrality (in-degree/backlink counting)
@@ -51,7 +52,7 @@ added.
 
 **Retrieval / knowledge representation**
 - Vector database (dedicated ANN index, vs. current in-process similarity)
-- SQLite FTS5 / BM25 proper (vs. current hand-rolled scoring)
+- SQLite FTS5 (vs. the current hand-rolled in-process BM25)
 - Knowledge graphs (typed entities/relations, vs. current untyped
   wikilinks)
 - Ontologies, RDF, SPARQL

@@ -9,6 +9,7 @@ answered by looking, not by a unit test over a fixture.
     uv run learning-os-graph rank       # the two rankings, side by side
     uv run learning-os-graph order      # a legal study order
     uv run learning-os-graph check      # authoring errors the reader can see
+    uv run learning-os-graph duplicates # notes whose titles collide
 """
 
 import argparse
@@ -16,7 +17,7 @@ import sys
 
 from learning_os.config import get_settings
 from learning_os.retrieval.index import get_vault_index
-from learning_os.retrieval.loader import load_vault
+from learning_os.retrieval.loader import find_collisions, load_vault
 from learning_os.retrieval.relations import RelationGraph
 
 
@@ -139,6 +140,36 @@ def _cmd_check(args: argparse.Namespace) -> int:
     return 1
 
 
+_TIER_BLURB = {
+    "exact": "same title -- these share one key in load_vault, so one silently replaces the other",
+    "punctuation": "same but for case/spacing/punctuation -- almost always one concept written twice",
+    "suffix": "plural/gerund variants -- review only, real distinct concepts land here too",
+}
+
+
+def _cmd_duplicates(args: argparse.Namespace) -> int:
+    vault = get_settings().vault_path
+    collisions = find_collisions(vault)
+    if not collisions:
+        print("No title collisions found.")
+        return 0
+
+    for tier in ("exact", "punctuation", "suffix"):
+        group = [c for c in collisions if c.tier == tier]
+        if not group:
+            continue
+        print(f"{tier} ({len(group)}) -- {_TIER_BLURB[tier]}:")
+        for collision in group:
+            for path in collision.paths:
+                print(f"  {path.relative_to(vault)}")
+            print()
+
+    # Only `exact` is an error: it corrupts what the loader returns. The
+    # other two are candidates a human has to judge, and failing the command
+    # on them would make it useless in a pre-commit hook.
+    return 1 if any(c.tier == "exact" for c in collisions) else 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="learning-os-graph", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -156,6 +187,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     check = sub.add_parser("check", help="authoring errors the reader can see")
     check.set_defaults(func=_cmd_check)
+
+    duplicates = sub.add_parser("duplicates", help="notes whose titles collide")
+    duplicates.set_defaults(func=_cmd_duplicates)
     return parser
 
 

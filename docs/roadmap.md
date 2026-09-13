@@ -2,6 +2,9 @@
 
 Status: **Milestone 11 of 12 complete.** This is the intended build order;
 steps 1–11 below have been built, tested, and validated against real data.
+Step 12 is **blocked**, not merely next: it needs a second provider's API
+key, which isn't available yet. Work since step 11 has gone into hardening
+what exists (`decisions.md` #58–#66), not into new steps.
 See `milestones.md` for the detailed, checkable task breakdown of each
 step below, and its "Where to resume" section for exactly what to pick up
 next.

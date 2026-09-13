@@ -5,8 +5,11 @@ review, and organize knowledge across an entire Obsidian vault — not a
 chatbot, a coach that knows the knowledge base, past mistakes, and
 progression over time.
 
-**Status: build in progress — Milestone 11 complete.** See
-`docs/milestones.md` for exactly what's done and what's next. Start with
+**Status: build in progress — Milestones 1–11 complete; Milestone 12
+(additional AI providers) is blocked on not having a second provider's API
+key.** Work since Milestone 11 has been hardening rather than new
+milestones (`docs/decisions.md` #58–#66). See `docs/milestones.md` for
+exactly what's done and what's next. Start with
 `docs/vision.md` for what this is and why, and `docs/roadmap.md` for build
 order.
 
@@ -17,8 +20,32 @@ The backend lives in `backend/` (Python + FastAPI, managed with
 
 ```sh
 cd backend
-uv run learning-os        # starts the server on http://127.0.0.1:8000
+uv run learning-os        # starts the HTTP service on http://127.0.0.1:8000
 ```
+
+That HTTP service is only `/` and `/health` (config sanity: is the vault
+path there, is an API key set). **The tools are not exposed over HTTP** —
+everything real happens through the CLIs below and the MCP server, which
+call `tools_interface` in-process.
+
+### All commands
+
+| Command | What it does |
+|---|---|
+| `learning-os` | FastAPI health/status service |
+| `learning-os-chat [topic]` | Text tutoring session |
+| `learning-os-voice [topic]` | Voice tutoring session (OpenAI Realtime) |
+| `learning-os-mcp` | stdio MCP server — all 18 tools (`docs/mcp.md`) |
+| `learning-os-career` | CV summary / job-fit analysis |
+| `learning-os-language-import` | Import Language-Lab practice history |
+| `learning-os-observations` | Review/correct graded outcomes by hand |
+| `learning-os-backup` | Force a DB backup + refresh the JSON exports |
+| `learning-os-classify-domains` | Infer a domain for untagged vault notes |
+| `learning-os-backfill-evidence` | Re-grade historical session logs |
+| `learning-os-graph` | Measure the typed-relation layer; `duplicates` finds colliding note titles |
+
+The last three are maintenance/measurement tools, run on demand — not part
+of a session.
 
 `learning-os-chat` and `learning-os-voice` both accept an optional topic and a
 `-d`/`--debug` flag that prints every tool call (name, arguments, and result)
@@ -82,3 +109,5 @@ uv run pytest tests/test_main.py -v    # one file
 - [`docs/backlog.md`](docs/backlog.md) — post-MVP work: pending
   real-conversation validations and unscoped improvement ideas
 - [`docs/decisions.md`](docs/decisions.md) — ADR log
+- [`AGENTS.md`](AGENTS.md) — short working rules for coding agents
+  (package layout, what to read before changing what)

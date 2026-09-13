@@ -2,7 +2,7 @@
 
 The corpus this project retrieves from is the Obsidian vault
 (`~/Documents/Obsidian-Digital-Brain`) itself — a Zettelkasten-style
-knowledge base of ~1,830 atomic markdown notes linked by `[[wikilinks]]`,
+knowledge base of ~1,828 atomic markdown notes linked by `[[wikilinks]]`,
 plus numbered "roadmap" notes that act as tables of contents for a given
 domain (e.g. `LINUX ROADMAP.md`, `TURKISH ROADMAP.md`). See that vault's
 own `CLAUDE.md` for the note-format and linking conventions this retrieval
@@ -79,13 +79,25 @@ a stub is poor material to build a session on.
 ## Interface
 
 Exposed to the model as `search_notes`, `get_note`, and `related_notes` —
-see `tools.md`. Whatever indexing/embedding approach implements these
-(full-text search, vector search, graph traversal, some combination) is an
+see `tools.md`. Whatever indexing approach implements these is an
 implementation detail behind that contract, swappable per the
-provider-resilience principle in `architecture.md`. No specific retrieval
-technology has been chosen yet — that's an open decision, not something
-this doc should pre-commit to; log the actual choice in `decisions.md` once
-made.
+provider-resilience principle in `architecture.md`.
+
+What implements them today (`retrieval/index.py`, built in-process at
+first use, no external search service):
+
+- `search_notes` — Okapi BM25 scored separately over title and body, then
+  combined. Textbook `k1`/`b` constants, not tuned against this vault.
+  Started as naive keyword scoring (`decisions.md` #12) and was replaced by
+  real BM25 in `decisions.md` #36.
+- `get_note` — direct title lookup, case-insensitive.
+- `related_notes` — 1-hop wikilink traversal, returned in tiers rather than
+  flat: mutually-linked notes first, then this note's own outgoing links,
+  then backlink-only notes. Within a tier, higher backlink count wins
+  (`decisions.md` #38).
+
+`most_important_notes` (in-degree centrality, `decisions.md` #37) also
+lives here but is backend-only — the planner uses it, no tool exposes it.
 
 ## Reading the typed layer
 
@@ -98,6 +110,13 @@ Exposed through `service.py` as `get_relation_graph()` and
 `foundational_concepts()`.
 
 `uv run learning-os-graph` measures it against the real vault —
-`coverage`, `rank`, `order`, `check`. It is a measurement tool, not a
-feature: the question of whether prerequisite depth ranks *better* is
-about this vault specifically, so it has to be answered by looking.
+`coverage`, `rank`, `order`, `check`, `duplicates`. It is a measurement
+tool, not a feature: the question of whether prerequisite depth ranks
+*better* is about this vault specifically, so it has to be answered by
+looking.
+
+`duplicates` (`decisions.md` #67) is the odd one out — it reads the
+filesystem rather than the relation graph, because the collision it exists
+to catch is invisible afterwards. `load_vault` keys notes by lowercased
+title, so two files sharing a title collapse into one entry and the last
+one walked silently wins. It reports three tiers; only `exact` is an error.
