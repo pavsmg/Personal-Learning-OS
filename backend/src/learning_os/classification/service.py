@@ -5,7 +5,7 @@ from typing import Callable
 from learning_os.classification.models import DomainClassification
 from learning_os.config import get_settings
 from learning_os.llm_client import embed_texts
-from learning_os.retrieval.loader import FRONTMATTER_RE, load_vault, parse_frontmatter
+from learning_os.retrieval.loader import load_vault
 from learning_os.retrieval.models import Note
 from learning_os.sessions.service import DEFAULT_DOMAIN, infer_domain
 
@@ -100,9 +100,9 @@ def classify_unlabeled_notes(
     vault, by embedding similarity to build_class_centroids' output. Below
     `threshold`, a note is left out of the result entirely rather than
     assigned its best (but weak) match -- no label forced without real
-    confidence behind it. Read-only: doesn't write anything.
-    `apply_classifications` does that, separately, so a caller can always
-    inspect the result before touching a single file."""
+    confidence behind it. Read-only, and since decisions.md #69 nothing
+    in this module writes: the result is a report of where to file each
+    note in the vault's tree, not a label to stamp on it."""
     vault_path = vault_path or get_settings().vault_path
     notes = load_vault(vault_path)
 
@@ -129,33 +129,28 @@ def classify_unlabeled_notes(
     return results
 
 
-def _insert_domain_frontmatter(text: str, domain: str) -> str:
-    """Text-level insertion, not a YAML round-trip: preserves the note's
-    existing frontmatter formatting/comments/key ordering byte-for-byte
-    except for the one new line, rather than risking yaml.dump reshuffling
-    content the user wrote by hand."""
-    match = FRONTMATTER_RE.match(text)
-    if match is None:
-        return f"---\ndomain: {domain}\n---\n\n{text}"
-    frontmatter_block = text[: match.end()]
-    closing_delimiter = "---\n"
-    new_frontmatter_block = frontmatter_block[: -len(closing_delimiter)] + f"domain: {domain}\n" + closing_delimiter
-    return new_frontmatter_block + text[match.end() :]
+#: How many maps to name per suggested domain in the report.
+MAX_MAPS_PER_DOMAIN = 3
+MAP_TYPES = frozenset({"moc", "hub"})
 
 
-def apply_classifications(classifications: list[DomainClassification]) -> int:
-    """Writes domain: <label> into each note's real frontmatter block on
-    disk -- the one place in this project that mutates the vault instead
-    of only reading it (decisions.md #51, a deliberate choice the user
-    made explicitly). Skips (doesn't overwrite) a note that already gained
-    a domain key since classify_unlabeled_notes ran, rather than
-    clobbering it. Returns how many files were actually written."""
-    written = 0
-    for classification in classifications:
-        text = classification.note_path.read_text(encoding="utf-8")
-        frontmatter, _ = parse_frontmatter(text)
-        if frontmatter.get("domain"):
-            continue
-        classification.note_path.write_text(_insert_domain_frontmatter(text, classification.domain), encoding="utf-8")
-        written += 1
-    return written
+def maps_by_domain(vault_path: Path | None = None) -> dict[str, list[str]]:
+    """decisions.md #69: maps (`type: moc`/`hub`) that declare each domain.
+
+    The classifier no longer writes into the vault: the vault's knowledge
+    tree decides a note's domain by filing it under a map. So the useful
+    output for a note the tree doesn't reach yet is *which maps* carry the
+    domain it most resembles -- the candidates to file it under."""
+    vault_path = vault_path or get_settings().vault_path
+    found: dict[str, list[Note]] = {}
+    for note in load_vault(vault_path).values():
+        frontmatter = note.frontmatter or {}
+        domain = frontmatter.get("domain")
+        if frontmatter.get("type") in MAP_TYPES and isinstance(domain, str) and domain.strip():
+            found.setdefault(domain.strip(), []).append(note)
+    # Broadest map first (most notes listed): the field's main map is a better
+    # first suggestion than whichever small hub sorts first alphabetically.
+    return {
+        domain: [n.title for n in sorted(maps, key=lambda n: (-len(n.outgoing_links), n.title))][:MAX_MAPS_PER_DOMAIN]
+        for domain, maps in found.items()
+    }

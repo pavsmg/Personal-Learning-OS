@@ -19,11 +19,13 @@ from learning_os.config import get_settings
 from learning_os.retrieval.index import get_vault_index
 from learning_os.retrieval.loader import find_collisions, load_vault
 from learning_os.retrieval.relations import RelationGraph
+from learning_os.retrieval.vault_rules import load_vault_rules
 
 
 def _load() -> tuple[dict, RelationGraph]:
-    notes = load_vault(get_settings().vault_path)
-    return notes, RelationGraph.from_notes(notes)
+    vault_path = get_settings().vault_path
+    notes = load_vault(vault_path)
+    return notes, RelationGraph.from_notes(notes, load_vault_rules(vault_path).vocabulary)
 
 
 def _cmd_coverage(args: argparse.Namespace) -> int:

@@ -1,9 +1,11 @@
-from learning_os.classification.models import DomainClassification
+import pytest
+
+from learning_os.classification import cli as classification_cli
 from learning_os.classification.service import (
     MIN_CLASS_SIZE,
-    apply_classifications,
     build_class_centroids,
     classify_unlabeled_notes,
+    maps_by_domain,
 )
 from learning_os.config import get_settings
 from learning_os.retrieval.loader import load_vault
@@ -147,39 +149,34 @@ def test_classify_unlabeled_notes_no_labeled_domains_returns_empty(tmp_path, mon
     assert results == []
 
 
-def test_apply_classifications_adds_frontmatter_when_none_exists(tmp_path):
-    note_path = tmp_path / "TCP.md"
-    note_path.write_text("TCP is a transport protocol.", encoding="utf-8")
-    classification = DomainClassification(note_title="TCP", note_path=note_path, domain="networking", confidence=0.8)
+def test_maps_by_domain_lists_only_maps_that_declare_a_domain(tmp_path, monkeypatch):
+    """decisions.md #69: the classifier's report names maps to file a note
+    under, so only `moc`/`hub` notes carrying a `domain:` count."""
+    write_vault(
+        tmp_path,
+        {
+            "NLP MOC.md": "---\ntype: moc\ndomain: nlp\n---\n## 1. [[Tokenization]]",
+            "Text Preprocessing.md": "---\ntype: hub\ndomain: nlp\n---\n- [[Stemming]]",
+            "Tokenization.md": "---\ntype: concept\ndomain: nlp\n---\nsplitting text.",
+            "Untyped list.md": "---\ndomain: nlp\n---\n- [[Stemming]]",
+        },
+    )
+    monkeypatch.setenv("VAULT_PATH", str(tmp_path))
 
-    written = apply_classifications([classification])
-
-    assert written == 1
-    text = note_path.read_text(encoding="utf-8")
-    assert text.startswith("---\ndomain: networking\n---\n\n")
-    assert "TCP is a transport protocol." in text
-
-
-def test_apply_classifications_preserves_existing_frontmatter_keys(tmp_path):
-    note_path = tmp_path / "TCP.md"
-    note_path.write_text("---\naliases: [Transmission Control Protocol]\n---\nTCP body.", encoding="utf-8")
-    classification = DomainClassification(note_title="TCP", note_path=note_path, domain="networking", confidence=0.8)
-
-    apply_classifications([classification])
-
-    text = note_path.read_text(encoding="utf-8")
-    assert "aliases: [Transmission Control Protocol]" in text
-    assert "domain: networking" in text
-    assert "TCP body." in text
+    assert maps_by_domain() == {"nlp": ["NLP MOC", "Text Preprocessing"]}
 
 
-def test_apply_classifications_skips_note_that_already_has_a_domain(tmp_path):
-    note_path = tmp_path / "TCP.md"
-    original = "---\ndomain: existing\n---\nTCP body."
-    note_path.write_text(original, encoding="utf-8")
-    classification = DomainClassification(note_title="TCP", note_path=note_path, domain="networking", confidence=0.8)
+def test_cli_apply_is_retired_and_writes_nothing(tmp_path, monkeypatch, capsys):
+    """decisions.md #69: --apply used to write `domain:` into notes; it now
+    refuses before classifying anything, and the vault is left untouched."""
+    original = "TCP is a transport protocol."
+    write_vault(tmp_path, {"TCP.md": original})
+    monkeypatch.setenv("VAULT_PATH", str(tmp_path))
+    monkeypatch.setattr("sys.argv", ["learning-os-classify-domains", "--apply"])
 
-    written = apply_classifications([classification])
+    with pytest.raises(SystemExit) as exit_info:
+        classification_cli.run()
 
-    assert written == 0
-    assert note_path.read_text(encoding="utf-8") == original
+    assert exit_info.value.code == 2
+    assert "retired" in capsys.readouterr().err
+    assert (tmp_path / "TCP.md").read_text(encoding="utf-8") == original

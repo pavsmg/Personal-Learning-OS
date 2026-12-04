@@ -397,6 +397,46 @@ def test_create_session_frontmatter_domain_still_wins_over_folder(tmp_path, monk
     assert plan.domain == "kinetics"
 
 
+def _write_tree(tmp_path, expected_domain: dict) -> None:
+    """decisions.md #69: the vault's generated knowledge-tree file."""
+    import json
+
+    directory = tmp_path / ".claude" / "health"
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / "maps.json").write_text(json.dumps({"expected_domain": expected_domain}), encoding="utf-8")
+
+
+def test_create_session_infers_domain_from_tree_when_note_has_none(tmp_path, monkeypatch):
+    write_vault(tmp_path, {"Backpropagation.md": "no frontmatter domain of its own."})
+    _write_tree(tmp_path, {"Backpropagation.md": {"domain": "deep-learning", "home": "Deep Learning MOC.md", "certain": True}})
+    monkeypatch.setenv("VAULT_PATH", str(tmp_path))
+
+    plan = create_session("backpropagation")
+
+    assert plan.domain == "deep-learning"
+
+
+def test_create_session_own_domain_still_wins_over_tree(tmp_path, monkeypatch):
+    """History is keyed on a note's own domain, so the tree never moves it."""
+    write_vault(tmp_path, {"Entropy.md": "---\ndomain: math-foundations\n---\ninformation measure."})
+    _write_tree(tmp_path, {"Entropy.md": {"domain": "classical-ml", "home": "Classical Machine Learning MOC.md", "certain": True}})
+    monkeypatch.setenv("VAULT_PATH", str(tmp_path))
+
+    plan = create_session("entropy")
+
+    assert plan.domain == "math-foundations"
+
+
+def test_create_session_tree_domain_wins_over_tag_and_folder(tmp_path, monkeypatch):
+    write_vault(tmp_path, {"Artificial Intelligence/Tokenization.md": "splitting text into units.\n#machinelearning"})
+    _write_tree(tmp_path, {"Artificial Intelligence/Tokenization.md": {"domain": "nlp", "home": "NLP MOC.md", "certain": True}})
+    monkeypatch.setenv("VAULT_PATH", str(tmp_path))
+
+    plan = create_session("tokenization")
+
+    assert plan.domain == "nlp"
+
+
 def test_create_session_automatic_mode_uses_recommend_review(tmp_path, monkeypatch):
     write_vault(
         tmp_path,

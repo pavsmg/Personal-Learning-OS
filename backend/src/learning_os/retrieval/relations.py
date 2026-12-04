@@ -99,7 +99,22 @@ RELATIONS: frozenset[str] = frozenset(
 #: Frontmatter keys that are note metadata, not relations. Anything else
 #: unrecognised is reported by `vocabulary_violations()` rather than
 #: silently dropped -- a typo'd relation name is a real authoring error.
-NON_RELATION_KEYS: frozenset[str] = frozenset({"domain", "type", "status", "tags", "aliases", "cssclasses"})
+NON_RELATION_KEYS: frozenset[str] = frozenset(
+    {"domain", "type", "status", "tags", "aliases", "cssclasses", "reviewed", "technicity"}
+)
+
+
+@dataclass(frozen=True)
+class Vocabulary:
+    """decisions.md #69: the closed vocabulary the reader checks notes
+    against. The defaults are the mirror above; `vault_rules` builds one
+    from the vault's own `.claude/vault.toml`, which is the authority."""
+
+    node_types: frozenset[str] = NODE_TYPES
+    relations: frozenset[str] = RELATIONS
+    annotatable: frozenset[str] = ANNOTATABLE
+    symmetric: frozenset[str] = SYMMETRIC
+    non_relation_keys: frozenset[str] = NON_RELATION_KEYS
 
 _MAX_DEPTH = 64
 
@@ -174,25 +189,27 @@ class RelationGraph:
     #: Relation values pointing at notes that don't exist.
     dangling: list[tuple[str, str, str]] = field(default_factory=list)
     total_notes: int = 0
+    vocabulary: Vocabulary = field(default_factory=Vocabulary)
 
     # --- construction -----------------------------------------------------
 
     @classmethod
-    def from_notes(cls, notes: dict[str, Note]) -> "RelationGraph":
-        graph = cls(total_notes=len(notes))
+    def from_notes(cls, notes: dict[str, Note], vocabulary: Vocabulary | None = None) -> "RelationGraph":
+        vocabulary = vocabulary or Vocabulary()
+        graph = cls(total_notes=len(notes), vocabulary=vocabulary)
         for key, note in notes.items():
             frontmatter = note.frontmatter or {}
             node_type = frontmatter.get("type")
-            if not isinstance(node_type, str) or node_type not in NODE_TYPES:
+            if not isinstance(node_type, str) or node_type not in vocabulary.node_types:
                 # Untyped, or a type outside the vocabulary. Either way this
                 # note has no typed layer; it still exists for the untyped
                 # fallback, which reads the ordinary wikilink graph.
                 continue
             graph.node_types[key] = node_type
             for name, raw in frontmatter.items():
-                if name in NON_RELATION_KEYS:
+                if name in vocabulary.non_relation_keys:
                     continue
-                if name not in RELATIONS:
+                if name not in vocabulary.relations:
                     graph.unknown_relations.setdefault(key, []).append(name)
                     continue
                 for value in _iter_values(raw):
@@ -255,7 +272,7 @@ class RelationGraph:
         module inventing claims -- the specific failure `part-of`'s
         six-way ambiguity guarantees.
         """
-        if relation not in RELATIONS:
+        if relation not in self.vocabulary.relations:
             raise ValueError(f"unknown relation: {relation!r}")
         direct = self.targets(key, relation)
         if relation not in TRANSITIVE:
@@ -402,7 +419,7 @@ class RelationGraph:
             problems["dangling-target"].append(f"{source}: {relation} -> {target}")
         for key, rels in self.edges.items():
             for relation, targets in rels.items():
-                if relation not in SYMMETRIC:
+                if relation not in self.vocabulary.symmetric:
                     continue
                 for target in targets:
                     if key not in self.edges.get(target, {}).get(relation, ()):

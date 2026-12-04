@@ -27,9 +27,9 @@ def classify_by_neighbor_vote(vault_path: Path | None = None, min_votes: int = D
     embeddings classifier), doesn't count as a vote. Below `min_votes` or
     tied at the top, a note is left unclassified -- same honesty pattern
     as classify_unlabeled_notes' confidence threshold, just measured in
-    votes instead of cosine similarity. Read-only: doesn't write anything,
-    same contract as classify_unlabeled_notes -- apply_classifications
-    does the writing, for either method's output alike."""
+    votes instead of cosine similarity. Read-only, same contract as
+    classify_unlabeled_notes: since decisions.md #69 nothing in this
+    package writes into the vault."""
     vault_path = vault_path or get_settings().vault_path
     notes = load_vault(vault_path)
     index = VaultIndex(notes)

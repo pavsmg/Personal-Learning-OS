@@ -3,6 +3,7 @@ from learning_os.retrieval.index import get_vault_index
 from learning_os.retrieval.loader import load_vault
 from learning_os.retrieval.models import Note, NoteSummary
 from learning_os.retrieval.relations import Coverage, Ranked, RelationGraph
+from learning_os.retrieval.vault_rules import load_vault_rules
 
 
 def search_notes(query: str, limit: int = 10) -> list[NoteSummary]:
@@ -30,7 +31,9 @@ def get_relation_graph() -> RelationGraph:
     rest of this module reads. Separate from `VaultIndex` on purpose --
     that one answers questions about text and untyped links, this one
     about declared relations, and neither should grow into the other."""
-    return RelationGraph.from_notes(load_vault(get_settings().vault_path))
+    vault_path = get_settings().vault_path
+    # decisions.md #69: the vocabulary comes from the vault's own rules file.
+    return RelationGraph.from_notes(load_vault(vault_path), load_vault_rules(vault_path).vocabulary)
 
 
 def foundational_concepts(limit: int = 20) -> tuple[list[Ranked], Coverage]:

@@ -12,6 +12,7 @@ from learning_os.mistakes import get_learning_profile, record_evidence, recommen
 from learning_os.mistakes import store as mistakes_store
 from learning_os.retrieval import concept_importance, get_note, most_important_notes, related_notes, search_notes
 from learning_os.retrieval.models import Note, NoteSummary
+from learning_os.retrieval.tree import get_knowledge_tree
 from learning_os.session_log import LOG_DIR, SessionLog
 from learning_os.sessions.grading import GRADER_VERSION, ChatFn, grade_session
 from learning_os.sessions.models import SessionPlan, SessionSummary
@@ -73,14 +74,31 @@ def _domain_from_folder(note: Note) -> str | None:
     return relative.parts[0].strip().lower().replace(" ", "-")
 
 
+def _domain_from_tree(note: Note) -> str | None:
+    """decisions.md #69: the domain the note inherits from its home map in
+    the vault's knowledge tree, as the vault's own map_check.py computed it.
+    None when the vault has no tree file or the tree doesn't reach the note."""
+    vault_path = get_settings().vault_path.resolve()
+    found = get_knowledge_tree(vault_path).domain_for(note.path.resolve(), vault_path)
+    return found.domain if found else None
+
+
 def infer_domain(note: Note) -> str:
     """Public (not `_`-prefixed) since `classification/service.py` (phase 2
     of decisions.md #49) needs the same resolution logic to find which
     notes already have a real domain to build classifier classes from, and
-    which fall to DEFAULT_DOMAIN and are candidates to classify."""
+    which fall to DEFAULT_DOMAIN and are candidates to classify.
+
+    decisions.md #69: a note's own `domain:` still wins, because mistake and
+    evidence history is keyed on it; the tree-inherited domain comes next and
+    replaces the weaker title/tag/folder guesses for every note the tree
+    reaches."""
     frontmatter_domain = note.frontmatter.get("domain")
     if frontmatter_domain:
         return str(frontmatter_domain)
+    tree_domain = _domain_from_tree(note)
+    if tree_domain:
+        return tree_domain
     for language, pattern in _LANGUAGE_TITLE_PATTERNS.items():
         if pattern.search(note.title):
             return language

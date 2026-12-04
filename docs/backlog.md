@@ -363,3 +363,12 @@ quotes 102 notes or 4/10, #65's numbers are the right ones.
   anchors.** Reference notes (charts, tables) generate the wrong question
   shape by construction; stubs are too thin to build on. Both are already
   machine-detectable.
+
+- [ ] **Flip `infer_domain` to tree-first** (`decisions.md` #69). Today a
+  note's own `domain:` beats the domain it inherits from the vault's tree,
+  to keep history keys stable. Once the vault's `domain_drift` (in
+  `.claude/health/maps.json`) is near zero, the two agree and the own
+  value is redundant: put the tree first, then consider removing leaf
+  `domain:` values. Needs a check that no note with mistake history
+  changes domain, the same measurement #69 ran.
+

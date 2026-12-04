@@ -128,3 +128,28 @@ filesystem rather than the relation graph, because the collision it exists
 to catch is invisible afterwards. `load_vault` keys notes by lowercased
 title, so two files sharing a title collapse into one entry and the last
 one walked silently wins. It reports three tiers; only `exact` is an error.
+
+## What this project reads from the vault besides notes
+
+`decisions.md` #69. Two generated or rules files, both optional:
+
+- **`<vault>/.claude/vault.toml`** (`retrieval/vault_rules.py`): the
+  relation vocabulary, note types and metadata keys the vault's robots
+  enforce. Without it, the built-in constants in `relations.py` apply.
+- **`<vault>/<state_dir>/maps.json`** (`retrieval/tree.py`; `state_dir`
+  from the toml, default `.claude/health`): the vault's knowledge tree,
+  written daily by its `map_check.py`. Only `expected_domain` is read.
+
+**Domain resolution** (`sessions/service.py`, `infer_domain`):
+
+1. the note's own `domain:` frontmatter
+2. the domain it inherits from its home map in the tree
+3. language title pattern (`... ROADMAP` of a language, etc.)
+4. tags
+5. top-level folder
+6. `general`
+
+Own domain is first because mistake and evidence history is keyed on the
+domain string. Inheritance logic lives only in the vault; this project
+never re-derives the tree.
+

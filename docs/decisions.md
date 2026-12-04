@@ -3956,3 +3956,65 @@ validation that the grader's 1-5 judgments track the rubric on a real
 session — the log lines make that sampleable. Deliberately not decided:
 planner use, scheduling use, and whether notes need a second opinion
 (classifier-inferred technicity) before coverage is useful.
+
+## 69. The vault's knowledge tree decides domains; the classifier stops writing
+
+**Context:** The vault has grown its own structure since #51: maps form one
+tree rooted at `KNOWLEDGE` (each map names its parent with `part-of:`),
+notes inherit a field tag from their home map, and the values its
+maintenance robots enforce live in `<vault>/.claude/vault.toml`. Its
+`map_check.py` now also inherits `domain:` through the tree, one level
+finer than field tags, and writes the result to `.claude/health/maps.json`
+(`expected_domain`) every day: **628 notes get an inherited domain, 51
+disagree with their own `domain:` (`domain_drift`), 21 have homes that
+disagree (`domain_questions`)**. The disagreements are known tree problems
+(Math Foundations filed under AI, OS under Linux, networking under
+cybersecurity), not a flaw in inheritance.
+
+That left two systems labelling a note's area. This project decided
+domain on its own (`infer_domain`), and its classifier wrote `domain:`
+into notes (#51's choice). It also kept a hand copy of the relation
+vocabulary in `relations.py`, which had already drifted: it didn't know
+`reviewed:`, a key the vault puts on every rebuilt map, so `check`
+reported it as an unknown relation nine times.
+
+**Decision:** read the vault's rules and tree instead of copying them.
+1. **`retrieval/vault_rules.py`** reads `vault.toml` (`[notes]` types,
+   relations, `string_ok`, symmetric, non-relation keys; `[vault]
+   state_dir`) into a `Vocabulary`. Every value falls back to the built-in
+   constant when the file or key is missing, so fixtures and other vaults
+   behave as before. `non_relation_keys` is the union of the vault's list
+   and the built-in one: a vault that forgets `domain` must not turn every
+   `domain:` into an unknown relation. `RelationGraph.from_notes()` takes
+   the vocabulary; `get_relation_graph()` and `learning-os-graph` pass the
+   vault's.
+2. **`retrieval/tree.py`** reads `maps.json` → `expected_domain` (cached
+   like `get_vault_index`), looking a note up by vault-relative path, then
+   by title for a note that moved folders. A title shared by two notes is
+   left out rather than guessed. No file means no tree domain.
+3. **`infer_domain` order:** the note's own `domain:` → **tree domain
+   (new)** → language title pattern → tags → folder → `general`. Own
+   domain stays first because `mistakes.db` history is keyed on the domain
+   string: moving a note with history would orphan it.
+4. **The classifier is report-only, superseding #51's write-into-vault
+   choice** (user decision). `apply_classifications()` and the frontmatter
+   writer are removed; `--apply` prints a retirement message and exits 2.
+   The report now names up to three maps that carry each suggested domain
+   (largest first), so the answer is "file this note under one of these
+   maps" and the tree does the rest.
+
+**Measured on the real vault (2,079 notes):** 70 notes change domain, **0
+of them with their own `domain:`** (history safe). 58 were falling to
+`general` (513 → 455), mostly into `linux` (29), `cybersecurity` (13),
+`agents-llm` and `networking` (6 each); 12 were tag-derived, 5 of them
+`cybersecurity` → `agents-llm`. `learning-os-graph check`: unknown
+relations 17 → 6 (`reviewed`, `title`, `created` gone; `related` ×4,
+`used-by`, `id` remain and are real authoring errors); asymmetric pairs
+unchanged at 12.
+
+**Status:** Decided and built (2026-12-04) on branch `vault-tree-domains`.
+`uv run pytest`: 339 passed (327 before; 15 new, 3 removed with the write
+path). Still open: flipping the order to tree-first once `domain_drift` is
+near zero (`backlog.md`), and fixing the tree problems behind the 51 in
+the vault, which is the vault's map reviewer's job, not this project's.
+

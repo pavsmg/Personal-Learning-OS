@@ -26,6 +26,16 @@ re-deriving scope from `vision.md`/`architecture.md` each time.
 
 ## Where to resume
 
+**Vault tree decides domains, 2026-12-04 (decisions.md #69), branch
+`vault-tree-domains`, not merged.** The project now reads the vault's
+`vault.toml` (relation vocabulary, `retrieval/vault_rules.py`) and its
+generated `maps.json` (inherited domains, `retrieval/tree.py`) instead of
+keeping copies. `infer_domain` gained a tree step after the note's own
+`domain:`: 70 notes change domain, none with their own. The classifier is
+report-only; `--apply` exits 2. `uv run pytest`: 339 passed. Next: merge
+the branch; later, tree-first once the vault's `domain_drift` ≈ 0
+(`backlog.md`).
+
 **Record-only response technicity, 2026-09-25 (decisions.md #68).**
 User asked for a `technicity:` 1-5 frontmatter label on vault notes plus
 grading response technicity on the same scale each session. Built the
