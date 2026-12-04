@@ -76,6 +76,14 @@ The vault also uses a pre-existing `status: stub` property on ~172 thin
 notes. It is not a relation, and it is a useful signal in its own right:
 a stub is poor material to build a session on.
 
+Notes may also carry an optional `technicity:` frontmatter key, an
+integer 1-5 for technical depth (1 is everyday language, 5 is expert
+formalism — see `decisions.md` #68 for the full rubric). Read with
+`parse_technicity()` in `retrieval/loader.py`; missing or invalid values
+are `None` (unknown), never defaulted. Coverage starts near zero — no
+bulk labelling pass has run — so any consumer must handle the untyped
+majority and state which population a result covers.
+
 ## Interface
 
 Exposed to the model as `search_notes`, `get_note`, and `related_notes` —

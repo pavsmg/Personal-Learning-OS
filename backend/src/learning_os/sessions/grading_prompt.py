@@ -47,6 +47,17 @@ confidence in the grade, not the outcome itself.
 closely paraphrase the relevant turns) that justifies this grade. For \
 correct_with_application, the rationale must name the follow-up question \
 and the learner's answer to it specifically.
+- response_technicity (1-5, or null): the technical depth of the \
+learner's own response on the same scale vault notes use for \
+`technicity:` frontmatter — 1 is everyday language with no jargon, 2 is \
+basic terms named but not explained, 3 is correct working vocabulary with \
+the core mechanism stated, 4 is precise terminology with mechanism and \
+boundary conditions, 5 is expert-level depth (formalisms, edge cases, \
+tradeoffs). Judge expression depth only, never correctness: a fluent but \
+wrong answer can still score high here, and a correct-but-plain answer \
+scores low. Use null when the concept was never reached or no learner \
+response exists to judge. This is recorded for later comparison against \
+each note's expected level — it never changes the outcome grade above.
 
 Call record_session_grades with one grade per planned concept, in the \
 order the concepts were given above.

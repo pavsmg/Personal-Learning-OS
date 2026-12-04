@@ -263,6 +263,17 @@ recompute a rate from them without re-measuring.
   against a copy of the real `mistakes.db`: a `"general"` mistake
   backdated 90 days (older than every real domain, enough to have won
   under the old rule) still loses to `languages`.
+- [ ] **Progressive iteration of concepts** — present a concept as a
+  series of versions, each solving a problem the previous version
+  introduced, so the learner sees each component's purpose and how
+  complexity accrues, instead of being handed the final complex system.
+  Pedagogical rationale (and limitations) lives in `docs/pedagogy.md`
+  ("Progressive iteration of concepts"). Not scoped; per AGENTS.md it
+  needs a `pedagogy.md` check before any code, and a real
+  `decisions.md` entry if it graduates to work. Deliberately does not
+  touch durable data (`mistakes.db`, mastery math) or the
+  `tools_interface.TOOLS` contract — it surfaces in the session-design /
+  prompt layer.
 
 ## Improvement ideas — retrieval / knowledge graph
 

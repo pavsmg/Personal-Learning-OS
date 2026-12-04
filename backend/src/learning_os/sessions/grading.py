@@ -11,8 +11,9 @@ ChatFn = Callable[..., LLMReply]
 
 # decisions.md #63: version stamp recorded on the session ledger so a
 # future grading-prompt change can distinguish old grades from new ones
-# without re-reading transcripts.
-GRADER_VERSION = "session_grading/v1"
+# without re-reading transcripts. Bumped to v2 for decisions.md #68 (the
+# record-only response_technicity dimension).
+GRADER_VERSION = "session_grading/v2"
 
 _RECORD_SESSION_GRADES_TOOL = {
     "type": "function",
@@ -89,5 +90,12 @@ def grade_session(
                 )
             )
             if log is not None:
-                log.write(f"GRADE: {concept} -> {grade.outcome} ({grade.rationale})")
+                # decisions.md #68: response_technicity is record-only --
+                # written to the log next to the grade so expected (note
+                # frontmatter) vs. observed can be compared offline. It is
+                # deliberately not a column on Evidence: scheduling and
+                # mastery never read it.
+                tech = grade.response_technicity
+                tech_suffix = f" [technicity {tech}/5]" if tech is not None else ""
+                log.write(f"GRADE: {concept} -> {grade.outcome}{tech_suffix} ({grade.rationale})")
     return evidence

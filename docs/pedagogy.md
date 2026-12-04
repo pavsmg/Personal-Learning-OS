@@ -119,6 +119,44 @@ of this project's central bet: a hypothesis to check against real use
 when the learner turns out to still remember something), not a foregone
 conclusion.
 
+## Progressive iteration of concepts — pending
+
+**The idea.** Instead of introducing a concept as the finished, complex
+system it has become, present it as a series of iterations: version one
+does one thing well; version two hits an edge case the first version
+can't handle, so it gains a new component; version three hits another
+problem created by that improvement, so it gains yet another; and so on.
+Each iteration is an improvement that solves a problem introduced by the
+previous one. The learner sees each component introduced for a concrete
+reason, understands how it contributes to the whole, and watches
+complexity accrue only where it's actually needed — mirroring how the
+technology progressed rather than front-loading the final product.
+
+**Why it fits this project.** This is a question-generation /
+session-design mechanism, so per `architecture.md` it belongs in the
+tutoring prompt's rules (`conversation/prompt.py`) and the session flow
+in `learning-engine.md`, not in retrieval or persistence. It composes
+with mechanisms already here: each iteration's first version is a
+recall/production check (retrieval practice, generation effect), and
+moving to the next version only after the current one is understood is
+desirable difficulty. It also naturally grounds every new piece in the
+vault note that motivated it (rule 5 grounding).
+
+**Limitations / open questions.** Unvalidated against real sessions —
+nothing in `pedagogy.md`'s evidence base studies this exact sequencing
+for LLM tutoring, so it's a hypothesis to test, not a foregone
+conclusion (same status as this project's central voice + cross-domain
+bet). It risks increasing time-to-first-word and session complexity
+(`pedagogy.md`'s friction risk), so any build should start narrow: one
+concept per session, one or two iterations, and confirm the model
+actually steps through versions rather than summarizing the final
+system. Scope decision: it describes how to *order and present* concepts
+inside a session; it does not change what `mistakes.db` stores, how
+mastery is calculated, or the `tools_interface.TOOLS` contract.
+
+Status: **Proposed** — improvement idea in `docs/backlog.md` ("Session
+planner"), not yet built or decided.
+
 ## Honest limitations and open risks
 
 - **Is voice actually better, or just more appealing to build?** Anki plus

@@ -3896,3 +3896,63 @@ against real acronym pairs, `+`/`#` significance, single-reporting across
 tiers, severity ordering, and dotted directories like `.trash` skipped).
 Against the real vault: zero `exact`, zero `punctuation`, six `suffix`
 findings, all reviewed as genuine distinct concepts.
+
+---
+
+## 68. Note technicity labels (1-5) with record-only response grading
+
+**Context:** The vault's notes carry no signal for how technically deep
+they are — a plain-language overview and an expert-level formalism look
+identical to the planner and the grader. The user asked for a
+`technicity:` frontmatter field on notes (1-5) plus grading the
+technicity of their own responses in practice sessions on the same
+scale. Open questions: what scale, whether the grade affects
+mastery/scheduling, and whether the planner should use it.
+
+**Decision:**
+
+1. **Scale is 1-5 integer, same rubric both sides.** 1 is everyday
+   language with no jargon, 2 names basic terms without explaining
+   them, 3 uses correct working vocabulary with the core mechanism
+   stated, 4 is precise terminology with mechanism and boundary
+   conditions, 5 is expert depth (formalisms, edge cases, tradeoffs).
+   The same wording lives in the grading prompt and defines the note
+   label, so expected vs. observed are comparable offline. User-confirmed
+   choices: 5 numeric levels (not 3), record-only grading (not folded
+   into quality), planner untouched.
+2. **`parse_technicity()` in `retrieval/loader.py`, next to the other
+   frontmatter reading.** Returns 1-5 or `None` — missing,
+   non-numeric, non-integral, or out-of-range labels are untyped, never
+   defaulted. Same honesty rule as the typed-relation layer
+   (`retrieval.md`): coverage starts near zero (no vault note carries
+   the key yet), so every consumer must treat `None` as "unknown" and
+   state the population it measured.
+3. **Record-only in the grading pass, by construction.** `ConceptGrade`
+   gains optional `response_technicity` (1-5, `None` when unreached or
+   unjudgeable); the prompt judges *expression depth only, never
+   correctness* — a fluent-but-wrong answer may score high, a
+   correct-but-plain one scores low. The value is written to the
+   session log (`GRADE: X -> correct [technicity 4/5] (...)`) and
+   nowhere else: no `Evidence` column, no schema migration, no mastery
+   or scheduling read. Promoting it to a scheduling signal needs real
+   paired data first (expected vs. observed across sessions), which does
+   not exist yet.
+4. **`GRADER_VERSION` bumped to `session_grading/v2`.** Per #63 the
+   ledger stamp exists exactly so a prompt change distinguishes old
+   grades from new ones without re-reading transcripts.
+5. **Pedagogy gate (`pedagogy.md`).** Recording only is the
+   evidence-respecting choice: grading expression depth separately from
+   correctness avoids reintroducing the illusion-of-competence failure
+   mode (fluent jargon mistaken for understanding) into the scheduler.
+   The day technicity influences scheduling, it needs the same
+   recall-vs-fluency check #44's backfill ran — citing the real
+   exchange, not a fluent-sounding transcript.
+
+**Status:** Decided and built (2026-09-25). `uv run pytest`: 327 passed
+(321 before, 6 new — helper accepts/rejects, prompt carries the rubric,
+log line with and without the new field, Evidence rows unchanged).
+Pending: vault authoring (no note carries `technicity:` yet), and live
+validation that the grader's 1-5 judgments track the rubric on a real
+session — the log lines make that sampleable. Deliberately not decided:
+planner use, scheduling use, and whether notes need a second opinion
+(classifier-inferred technicity) before coverage is useful.

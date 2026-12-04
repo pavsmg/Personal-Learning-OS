@@ -26,6 +26,19 @@ re-deriving scope from `vision.md`/`architecture.md` each time.
 
 ## Where to resume
 
+**Record-only response technicity, 2026-09-25 (decisions.md #68).**
+User asked for a `technicity:` 1-5 frontmatter label on vault notes plus
+grading response technicity on the same scale each session. Built the
+record-only slice: `parse_technicity()` in `retrieval/loader.py` (1-5 or
+`None`, never defaulted), `response_technicity` on `ConceptGrade` judged
+for expression depth only, written to the session log
+(`GRADE: X -> correct [technicity 4/5] (...)`), deliberately not an
+`Evidence` column — no migration, no mastery/scheduling read, planner
+untouched per user choice. `GRADER_VERSION` bumped to `session_grading/v2`.
+`uv run pytest`: 327 passed (321 before, 6 new). Still open: vault
+authoring (no note carries the key yet) and live validation of the
+grader's 1-5 judgments against a real session.
+
 **Typed-relation bulk pass + duplicate cleanup, 2026-09-12 (decisions.md
 #67).** Seven parallel agents typed **473 of 477** assigned notes across
 networking, Linux/OS, AI and cybersecurity — coverage went from 169/1,879
