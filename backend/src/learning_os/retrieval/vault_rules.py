@@ -2,8 +2,8 @@
 
 The vault keeps the values its maintenance robots enforce in
 `<vault>/.claude/vault.toml`: the note types, the relation vocabulary, the
-frontmatter keys that are metadata rather than relations, and where its
-generated state lives. This project used to mirror those lists in code,
+frontmatter keys that are metadata rather than relations, where its
+generated state lives, and where its syllabi live (#72). This project used to mirror those lists in code,
 and the mirror drifted (it didn't know `reviewed:`, which the vault puts
 on every rebuilt map). Reading the file makes the vault the single source.
 
@@ -29,14 +29,21 @@ from learning_os.retrieval.relations import (
 
 CONFIG_RELATIVE_PATH = Path(".claude") / "vault.toml"
 DEFAULT_STATE_DIR = Path(".claude") / "health"
+DEFAULT_SYLLABUS_DIR = Path(".claude") / "syllabi"
 
 
 @dataclass(frozen=True)
 class VaultRules:
     vocabulary: Vocabulary = field(default_factory=Vocabulary)
     state_dir: Path = DEFAULT_STATE_DIR
+    syllabus_dir: Path = DEFAULT_SYLLABUS_DIR
     #: True when the values came from the vault's file rather than defaults.
     from_file: bool = False
+
+
+def _path(section: dict, key: str, default: Path) -> Path:
+    value = section.get(key)
+    return Path(value) if isinstance(value, str) and value else default
 
 
 def _set(section: dict, key: str, default: frozenset[str]) -> frozenset[str]:
@@ -68,9 +75,10 @@ def load_vault_rules(vault_path: Path) -> VaultRules:
         non_relation_keys=_set(notes, "non_relation_keys", frozenset()) | NON_RELATION_KEYS,
     )
     vault_section = data.get("vault") if isinstance(data.get("vault"), dict) else {}
-    state_dir = vault_section.get("state_dir")
+    syllabus_section = data.get("syllabus") if isinstance(data.get("syllabus"), dict) else {}
     return VaultRules(
         vocabulary=vocabulary,
-        state_dir=Path(state_dir) if isinstance(state_dir, str) and state_dir else DEFAULT_STATE_DIR,
+        state_dir=_path(vault_section, "state_dir", DEFAULT_STATE_DIR),
+        syllabus_dir=_path(syllabus_section, "dir", DEFAULT_SYLLABUS_DIR),
         from_file=True,
     )

@@ -3734,6 +3734,8 @@ was a wrong claim before it was a fixed bug:**
 
 **Superseded in part by #70 (2026-12-17):** `vocabulary_violations()` and `learning-os-graph check` are removed; the vault robots' checker audits relations. The reader itself stays.
 
+**Superseded in part by #72 (2026-12-17):** `study_order()`, `has_cycle()` and `learning-os-graph order` are removed; study order is read from the vault's syllabi.
+
 **Status:** Decided and built (2026-09-11). 27 new tests, all built on
 hand-written fixtures rather than the live vault so they stay true as it
 changes; `uv run pytest`: 304 passed. **Not yet consumed by anything** —
@@ -4162,3 +4164,59 @@ Whether to drop it is the vault's call; this repo doesn't edit the vault.
 Supersedes #69 item 3's order. `uv run pytest`: 321 passed (320 before;
 the own-domain-wins test is inverted and one test added for a note the
 tree doesn't reach).
+
+
+---
+
+## 72. Study order comes from the vault's syllabi
+
+**Context:** #62 and #65 made study order something this repo computed: a
+topological sort over typed `requires` edges (`study_order()`, checked by
+`has_cycle()`, printed by `learning-os-graph order`). Nothing consumed it.
+Since then the vault's syllabus builder (the robots' `curriculum-builder`
+skill, #70) writes one syllabus per subject into
+`<vault>/.claude/syllabi/<node>.md`: topics in the order an authority
+teaches them (CS2023, CompTIA objectives, AIMA, CEFR…), each matched to
+the vault notes that cover it. Its spec says "order is meaning", and the
+robots' connector already reads `requires` candidates from that order. So
+the authoritative order exists, and covers far more of the vault than
+`requires` ever did.
+
+Read on 2026-12-17 from `vault-health`: 10 syllabi besides the root, 1,968
+topics, 1,066 of them matched to a note, 1,241 distinct notes named (of
+2,067); 5 match paths point at notes that don't exist (the robots' to
+fix); none are provisional.
+
+**Decision** (user decision, 2026-12-17, after reading the format):
+
+1. **`retrieval/syllabi.py`** reads the syllabi, following the builder's
+   documented format (`curriculum-builder/references/syllabus.md`):
+   YAML header (`node`, `tier`, `provisional`, `reviewed`); `## ` lines
+   are sections; `- Topic · matches: …` lines are topics, numbered in file
+   order. Matches are only the backticked paths right after `matches:`,
+   so a trailing `(untagged: …)` hint is not a match, while a parenthesis
+   inside a file name (`Signal (Unix).md`) is kept. The root page
+   (`tier: root`) lists fields rather than an order and is skipped. The
+   directory comes from `vault.toml`'s `[syllabus].dir` (default
+   `.claude/syllabi`); no directory means an empty index, never an error.
+   `placements(note)` gives a note's position in each syllabus that names
+   it (by path, then by title when the title is unambiguous, like
+   `tree.py`); a note matched twice in one syllabus keeps its first place.
+   `order(node)` and `coverage()` round it out.
+2. **`learning-os-graph order`, `study_order()` and `has_cycle()` are
+   deleted** (user choice): their only caller was `order`, and #70's rule
+   is to keep a reader only where a feature needs one. `closure()`,
+   `foundational()` and the `rank` measurement stay.
+3. **No consumer yet.** Making the session planner use syllabus position
+   is a pedagogy decision, left open in `backlog.md` ("Study order from the
+   syllabi").
+
+**Limit:** the syllabi are on the vault's `vault-health` branch only. The
+app reads the vault checkout, which is on `main`, so today the reader
+finds nothing there; the real-vault test skips until that changes.
+
+**Status:** Decided and built (2026-12-17) on branch `robot-overlap-p2`.
+Supersedes #65's `study_order()`/`has_cycle()` and its `order` command.
+`uv run pytest`: 326 passed, 1 skipped (321 before; 10 syllabus tests, 1
+`vault.toml` test and 1 skipping real-vault test added, 5 study-order and
+cycle tests removed).

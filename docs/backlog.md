@@ -114,11 +114,14 @@ gets a real `decisions.md` entry and its box here is ticked.
   no real use yet, and the robots keep fixing the tree). Measured first:
   on `vault-health` 56 notes change domain and 0 history keys are cut
   off; on `main` 74 change and 1 is (`Gradient descent`, 1 mistake).
-- [ ] **Study order from the syllabi, not from our own graph.** Drop
+- [x] **Study order from the syllabi, not from our own graph.** Drop
   `learning-os-graph order`, and rework the item "Topological study order
   from `requires`" further down to read order from the syllabi. The
   Syllabus builder writes a learning order per subject from authoritative
-  sources into `.claude/syllabi/<node>.md`.
+  sources into `.claude/syllabi/<node>.md`. Done (#72): `order`,
+  `study_order()` and `has_cycle()` deleted; `retrieval/syllabi.py` reads
+  the syllabi (10 on `vault-health`, 1,968 topics, 1,241 notes); the item
+  below is now "Study order from the syllabi".
 - [ ] **Drop `learning-os-graph coverage`.** The robots' stage tracker
   (`.claude/health/stages.json`, read through `stages.py`) shows which
   subjects the Connector has finished. Keep only the reader this repo
@@ -411,10 +414,10 @@ recompute a rate from them without re-measuring.
 **Read this first (`decisions.md` #65).** The reading primitives for the
 typed-relation items below are **already built** in
 `retrieval/relations.py` — `closure()` (relation-aware transitive
-traversal), `study_order()` (topological sort over `requires`),
-`foundational()` (transitive-`requires` ranking with its own coverage),
-`discounted_backlinks()` (hub/MOC-discounted in-degree),
-`has_cycle()`. `uv run learning-os-graph`
+traversal), `foundational()` (transitive-`requires` ranking with its
+own coverage), `discounted_backlinks()` (hub/MOC-discounted in-degree).
+Study order is no longer computed here: it is read from the vault's
+syllabi (`retrieval/syllabi.py`, #72). `uv run learning-os-graph`
 measures them against the real vault. **Nothing consumes them on purpose**:
 `most_important()` is untouched and no tool exposes them. So what's left
 open below is the *consumer* decision in each case, not the graph code —
@@ -480,11 +483,19 @@ quotes 102 notes or 4/10, #65's numbers are the right ones.
   `RelationGraph.discounted_backlinks()`; open question is whether
   `most_important()` should adopt it, given it only knows `type:` for 6%
   of notes.
-- [ ] **Topological study order from `requires`.** Verified as a DAG (no
-  cycles). `RelationGraph.study_order()` computes it — #65 also fixed a
-  bug where it silently dropped untyped prerequisites. Still unconsumed:
-  the session planner doesn't refuse to introduce a concept before its
-  prerequisites, which is the actual open change.
+- [ ] **Study order from the syllabi** (`decisions.md` #72; replaces
+  "Topological study order from `requires`", whose `study_order()` was
+  deleted). The vault's syllabus builder writes each subject's topics in
+  the order an authority teaches them, and `SyllabusIndex.placements()`
+  already says where a note sits ("networking, topic 62 of 171"). Still
+  unconsumed: the session planner doesn't use that position, for example
+  to avoid introducing a concept before the earlier topics of its
+  syllabus. That is the open change, and it is a pedagogy decision: check
+  `pedagogy.md` first (it favours interleaving over blocked practice, which
+  a strict topic-by-topic order could work against), and
+  decide what to do for a note in two syllabi and for the ~40% of notes no
+  syllabus names. Waits on the vault's `vault-health` branch merging,
+  since `main` has no syllabi yet.
 - [ ] **Question shape from relation type.** `contrasts-with` →
   discrimination, `often-confused-with` → deliberate trap, `solves` → "why
   does this exist" (answer already in the property), `assumes` → boundary
