@@ -23,6 +23,138 @@ guesswork.
   decided. When one actually gets built, it graduates — remove it from
   here, give it a real `decisions.md` entry the way every other
   architectural choice gets one.
+- **The robot overlap plan** (next section) is the exception: it isn't
+  discussion-stage, it's the ordered to-do list the user chose to work
+  from next (2026-12-17). Work it top to bottom.
+
+## Robot overlap plan: next work (2026-12-17)
+
+**Why this section exists.** The vault now has its own maintenance
+workflow: eight scheduled robots (Claude Code routines) running the
+vault's skills in `~/Documents/Obsidian-Digital-Brain/.agents/skills/`,
+described in the vault's `ROBOTS.md`. They run daily on the vault's
+`vault-health` branch, and are robust and in daily use. On 2026-12-17, 10
+of 11 subjects in the robots' stage tracker were `settled` (physics was
+`compared`).
+
+The split between the two projects:
+
+- **The robots own the vault's shape:** notes, maps, homes, labels,
+  typed relations, duplicates, syllabi.
+- **This repo owns what the user actually knows:** tutoring sessions,
+  mistakes, graded evidence, mastery, review scheduling.
+
+Where the two overlap, **the robots' implementation wins** (user decision,
+2026-12-17). Every overlap found is on this repo's side: vault-maintenance
+work it did itself before the robots existed. When an item gets built, it
+gets a real `decisions.md` entry and its box here is ticked.
+
+### Priority 1: remove what clearly overlaps
+
+- [ ] **Merge branch `vault-tree-domains` (`decisions.md` #69) first.** It
+  makes this repo *read* the robots' rules (`retrieval/vault_rules.py`
+  reads `.claude/vault.toml`) and tree (`retrieval/tree.py` reads
+  `.claude/health/maps.json`) instead of copying them. Tests: 339 passed
+  on 2026-12-17.
+- [ ] **Retire the domain classifier** (`backend/src/learning_os/classification/`,
+  command `learning-os-classify-domains`). #51–#56 used it to write 1,116
+  `domain:` labels into notes; #69 already made it report-only. Its last
+  output ("file this note under one of these maps") is the robots' job:
+  notes inherit domain from their home map, the Index organizer
+  (`vault-tidy maps`) proposes homes, the Evaluator decides, the Fixer
+  applies, and the Gap finder flags weak homes (`arbitrary_home`). This
+  also closes the two classifier ideas further down ("Multiple domains per
+  note", "Taxonomy-aware classification").
+- [ ] **Retire `learning-os-graph check`.** The robots' checker
+  (`vault-audit/scripts/vault_check.py`, daily at 06:00) already finds
+  `REL-UNKNOWN`, `REL-DANGLING`, `REL-ASYMMETRIC`, plus `REL-STRING`,
+  `REL-SEQUENCE` and `REL-SELF`, which this repo's version lacks. The
+  Fixer acts on its findings.
+- [ ] **Retire `learning-os-graph duplicates`** (#67). Covered by the
+  checker's `DUP-NAME` (case, plural, punctuation and near-miss
+  spellings); the Evaluator does the merges and renames. **Keep** the
+  title-collision guard in `load_vault`: it protects this repo's loader
+  from bad data, which is not the same as auditing the vault.
+- [ ] **Stop writing typed relations from this repo** (the #67 bulk pass,
+  473 notes by parallel agents). The Connector (`vault-connector`, nightly
+  at 01:00) does this per settled subject, with evidence, spot-checked by
+  the Evaluator. Clear relation-authoring items out of this doc; hand
+  #67's open content question (`Linux.md`'s `also-known-as: "[[Linux
+  Kernel]]"`) to the robots instead.
+- [ ] **Record the boundary as a decision** (proposed #70: "the vault
+  robots own the vault's structure; this repo only reads it"), and update
+  `CLAUDE.md`, `AGENTS.md`, `README.md`, `architecture.md` and this doc to
+  match.
+- [ ] **Open question for the removals:** delete the code outright, or
+  leave a retirement message on the commands (the way the classifier's
+  `--apply` exits 2 today)?
+
+### Priority 2: use the robots' output instead of building our own
+
+- [ ] **Flip `infer_domain` to tree-first** (the item of that name at the
+  end of this doc, #69). The tree gives a domain to 962 notes on
+  `vault-health` (679 on `main`). Today the note's own `domain:` comes
+  first because `mistakes.db` history is keyed on the domain string. That
+  item waits for `domain_drift` ≈ 0; it was **52** on `vault-health` on
+  2026-12-17 (43 on `main`). Needs care, not speed: getting this wrong
+  cuts existing history off from its concepts. The tag, folder and
+  title-pattern guesses after the tree step become a last resort.
+- [ ] **Study order from the syllabi, not from our own graph.** Drop
+  `learning-os-graph order`, and rework the item "Topological study order
+  from `requires`" further down to read order from the syllabi. The
+  Syllabus builder writes a learning order per subject from authoritative
+  sources into `.claude/syllabi/<node>.md`.
+- [ ] **Drop `learning-os-graph coverage`.** The robots' stage tracker
+  (`.claude/health/stages.json`, read through `stages.py`) shows which
+  subjects the Connector has finished. Keep only the reader this repo
+  needs to say which notes a relation-aware answer covers (`AGENTS.md`
+  rule).
+
+### Priority 3: decisions for the user
+
+- [ ] **Language curriculum: two sources of truth.** `get_curriculum`
+  reads Language-Lab's roadmap (`language/loader.py`, under
+  `language_lab_path/languages/<lang>`), while the Syllabus builder writes
+  `GERMAN ROADMAP.md` and the other language roadmaps into the vault from
+  CEFR sources. Pick one. Touches `decisions.md` #7 (Language-Lab stays a
+  separate project).
+- [ ] **`technicity:` has no owner.** This repo parses it (#68) and
+  `vault.toml` allows it, but no robot writes it and **0 notes** carry it.
+  Either give it to a robot or drop it.
+- [ ] **Two kinds of "what to study next".** The robots' daily summary's
+  "Next to study, from the gap lists" means notes *missing from the
+  vault*; this repo's planner means concepts *the user is weak on*. Keep
+  both, but name them so they don't get confused.
+
+### Later: connections, not removals
+
+- [ ] **Quiz on Study Desk notes.** The vault's `study-notes` skill adds
+  "Your turn" prompts to new notes, but nothing records the user's
+  answers. The tutor could quiz on these and record the result as
+  evidence: testing what the user knows is this repo's job.
+
+### Keep as is (not overlap)
+
+- Everything about testing knowledge: text and voice tutoring, mistake
+  memory, graded evidence, mastery, review scheduling, end-of-session
+  grading, Career/CV coaching, the Language-Lab import, the MCP server.
+- Reading the vault: BM25 search, backlink-based importance,
+  `vault_rules.py`, `tree.py`.
+- **A coupling to protect:** the Evaluator's hard rule "never edit a leaf
+  note's `domain:`: the Learning OS's history is keyed on it". Whatever
+  gets retired here, keep that rule in place on the vault side.
+
+### Other work still waiting (from the 2026-12-17 catch-up)
+
+- [ ] **Build `decisions.md` #64:** voice sessions still save no
+  mistakes. The decided fix is for the backend to detect and save them
+  from the transcript during the turn.
+- [ ] **Run real text and voice sessions.** Only 13 sessions exist (all
+  2026-08-17 and 08-24; 20 mistakes, 38 evidence rows). The "Pending
+  real-session validation" items below wait on them.
+- [ ] Milestone 12 stays blocked until a second provider's API key exists.
+- [ ] Add `*.db-shm` to `.gitignore` (`backend/data/mistakes.db-shm` shows
+  as untracked).
 
 ## Pending real-session validation
 
