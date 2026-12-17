@@ -4158,7 +4158,13 @@ migrates it.
 
 This also ends the coupling #70 recorded: the vault's evaluator rule
 "never edit a leaf note's `domain:`" no longer protects anything here.
-Whether to drop it is the vault's call; this repo doesn't edit the vault.
+At the user's explicit request (a one-off exception to #70's "this repo
+doesn't edit the vault"), the rule was changed in the vault itself
+(vault commit `b738b5c` on its `main`, three skill files): the tree
+decides; when a leaf's `domain:` disagrees with its home map, the
+evaluator decides which side is wrong, and sets the leaf to the map's
+domain only when the home is right. Otherwise it re-homes the note or
+fixes the map, as before, since most of today's drift is tree errors.
 
 **Status:** Decided and built (2026-12-17) on branch `robot-overlap-p2`.
 Supersedes #69 item 3's order. `uv run pytest`: 321 passed (320 before;

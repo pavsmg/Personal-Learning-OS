@@ -162,8 +162,10 @@ gets a real `decisions.md` entry and its box here is ticked.
   `vault_rules.py`, `tree.py`.
 - ~~**A coupling to protect:** the Evaluator's hard rule "never edit a
   leaf note's `domain:`"~~. Gone with #71: `infer_domain` is tree-first,
-  so that rule no longer protects this repo's history. Dropping it is the
-  vault's call.
+  so that rule no longer protects this repo's history. Changed in the
+  vault at the user's request (vault commit `b738b5c`, #71): the
+  evaluator may now set a leaf's `domain:` to its home map's when the home
+  is right.
 
 ### Other work still waiting (from the 2026-12-17 catch-up)
 

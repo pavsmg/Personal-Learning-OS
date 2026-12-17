@@ -47,9 +47,10 @@ merged); not pushed, no PR.** Three scoped commits:
   typed (1,439 of 2,067), not the 6% older entries quote.
 `uv run pytest`: 326 passed, 1 skipped. **Next:** the user decides on
 pushing/PRs for `robot-overlap-p1` and `-p2`; the vault-side follow-ups
-are the user's (this repo doesn't edit the vault): the evaluator's "never
-edit a leaf `domain:`" rule no longer protects anything here, and 5
-syllabus matches point at missing notes. Then Priority 3 in `backlog.md`
+are the user's: 5 syllabus matches point at missing notes, and the vault
+commit `b738b5c` (on the vault's local `main`, not pushed) that relaxes
+the evaluator's "never edit a leaf `domain:`" rule, made at the user's
+request, needs pushing before the robots see it. Then Priority 3 in `backlog.md`
 (user decisions), or the planner consuming syllabus order ("Study order
 from the syllabi", a pedagogy decision).
 
