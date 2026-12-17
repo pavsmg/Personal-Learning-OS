@@ -1,12 +1,13 @@
+import logging
 import os
 import re
-from collections import defaultdict
-from dataclasses import dataclass
 from pathlib import Path
 
 import yaml
 
 from learning_os.retrieval.models import Note
+
+logger = logging.getLogger(__name__)
 
 FRONTMATTER_RE = re.compile(r"^---\n(.*?)\n---\n", re.DOTALL)
 WIKILINK_RE = re.compile(r"(!?)\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]")
@@ -123,94 +124,31 @@ def load_note(path: Path) -> Note:
 
 
 def load_vault(vault_path: Path) -> dict[str, Note]:
+    """Every readable note, keyed by lowercased title.
+
+    decisions.md #70: two files sharing one title (ignoring case) would share
+    one key. This is a guard for this repo's own reader, not a vault audit:
+    the vault robots' checker reports the pair (`DUP-NAME`) and a person
+    merges it. Here the pair is logged, and the winner is the file with the
+    smaller path, so the tutor grounds on the same note however the
+    filesystem happens to walk. Deliberately not raising: one bad pair must
+    not make the whole vault unreadable.
+    """
     notes: dict[str, Note] = {}
     for path in iter_markdown_files(vault_path):
         try:
             note = load_note(path)
         except Exception:
             continue
-        # Keyed by title, so two files sharing one title collapse to a single
-        # entry and the last one walked silently wins. That is a real vault
-        # authoring error, not something to resolve here -- `find_collisions`
-        # reports it from the filesystem, which is the only place it is still
-        # visible. Deliberately not raising: one bad pair must not make the
-        # whole vault unreadable.
-        notes[note.title.lower()] = note
+        key = note.title.lower()
+        kept = notes.get(key)
+        if kept is not None:
+            note, ignored = sorted((kept, note), key=lambda n: str(n.path))
+            logger.warning(
+                "Two notes share the title %r: using %s, ignoring %s",
+                note.title,
+                note.path,
+                ignored.path,
+            )
+        notes[key] = note
     return notes
-
-
-#: Suffixes stripped only for the lowest-confidence collision tier. Real
-#: distinct concepts differ by exactly these letters (HTTP/HTTPS, FLOP/FLOPS,
-#: FTP/FTPS), so this tier is review-only and never reported as an error.
-_NOISY_SUFFIXES = ("ing", "ion", "es", "s")
-
-
-def _squash(title: str) -> str:
-    """Case, spacing and punctuation removed -- `Text pre-processing` and
-    `Text Preprocessing` land on the same key, `HTTP` and `HTTPS` do not.
-
-    `+` and `#` survive: they are the whole difference between real, distinct
-    concepts in a technical vault (`C`/`C++`/`C#`, `HFS`/`HFS+`), so stripping
-    them would manufacture a false collision in the tier meant to be trusted.
-    """
-    return re.sub(r"[^a-z0-9+#]+", "", title.lower())
-
-
-def _squash_loose(title: str) -> str:
-    squashed = _squash(title)
-    for suffix in _NOISY_SUFFIXES:
-        if squashed.endswith(suffix) and len(squashed) > len(suffix) + 2:
-            return squashed[: -len(suffix)]
-    return squashed
-
-
-@dataclass(frozen=True)
-class Collision:
-    """Files whose titles collide. `tier` says how much to trust it:
-
-    - ``exact``: same title ignoring case. These share one key in
-      `load_vault`, so one note silently replaces the other -- always a
-      real bug, in the vault *and* in anything reading it.
-    - ``punctuation``: same once case, spaces and punctuation are removed.
-      High precision; nearly always one concept written twice.
-    - ``suffix``: same once a trailing plural/gerund is also removed.
-      Review-only -- it has real false positives by construction.
-    """
-
-    tier: str
-    key: str
-    paths: list[Path]
-
-
-def find_collisions(vault_path: Path) -> list[Collision]:
-    """Title collisions, most severe tier first.
-
-    Reads the filesystem rather than `load_vault`, because the `exact` tier
-    is invisible by the time the vault is a dict keyed by title -- the bug
-    has already happened. A file is reported in the most severe tier it
-    qualifies for and never repeated in a weaker one.
-    """
-    by_exact: dict[str, list[Path]] = defaultdict(list)
-    for path in iter_markdown_files(vault_path):
-        by_exact[path.stem.lower()].append(path)
-
-    collisions = [
-        Collision(tier="exact", key=key, paths=sorted(paths))
-        for key, paths in by_exact.items()
-        if len(paths) > 1
-    ]
-    claimed = {path for collision in collisions for path in collision.paths}
-
-    for tier, squash in (("punctuation", _squash), ("suffix", _squash_loose)):
-        grouped: dict[str, list[Path]] = defaultdict(list)
-        for key, paths in by_exact.items():
-            for path in paths:
-                if path not in claimed:
-                    grouped[squash(key)].append(path)
-        for key, paths in grouped.items():
-            if len({p.stem.lower() for p in paths}) > 1:
-                collisions.append(Collision(tier=tier, key=key, paths=sorted(paths)))
-                claimed.update(paths)
-
-    order = {"exact": 0, "punctuation": 1, "suffix": 2}
-    return sorted(collisions, key=lambda c: (order[c.tier], c.key))

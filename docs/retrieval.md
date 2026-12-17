@@ -112,22 +112,25 @@ lives here but is backend-only — the planner uses it, no tool exposes it.
 `retrieval/relations.py` implements this (`decisions.md` #65).
 `RelationGraph.from_notes()` builds it from the same loaded vault
 `VaultIndex` uses; `foundational()`, `study_order()`, `closure()` and
-`discounted_backlinks()` are the useful entry points, and
-`vocabulary_violations()` reports authoring errors the reader can see.
+`discounted_backlinks()` are the useful entry points. Relation names
+outside the vocabulary land in `unknown_relations` and missing targets in
+`dangling`, so neither is read as an edge; reporting them is the vault
+robots' checker's job, not this reader's (`decisions.md` #70).
 Exposed through `service.py` as `get_relation_graph()` and
 `foundational_concepts()`.
 
 `uv run learning-os-graph` measures it against the real vault —
-`coverage`, `rank`, `order`, `check`, `duplicates`. It is a measurement
+`coverage`, `rank`, `order`. It is a measurement
 tool, not a feature: the question of whether prerequisite depth ranks
 *better* is about this vault specifically, so it has to be answered by
 looking.
 
-`duplicates` (`decisions.md` #67) is the odd one out — it reads the
-filesystem rather than the relation graph, because the collision it exists
-to catch is invisible afterwards. `load_vault` keys notes by lowercased
-title, so two files sharing a title collapse into one entry and the last
-one walked silently wins. It reports three tiers; only `exact` is an error.
+**Shared titles.** `load_vault` keys notes by lowercased title, so two
+files sharing a title (ignoring case) would share one entry. It logs the
+pair and keeps the file with the smaller path, so grounding doesn't depend
+on filesystem walk order (`decisions.md` #70). Finding and merging such
+pairs is the vault robots' job (`DUP-NAME`); #67's `duplicates` command
+that used to do it here is gone.
 
 ## What this project reads from the vault besides notes
 

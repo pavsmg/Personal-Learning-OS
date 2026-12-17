@@ -97,8 +97,8 @@ RELATIONS: frozenset[str] = frozenset(
 )
 
 #: Frontmatter keys that are note metadata, not relations. Anything else
-#: unrecognised is reported by `vocabulary_violations()` rather than
-#: silently dropped -- a typo'd relation name is a real authoring error.
+#: unrecognised is kept in `unknown_relations` rather than read as an edge;
+#: reporting it is the vault robots' checker's job (decisions.md #70).
 NON_RELATION_KEYS: frozenset[str] = frozenset(
     {"domain", "type", "status", "tags", "aliases", "cssclasses", "reviewed", "technicity"}
 )
@@ -399,29 +399,3 @@ class RelationGraph:
                     counts[target_key] += 1
         ranked = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
         return [Ranked(title=k, score=v, basis="discounted-backlinks") for k, v in ranked[:limit]]
-
-    # --- authoring checks -------------------------------------------------
-
-    def vocabulary_violations(self) -> dict[str, list[str]]:
-        """Authoring errors this reader can see: relation names outside the
-        vocabulary, relation values pointing at notes that don't exist, and
-        symmetric relations written from one side only.
-
-        A dangling *prose* link is fine and even encouraged in the vault; a
-        dangling *relation* is a typo, because you only declare a relation
-        to something you know exists.
-        """
-        problems: dict[str, list[str]] = defaultdict(list)
-        for key, names in self.unknown_relations.items():
-            for name in names:
-                problems["unknown-relation"].append(f"{key}: {name}")
-        for source, relation, target in self.dangling:
-            problems["dangling-target"].append(f"{source}: {relation} -> {target}")
-        for key, rels in self.edges.items():
-            for relation, targets in rels.items():
-                if relation not in self.vocabulary.symmetric:
-                    continue
-                for target in targets:
-                    if key not in self.edges.get(target, {}).get(relation, ()):
-                        problems["asymmetric"].append(f"{key} --{relation}--> {target}")
-        return dict(problems)

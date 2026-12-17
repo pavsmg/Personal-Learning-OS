@@ -7,8 +7,11 @@ progression over time.
 
 **Status: build in progress — Milestones 1–11 complete; Milestone 12
 (additional AI providers) is blocked on not having a second provider's API
-key.** Work since Milestone 11 has been hardening rather than new
-milestones (`docs/decisions.md` #58–#66). See `docs/milestones.md` for
+key.** Work since Milestone 11 has been hardening and settling the
+boundary with the vault's own maintenance robots rather than new
+milestones (`docs/decisions.md` #58–#70). The vault's robots own its
+structure; this project only reads the vault (#70). See
+`docs/milestones.md` for
 exactly what's done and what's next. Start with
 `docs/vision.md` for what this is and why, and `docs/roadmap.md` for build
 order.
@@ -40,12 +43,12 @@ call `tools_interface` in-process.
 | `learning-os-language-import` | Import Language-Lab practice history |
 | `learning-os-observations` | Review/correct graded outcomes by hand |
 | `learning-os-backup` | Force a DB backup + refresh the JSON exports |
-| `learning-os-classify-domains` | Infer a domain for untagged vault notes |
 | `learning-os-backfill-evidence` | Re-grade historical session logs |
-| `learning-os-graph` | Measure the typed-relation layer; `duplicates` finds colliding note titles |
+| `learning-os-graph` | Measure the typed-relation layer (`coverage`, `rank`, `order`) |
 
-The last three are maintenance/measurement tools, run on demand — not part
-of a session.
+The last two are maintenance/measurement tools, run on demand — not part
+of a session. Auditing the vault itself (relations, duplicate titles) is
+the vault robots' job, not a command here.
 
 `learning-os-chat` and `learning-os-voice` both accept an optional topic and a
 `-d`/`--debug` flag that prints every tool call (name, arguments, and result)

@@ -18,7 +18,6 @@ added.
 **AI / LLM**
 - OpenAI Chat Completions API — tool/function calling, agentic loop
 - OpenAI Realtime API — voice agent, WebRTC/WebSocket audio streaming
-- OpenAI embeddings (`text-embedding-3-small`)
 - MCP (Model Context Protocol) — stdio server exposing tools to secondary
   clients (Claude Desktop/Code)
 
@@ -26,11 +25,8 @@ added.
 - Zettelkasten-style atomic notes + wikilinks (the Obsidian vault itself)
 - Okapi BM25 over note title and body, hand-rolled in-process (no
   FTS5/Whoosh/search service), textbook `k1`/`b` constants
-- Embedding-based semantic similarity (domain classification)
 - Graph traversal over the wikilink/backlink graph (tiered `related_notes`)
 - Graph centrality (in-degree/backlink counting)
-- Greedy nearest-centroid clustering (cosine similarity) for domain
-  discovery
 
 **Pedagogy / learning science**
 - Retrieval practice / testing effect
@@ -61,7 +57,6 @@ added.
 - GraphRAG (retrieval combining graph structure with vector/semantic
   search)
 - PageRank-style recursive centrality (vs. current raw in-degree)
-- Hierarchical/taxonomy-aware classification (broad category → subdomain)
 
 **AI / agents**
 - Multi-agent orchestration (specialized sub-agents per domain/module,
