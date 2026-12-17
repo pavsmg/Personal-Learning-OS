@@ -4220,3 +4220,33 @@ Supersedes #65's `study_order()`/`has_cycle()` and its `order` command.
 `uv run pytest`: 326 passed, 1 skipped (321 before; 10 syllabus tests, 1
 `vault.toml` test and 1 skipping real-vault test added, 5 study-order and
 cycle tests removed).
+
+
+---
+
+## 73. Drop `learning-os-graph coverage`; keep the coverage every ranking reports
+
+**Context:** `learning-os-graph coverage` printed how much of the vault
+carries typed relations, by node type and by relation (#65). Since #70 the
+robots' connector types relations subject by subject and its stage tracker
+(`.claude/health/stages.json`) records which subjects are finished, so
+"how far has typing got" is the robots' question and answer. What this
+repo still needs is narrower: `AGENTS.md` requires any relation-aware
+answer to state the population it was computed over.
+
+**Decision:** delete the `coverage` command (user decision, 2026-12-17).
+Keep `RelationGraph.coverage()` and the `Coverage` object that
+`foundational()` returns with every ranking, and `rank`, which prints it.
+Don't add a `stages.json` reader: nothing in this repo needs per-subject
+stages yet. `architecture.md` had said this repo reads `stages.json`; it
+never did, and is corrected.
+
+For the record, the last numbers before the command went, through `rank`
+on `vault-health` (2026-12-17): **1,439 of 2,067 notes typed (70%), 1,311
+edges**. The 6% (112 notes) that #62, #65, `retrieval.md` and the backlog
+quote is from 2026-09-11 and is far out of date; those entries are left
+as the history they are.
+
+**Status:** Decided and built (2026-12-17) on branch `robot-overlap-p2`.
+`learning-os-graph` now has one command, `rank`. `uv run pytest`: 326
+passed, 1 skipped (no test covered the command).

@@ -44,7 +44,7 @@ call `tools_interface` in-process.
 | `learning-os-observations` | Review/correct graded outcomes by hand |
 | `learning-os-backup` | Force a DB backup + refresh the JSON exports |
 | `learning-os-backfill-evidence` | Re-grade historical session logs |
-| `learning-os-graph` | Measure the typed-relation layer (`coverage`, `rank`) |
+| `learning-os-graph` | Measure the typed-relation layer (`rank`) |
 
 The last two are maintenance/measurement tools, run on demand — not part
 of a session. Auditing the vault itself (relations, duplicate titles) is

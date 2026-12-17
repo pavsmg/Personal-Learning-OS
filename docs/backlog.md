@@ -122,11 +122,13 @@ gets a real `decisions.md` entry and its box here is ticked.
   `study_order()` and `has_cycle()` deleted; `retrieval/syllabi.py` reads
   the syllabi (10 on `vault-health`, 1,968 topics, 1,241 notes); the item
   below is now "Study order from the syllabi".
-- [ ] **Drop `learning-os-graph coverage`.** The robots' stage tracker
+- [x] **Drop `learning-os-graph coverage`.** The robots' stage tracker
   (`.claude/health/stages.json`, read through `stages.py`) shows which
   subjects the Connector has finished. Keep only the reader this repo
   needs to say which notes a relation-aware answer covers (`AGENTS.md`
-  rule).
+  rule). Done (#73): the command is deleted; `RelationGraph.coverage()`
+  and the `Coverage` every ranking returns stay. No `stages.json` reader
+  was added, since nothing here needs one yet.
 
 ### Priority 3: decisions for the user
 

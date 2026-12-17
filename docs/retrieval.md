@@ -120,8 +120,10 @@ robots' checker's job, not this reader's (`decisions.md` #70).
 Exposed through `service.py` as `get_relation_graph()` and
 `foundational_concepts()`.
 
-`uv run learning-os-graph` measures it against the real vault —
-`coverage`, `rank`. It is a measurement
+`uv run learning-os-graph rank` measures it against the real vault
+(`decisions.md` #73 dropped `coverage`: the robots' `stages.json` tracks
+which subjects are typed; `rank` still prints its own Coverage line,
+since that is the population its answer covers). It is a measurement
 tool, not a feature: the question of whether prerequisite depth ranks
 *better* is about this vault specifically, so it has to be answered by
 looking.

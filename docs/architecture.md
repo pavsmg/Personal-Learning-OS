@@ -74,8 +74,10 @@ is for:
 So the backend never writes to the vault and never audits it. It reads
 notes, plus the files the robots maintain: `.claude/vault.toml` (rules and
 vocabulary, `retrieval/vault_rules.py`), `.claude/health/maps.json` (the
-knowledge tree, `retrieval/tree.py`) and `.claude/health/stages.json`
-(which subjects are settled). It keeps a reader only where its own
+knowledge tree, `retrieval/tree.py`) and `.claude/syllabi/` (each
+subject's study order, `retrieval/syllabi.py`, #72). The robots'
+`.claude/health/stages.json` (which subjects are settled) is theirs to
+read; nothing here needs it yet (#73). It keeps a reader only where its own
 features need one, and guards that reader against bad data (`load_vault`
 logs a shared title and picks a fixed winner) without trying to fix the
 vault. Where the two overlap, the robots' implementation wins.

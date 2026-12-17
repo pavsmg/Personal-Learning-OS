@@ -53,8 +53,8 @@ it too at the start of a session.
   has scheduled robots (its `ROBOTS.md`) that own notes, maps, homes,
   labels, typed relations, duplicates and syllabi. Don't write to the
   vault from this repo, and don't add vault audits or authoring passes
-  here: read what the robots produce (`vault.toml`, `maps.json`,
-  `stages.json`) instead. This repo owns what the user knows: sessions,
+  here: read what the robots produce (`vault.toml`, `maps.json`, the
+  syllabi, `stages.json`) instead. This repo owns what the user knows: sessions,
   mistakes, evidence, mastery, review scheduling.
 - `docs/tools.md` is the contract between the model and the backend. Keep
   functions single-purpose (per the rule stated there) rather than growing

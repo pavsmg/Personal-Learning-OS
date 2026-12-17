@@ -49,8 +49,8 @@ numbers.
   (ADR #70). The vault (`~/Documents/Obsidian-Digital-Brain`, see its
   `ROBOTS.md`) has scheduled robots that own notes, maps, homes, labels,
   typed relations, duplicates and syllabi. Do not write to the vault, audit
-  it, or author relations from here; read `vault.toml`, `maps.json` and
-  `stages.json` instead.
+  it, or author relations from here; read `vault.toml`, `maps.json`, the
+  syllabi and `stages.json` instead.
 - Preserve the existing Language-Lab boundary. It remains a separate project
   at `~/Projects/Language-Lab`; read ADR #7 before language-practice changes.
 
