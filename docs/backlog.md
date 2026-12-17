@@ -163,7 +163,7 @@ gets a real `decisions.md` entry and its box here is ticked.
 - ~~**A coupling to protect:** the Evaluator's hard rule "never edit a
   leaf note's `domain:`"~~. Gone with #71: `infer_domain` is tree-first,
   so that rule no longer protects this repo's history. Changed in the
-  vault at the user's request (vault commit `b738b5c`, #71): the
+  vault at the user's request (vault commit `efdbf99`, #71): the
   evaluator may now set a leaf's `domain:` to its home map's when the home
   is right.
 
@@ -512,6 +512,6 @@ quotes 102 notes or 4/10, #65's numbers are the right ones.
 
 - [x] ~~**Flip `infer_domain` to tree-first**~~ — done, `decisions.md`
   #71. The vault's evaluator now aligns a leaf's `domain:` with its home
-  map when the home is right (vault commit `b738b5c`); whether to remove
+  map when the home is right (vault commit `efdbf99`); whether to remove
   leaf `domain:` values altogether is still the vault's call (#70).
 

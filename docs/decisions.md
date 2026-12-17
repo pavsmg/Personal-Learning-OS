@@ -4095,7 +4095,7 @@ note's `domain:`: the Learning OS's history is keyed on it" must stay on
 the vault side for as long as `infer_domain` puts a note's own `domain:`
 first (#69).
 
-**Superseded in part by #71 (2026-12-17):** `infer_domain` is tree-first now, so this coupling no longer protects anything here, and the rule itself was replaced in the vault (vault commit `b738b5c`): a leaf's `domain:` now follows its home map.
+**Superseded in part by #71 (2026-12-17):** `infer_domain` is tree-first now, so this coupling no longer protects anything here, and the rule itself was replaced in the vault (vault commit `efdbf99`): a leaf's `domain:` now follows its home map.
 
 **Not decided here** (`backlog.md`, robot overlap plan, Priority 2 and
 3): flipping `infer_domain` to tree-first, reading study order from the
@@ -4160,7 +4160,7 @@ This also ends the coupling #70 recorded: the vault's evaluator rule
 "never edit a leaf note's `domain:`" no longer protects anything here.
 At the user's explicit request (a one-off exception to #70's "this repo
 doesn't edit the vault"), the rule was changed in the vault itself
-(vault commit `b738b5c` on its `main`, three skill files): the tree
+(vault commit `efdbf99` on its `main`, three skill files): the tree
 decides; when a leaf's `domain:` disagrees with its home map, the
 evaluator decides which side is wrong, and sets the leaf to the map's
 domain only when the home is right. Otherwise it re-homes the note or
