@@ -4018,7 +4018,9 @@ relations 17 → 6 (`reviewed`, `title`, `created` gone; `related` ×4,
 `used-by`, `id` remain and are real authoring errors); asymmetric pairs
 unchanged at 12.
 
-**Superseded in part by #70 (2026-12-17):** item 4's report-only classifier is deleted. Items 1–3 stand.
+**Superseded in part by #70 (2026-12-17):** item 4's report-only classifier is deleted. Items 1–2 stand.
+
+**Superseded in part by #71 (2026-12-17):** item 3's order is flipped; the tree domain now comes before the note's own `domain:`.
 
 **Status:** Decided and built (2026-12-04) on branch `vault-tree-domains`, merged into `master` 2026-12-17.
 `uv run pytest`: 339 passed (327 before; 15 new, 3 removed with the write
@@ -4091,6 +4093,8 @@ note's `domain:`: the Learning OS's history is keyed on it" must stay on
 the vault side for as long as `infer_domain` puts a note's own `domain:`
 first (#69).
 
+**Superseded in part by #71 (2026-12-17):** `infer_domain` is tree-first now, so this coupling no longer protects anything here.
+
 **Not decided here** (`backlog.md`, robot overlap plan, Priority 2 and
 3): flipping `infer_domain` to tree-first, reading study order from the
 syllabi instead of `learning-os-graph order`, dropping `coverage`, the
@@ -4106,3 +4110,55 @@ call.
 shared-title warnings. Supersedes #51's classifier (and with it #52–#56's
 tooling), #65's `check`, #67's `duplicates` command and relation-authoring
 pass, and #69's report-only classifier.
+
+
+---
+
+## 71. Domains come from the vault's tree first
+
+**Context:** #69 put a note's own `domain:` before the domain it inherits
+from the vault's tree, because `mistakes.db` history is keyed on the
+domain string and moving a note would cut its history off. The flip to
+tree-first was meant to wait until the vault's `domain_drift` (notes whose
+own `domain:` disagrees with the tree) was near zero.
+
+Measured on 2026-12-17 by running this repo's `infer_domain` both ways on
+exports of the vault's branches and a read-only copy of `mistakes.db` (20
+mistakes, 38 evidence rows, 43 domain/concept keys, 37 of them matching a
+note title):
+
+| | `vault-health` (maps.json 2026-12-17 21:10 UTC) | `main` (what the app reads; maps.json 2026-12-04) |
+|---|---|---|
+| `domain_drift` | 52 | 43 |
+| notes that change domain | 56 of 2,067 | 74 of 2,091 |
+| history keys cut off | 0 | 1: `math-foundations / Gradient descent` (1 mistake) → `classical-ml` |
+
+Most moves on `vault-health` are the tree problems already known: 24
+`operating-systems → linux`, 12 `math-foundations → classical-ml`, 5
+`networking → cybersecurity`. Separately, 15 history keys already don't
+match their concept note's domain today, because a session files every
+concept under its anchor note's domain; the flip changes none of them.
+
+**Decision:** flip now, without waiting for `domain_drift` ≈ 0 (user
+decision, 2026-12-17). The app hasn't been used for real yet (13 test
+sessions), so there is almost no history to protect, and the robots keep
+fixing the tree, so following it converges on the right answer while
+waiting on drift does not. `infer_domain` order is now: tree domain → the
+note's own `domain:` → language title pattern → tags → folder → `general`.
+The steps after the tree are a last resort for notes it doesn't reach.
+
+Accepted consequence: once the vault's `main` is what the app reads,
+`Gradient descent`'s one mistake stays filed under `math-foundations`
+while the note resolves to `classical-ml`, until the robots move it back
+or it is re-recorded. More generally, when the robots move a note to
+another map, its earlier history stays under the old domain; nothing
+migrates it.
+
+This also ends the coupling #70 recorded: the vault's evaluator rule
+"never edit a leaf note's `domain:`" no longer protects anything here.
+Whether to drop it is the vault's call; this repo doesn't edit the vault.
+
+**Status:** Decided and built (2026-12-17) on branch `robot-overlap-p2`.
+Supersedes #69 item 3's order. `uv run pytest`: 321 passed (320 before;
+the own-domain-wins test is inverted and one test added for a note the
+tree doesn't reach).

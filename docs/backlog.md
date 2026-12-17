@@ -102,7 +102,7 @@ gets a real `decisions.md` entry and its box here is ticked.
 
 ### Priority 2: use the robots' output instead of building our own
 
-- [ ] **Flip `infer_domain` to tree-first** (the item of that name at the
+- [x] **Flip `infer_domain` to tree-first** (the item of that name at the
   end of this doc, #69). The tree gives a domain to 962 notes on
   `vault-health` (679 on `main`). Today the note's own `domain:` comes
   first because `mistakes.db` history is keyed on the domain string. That
@@ -110,6 +110,10 @@ gets a real `decisions.md` entry and its box here is ticked.
   2026-12-17 (43 on `main`). Needs care, not speed: getting this wrong
   cuts existing history off from its concepts. The tag, folder and
   title-pattern guesses after the tree step become a last resort.
+  Done (#71, 2026-12-17), without waiting for drift ≈ 0 (user decision:
+  no real use yet, and the robots keep fixing the tree). Measured first:
+  on `vault-health` 56 notes change domain and 0 history keys are cut
+  off; on `main` 74 change and 1 is (`Gradient descent`, 1 mistake).
 - [ ] **Study order from the syllabi, not from our own graph.** Drop
   `learning-os-graph order`, and rework the item "Topological study order
   from `requires`" further down to read order from the syllabi. The
@@ -151,9 +155,10 @@ gets a real `decisions.md` entry and its box here is ticked.
   grading, Career/CV coaching, the Language-Lab import, the MCP server.
 - Reading the vault: BM25 search, backlink-based importance,
   `vault_rules.py`, `tree.py`.
-- **A coupling to protect:** the Evaluator's hard rule "never edit a leaf
-  note's `domain:`: the Learning OS's history is keyed on it". Whatever
-  gets retired here, keep that rule in place on the vault side.
+- ~~**A coupling to protect:** the Evaluator's hard rule "never edit a
+  leaf note's `domain:`"~~. Gone with #71: `infer_domain` is tree-first,
+  so that rule no longer protects this repo's history. Dropping it is the
+  vault's call.
 
 ### Other work still waiting (from the 2026-12-17 catch-up)
 
@@ -490,11 +495,7 @@ quotes 102 notes or 4/10, #65's numbers are the right ones.
   shape by construction; stubs are too thin to build on. Both are already
   machine-detectable.
 
-- [ ] **Flip `infer_domain` to tree-first** (`decisions.md` #69). Today a
-  note's own `domain:` beats the domain it inherits from the vault's tree,
-  to keep history keys stable. Once the vault's `domain_drift` (in
-  `.claude/health/maps.json`) is near zero, the two agree and the own
-  value is redundant: put the tree first, then consider removing leaf
-  `domain:` values. Needs a check that no note with mistake history
-  changes domain, the same measurement #69 ran.
+- [x] ~~**Flip `infer_domain` to tree-first**~~ — done, `decisions.md`
+  #71. Removing leaf `domain:` values is the vault's call, not this
+  repo's (#70).
 

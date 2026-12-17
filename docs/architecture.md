@@ -80,9 +80,11 @@ features need one, and guards that reader against bad data (`load_vault`
 logs a shared title and picks a fixed winner) without trying to fix the
 vault. Where the two overlap, the robots' implementation wins.
 
-One coupling runs the other way: `mistakes.db` history is keyed on a
-note's own `domain:`, so the vault's evaluator must keep its rule never to
-edit a leaf note's `domain:`.
+Domains follow the robots' tree first (`decisions.md` #71), so a note's
+own `domain:` only matters where the tree doesn't reach it. `mistakes.db`
+history is keyed on the domain string: when the robots move a note to
+another map, its earlier history stays filed under the old domain. That
+is accepted, not guarded against.
 
 ## Provider resilience across every component, not just conversation
 

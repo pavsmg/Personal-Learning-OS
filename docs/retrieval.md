@@ -145,14 +145,18 @@ that used to do it here is gone.
 
 **Domain resolution** (`sessions/service.py`, `infer_domain`):
 
-1. the note's own `domain:` frontmatter
-2. the domain it inherits from its home map in the tree
+1. the domain it inherits from its home map in the tree
+2. the note's own `domain:` frontmatter
 3. language title pattern (`... ROADMAP` of a language, etc.)
 4. tags
 5. top-level folder
 6. `general`
 
-Own domain is first because mistake and evidence history is keyed on the
-domain string. Inheritance logic lives only in the vault; this project
-never re-derives the tree.
+The tree is first since `decisions.md` #71: the vault's robots own the
+tree and keep fixing it, so a note's domain follows their structure. The
+own `domain:` only covers notes the tree doesn't reach, and steps 3-5 are
+a last resort. Mistake and evidence history is keyed on the domain string,
+so when the robots move a note, its old history stays under the old
+domain. Inheritance logic lives only in the vault; this project never
+re-derives the tree.
 
