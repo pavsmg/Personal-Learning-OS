@@ -13,7 +13,7 @@ provider without changing durable data or the tool contract, is blocked until
 a second provider API key is available. Do not work out of the documented
 roadmap order without user approval. Work since Milestone 11 has been
 hardening and settling the boundary with the vault's robots, logged in
-`docs/decisions.md` #58-#70, so the ADR numbers run ahead of the milestone
+`docs/decisions.md` #58-#73, so the ADR numbers run ahead of the milestone
 numbers.
 
 ## Start And Finish Every Session
@@ -98,7 +98,7 @@ numbers.
 Run backend commands from `backend/` with `uv`:
 
 ```sh
-uv run pytest                              # 320 tests, fully offline
+uv run pytest                              # 327 tests (1 skips until the vault has syllabi), offline
 uv run pytest tests/test_some_area.py -v
 uv run learning-os                         # health/status HTTP only, no tools
 uv run learning-os-chat --debug [topic]

@@ -9,7 +9,7 @@ progression over time.
 (additional AI providers) is blocked on not having a second provider's API
 key.** Work since Milestone 11 has been hardening and settling the
 boundary with the vault's own maintenance robots rather than new
-milestones (`docs/decisions.md` #58–#70). The vault's robots own its
+milestones (`docs/decisions.md` #58–#73). The vault's robots own its
 structure; this project only reads the vault (#70). See
 `docs/milestones.md` for
 exactly what's done and what's next. Start with

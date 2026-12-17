@@ -26,6 +26,33 @@ re-deriving scope from `vision.md`/`architecture.md` each time.
 
 ## Where to resume
 
+**Robot overlap plan, Priority 2 done, 2026-12-17 (decisions.md #71–#73),
+branch `robot-overlap-p2`, stacked on `robot-overlap-p1` (PR #1, not
+merged); not pushed, no PR.** Three scoped commits:
+- **#71: `infer_domain` is tree-first** (tree domain → own `domain:` →
+  title/tag/folder → `general`). The user chose to flip without waiting
+  for `domain_drift` ≈ 0 (still 52 on `vault-health`): the app has had no
+  real use yet, and the robots keep fixing the tree. Measured first on
+  exports of the vault branches and a read-only copy of `mistakes.db`: 0
+  history keys cut off on `vault-health`, 1 on `main` (`Gradient
+  descent`, 1 mistake, `math-foundations` → `classical-ml`), accepted.
+- **#72: study order is read from the vault's syllabi**
+  (`retrieval/syllabi.py`, `placements(note)` / `order(node)`), no
+  consumer yet. `learning-os-graph order`, `study_order()` and
+  `has_cycle()` deleted. The syllabi exist only on the vault's
+  `vault-health` branch; the vault checkout (what the app reads) is on
+  `main`, so the reader finds none there and its real-vault test skips.
+- **#73: `learning-os-graph coverage` deleted;** `rank` is the only
+  command left. `RelationGraph.coverage()` stays. The vault is now 70%
+  typed (1,439 of 2,067), not the 6% older entries quote.
+`uv run pytest`: 326 passed, 1 skipped. **Next:** the user decides on
+pushing/PRs for `robot-overlap-p1` and `-p2`; the vault-side follow-ups
+are the user's (this repo doesn't edit the vault): the evaluator's "never
+edit a leaf `domain:`" rule no longer protects anything here, and 5
+syllabus matches point at missing notes. Then Priority 3 in `backlog.md`
+(user decisions), or the planner consuming syllabus order ("Study order
+from the syllabi", a pedagogy decision).
+
 **Robot overlap plan, Priority 1 done, 2026-12-17 (decisions.md #70),
 branch `robot-overlap-p1`, not pushed, no PR.** The vault's scheduled
 robots (its `ROBOTS.md`) own its structure; this repo only reads it.
@@ -43,9 +70,7 @@ the smaller path. Docs updated: `CLAUDE.md`, `AGENTS.md`, `README.md`,
 passed. **Next:** the user decides whether to push `master` and
 `robot-overlap-p1` / open a PR, and how to hand #67's `Linux.md`
 `also-known-as: "[[Linux Kernel]]"` question to the vault robots (this repo
-doesn't edit the vault). Then Priority 2 in `backlog.md` (use #71 and up):
-tree-first `infer_domain`, study order from syllabi, drop `graph
-coverage`.
+doesn't edit the vault). Priority 2 followed (#71–#73, above).
 
 **Vault tree decides domains, 2026-12-04 (decisions.md #69), branch
 `vault-tree-domains`, merged into local `master` 2026-12-17.** The project now reads the vault's
