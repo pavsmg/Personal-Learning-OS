@@ -12,8 +12,9 @@ Milestones 1-11 are complete. Milestone 12, evaluating a second realtime
 provider without changing durable data or the tool contract, is blocked until
 a second provider API key is available. Do not work out of the documented
 roadmap order without user approval. Work since Milestone 11 has been
-hardening, logged in `docs/decisions.md` #58-#66, so the ADR numbers run
-ahead of the milestone numbers.
+hardening and settling the boundary with the vault's robots, logged in
+`docs/decisions.md` #58-#70, so the ADR numbers run ahead of the milestone
+numbers.
 
 ## Start And Finish Every Session
 
@@ -44,6 +45,12 @@ ahead of the milestone numbers.
   transport layers.
 - MCP is a thin generic transport over `tools_interface.TOOLS`; do not add
   business logic or individual tool wrappers there.
+- The vault robots own the vault's structure; this repo only reads it
+  (ADR #70). The vault (`~/Documents/Obsidian-Digital-Brain`, see its
+  `ROBOTS.md`) has scheduled robots that own notes, maps, homes, labels,
+  typed relations, duplicates and syllabi. Do not write to the vault, audit
+  it, or author relations from here; read `vault.toml`, `maps.json` and
+  `stages.json` instead.
 - Preserve the existing Language-Lab boundary. It remains a separate project
   at `~/Projects/Language-Lab`; read ADR #7 before language-practice changes.
 
@@ -59,8 +66,9 @@ ahead of the milestone numbers.
   backup and its git-tracked JSON exports — mistakes, evidence, reviews —
   refresh automatically on writes. Do not casually alter, delete, or
   hand-edit durable learning data.
-- The Obsidian vault is the source corpus. Its typed-relation layer is only
-  partially populated, so relation-aware consumers need untyped fallbacks and
+- The Obsidian vault is the source corpus, read-only to this repo. Its
+  typed-relation layer is only partially populated, so relation-aware
+  consumers need untyped fallbacks and
   must state the population their result covers. Never treat non-transitive
   relations as transitive.
 - Voice code has known behavior pending live validation. Keep changes narrow,
@@ -81,8 +89,6 @@ ahead of the milestone numbers.
   and dispatch contract.
 - `backend/src/learning_os/mcp_server/`: stdio MCP transport.
 - `backend/src/learning_os/career/`: CV summary and job-fit analysis.
-- `backend/src/learning_os/classification/`: embedding and neighbor-vote
-  domain inference for vault notes.
 - `backend/src/learning_os/language/`: Language-Lab adapter/importer.
 - `backend/tests/`: offline test suite; real-vault tests skip when the vault
   is unavailable.
@@ -92,7 +98,7 @@ ahead of the milestone numbers.
 Run backend commands from `backend/` with `uv`:
 
 ```sh
-uv run pytest                              # 311 tests, fully offline
+uv run pytest                              # 320 tests, fully offline
 uv run pytest tests/test_some_area.py -v
 uv run learning-os                         # health/status HTTP only, no tools
 uv run learning-os-chat --debug [topic]
@@ -103,8 +109,8 @@ uv run learning-os-mcp                     # stdio, exposes all 18 tools
 Maintenance and measurement commands, run on demand rather than per
 session: `learning-os-career`, `learning-os-language-import`,
 `learning-os-observations`, `learning-os-backup`,
-`learning-os-classify-domains`, `learning-os-backfill-evidence`,
-`learning-os-graph`. `README.md` has the one-line description of each.
+`learning-os-backfill-evidence`, `learning-os-graph`. `README.md` has the
+one-line description of each.
 
 Use `--debug` and session logs in `backend/logs/<session_id>.log` to inspect
 model tool use. Automated tests must not make real API calls. Validate changed

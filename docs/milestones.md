@@ -26,15 +26,36 @@ re-deriving scope from `vision.md`/`architecture.md` each time.
 
 ## Where to resume
 
+**Robot overlap plan, Priority 1 done, 2026-12-17 (decisions.md #70),
+branch `robot-overlap-p1`, not pushed, no PR.** The vault's scheduled
+robots (its `ROBOTS.md`) own its structure; this repo only reads it.
+`vault-tree-domains` (#69) was fast-forwarded into local `master` (not
+pushed) and `robot-overlap-p1` branched from it. Deleted outright (user
+choice, not retirement stubs): the domain classifier
+(`classification/`, `learning-os-classify-domains`, `embed_texts`, the
+embedding-model setting), `learning-os-graph check` with
+`vocabulary_violations()`, and `learning-os-graph duplicates` with
+`find_collisions()`. `load_vault` had no real collision guard (last file
+walked silently won), so one was built: it logs a shared title and keeps
+the smaller path. Docs updated: `CLAUDE.md`, `AGENTS.md`, `README.md`,
+`architecture.md`, `retrieval.md`, `technologies.md`, `backlog.md`
+(Priority 1 ticked, the two classifier ideas closed). `uv run pytest`: 320
+passed. **Next:** the user decides whether to push `master` and
+`robot-overlap-p1` / open a PR, and how to hand #67's `Linux.md`
+`also-known-as: "[[Linux Kernel]]"` question to the vault robots (this repo
+doesn't edit the vault). Then Priority 2 in `backlog.md` (use #71 and up):
+tree-first `infer_domain`, study order from syllabi, drop `graph
+coverage`.
+
 **Vault tree decides domains, 2026-12-04 (decisions.md #69), branch
-`vault-tree-domains`, not merged.** The project now reads the vault's
+`vault-tree-domains`, merged into local `master` 2026-12-17.** The project now reads the vault's
 `vault.toml` (relation vocabulary, `retrieval/vault_rules.py`) and its
 generated `maps.json` (inherited domains, `retrieval/tree.py`) instead of
 keeping copies. `infer_domain` gained a tree step after the note's own
 `domain:`: 70 notes change domain, none with their own. The classifier is
-report-only; `--apply` exits 2. `uv run pytest`: 339 passed. Next: merge
-the branch; later, tree-first once the vault's `domain_drift` ≈ 0
-(`backlog.md`).
+report-only; `--apply` exits 2 (#70 later deleted it). `uv run pytest`:
+339 passed. Later: tree-first once the vault's `domain_drift` ≈ 0
+(`backlog.md`, Priority 2).
 
 **Record-only response technicity, 2026-09-25 (decisions.md #68).**
 User asked for a `technicity:` 1-5 frontmatter label on vault notes plus

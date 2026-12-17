@@ -51,12 +51,13 @@ gets a real `decisions.md` entry and its box here is ticked.
 
 ### Priority 1: remove what clearly overlaps
 
-- [ ] **Merge branch `vault-tree-domains` (`decisions.md` #69) first.** It
+- [x] **Merge branch `vault-tree-domains` (`decisions.md` #69) first.** It
   makes this repo *read* the robots' rules (`retrieval/vault_rules.py`
   reads `.claude/vault.toml`) and tree (`retrieval/tree.py` reads
   `.claude/health/maps.json`) instead of copying them. Tests: 339 passed
-  on 2026-12-17.
-- [ ] **Retire the domain classifier** (`backend/src/learning_os/classification/`,
+  on 2026-12-17. Done 2026-12-17: `master` fast-forwarded to it locally
+  (not pushed).
+- [x] **Retire the domain classifier** (`backend/src/learning_os/classification/`,
   command `learning-os-classify-domains`). #51–#56 used it to write 1,116
   `domain:` labels into notes; #69 already made it report-only. Its last
   output ("file this note under one of these maps") is the robots' job:
@@ -64,30 +65,40 @@ gets a real `decisions.md` entry and its box here is ticked.
   (`vault-tidy maps`) proposes homes, the Evaluator decides, the Fixer
   applies, and the Gap finder flags weak homes (`arbitrary_home`). This
   also closes the two classifier ideas further down ("Multiple domains per
-  note", "Taxonomy-aware classification").
-- [ ] **Retire `learning-os-graph check`.** The robots' checker
+  note", "Taxonomy-aware classification"). Done (#70): package, command,
+  `embed_texts` and the embedding-model setting deleted; both ideas
+  removed below.
+- [x] **Retire `learning-os-graph check`.** The robots' checker
   (`vault-audit/scripts/vault_check.py`, daily at 06:00) already finds
   `REL-UNKNOWN`, `REL-DANGLING`, `REL-ASYMMETRIC`, plus `REL-STRING`,
   `REL-SEQUENCE` and `REL-SELF`, which this repo's version lacks. The
-  Fixer acts on its findings.
-- [ ] **Retire `learning-os-graph duplicates`** (#67). Covered by the
+  Fixer acts on its findings. Done (#70), with
+  `vocabulary_violations()`.
+- [x] **Retire `learning-os-graph duplicates`** (#67). Covered by the
   checker's `DUP-NAME` (case, plural, punctuation and near-miss
   spellings); the Evaluator does the merges and renames. **Keep** the
   title-collision guard in `load_vault`: it protects this repo's loader
-  from bad data, which is not the same as auditing the vault.
-- [ ] **Stop writing typed relations from this repo** (the #67 bulk pass,
+  from bad data, which is not the same as auditing the vault. Done (#70):
+  command and `find_collisions()` deleted. There was no real guard to
+  keep (`load_vault` silently let the last-walked file win), so one was
+  built: it now logs a shared title and keeps the file with the smaller
+  path.
+- [x] **Stop writing typed relations from this repo** (the #67 bulk pass,
   473 notes by parallel agents). The Connector (`vault-connector`, nightly
   at 01:00) does this per settled subject, with evidence, spot-checked by
   the Evaluator. Clear relation-authoring items out of this doc; hand
   #67's open content question (`Linux.md`'s `also-known-as: "[[Linux
-  Kernel]]"`) to the robots instead.
-- [ ] **Record the boundary as a decision** (proposed #70: "the vault
+  Kernel]]"`) to the robots instead. Done (#70): no relation-authoring
+  items were left open in this doc beyond this one. The `Linux.md`
+  handoff is the user's call (this repo doesn't edit the vault); still
+  open on the vault side.
+- [x] **Record the boundary as a decision** (#70: "the vault
   robots own the vault's structure; this repo only reads it"), and update
   `CLAUDE.md`, `AGENTS.md`, `README.md`, `architecture.md` and this doc to
-  match.
-- [ ] **Open question for the removals:** delete the code outright, or
+  match. Done; `retrieval.md` and `technologies.md` updated too.
+- [x] **Open question for the removals:** delete the code outright, or
   leave a retirement message on the commands (the way the classifier's
-  `--apply` exits 2 today)?
+  `--apply` exits 2 today)? Answered 2026-12-17: delete outright.
 
 ### Priority 2: use the robots' output instead of building our own
 
@@ -240,7 +251,10 @@ rule:
 
 Opened 2026-08-12. Most of these have since been built and are kept as
 `[x]` records with their `decisions.md` entry; the `[ ]` ones are the
-genuinely open, not-yet-scoped items.
+genuinely open, not-yet-scoped items. The domain-classifier records below
+(phases 2 and 3, the clustering passes, the rescope) describe tooling
+`decisions.md` #70 deleted; the labels they wrote stay in the vault, and
+the vault's robots now decide domains.
 
 **Denominator warning:** the vault-coverage percentages in the
 domain-classification items below were computed against a note count of
@@ -367,26 +381,6 @@ recompute a rate from them without re-measuring.
   (+10 tooling notes, 5 → 15). 46 notes reassigned, existing `domain:`
   values overwritten (not a fill-in — bypassed `apply_classifications`'
   skip-if-labeled behavior via a one-off verified script).
-- [ ] **Multiple domains per note** — surfaced in #52, not scoped.
-  `domain:` as a vault frontmatter list is a small, additive parsing
-  change; the real cost is everywhere `domain` is assumed to be a single
-  `str` today (`MistakeEntry`, `SessionPlan`, `recommend_domain`'s
-  rotation, the `tools.md` contract) — open questions like which
-  domain's spaced-repetition clock a shared mistake should update aren't
-  answered by the frontmatter change alone. Worth a real `decisions.md`
-  entry of its own if/when a note genuinely needs it, not bundled into
-  domain-inference work.
-- [ ] **Taxonomy-aware classification** — surfaced by #56's rescoping.
-  `build_class_centroids`/`classify_unlabeled_notes` treat every domain as
-  a flat, independent class; #56 showed that's not why `linux` and
-  `agents-llm` drifted broad — the embeddings scored fine, the *label*
-  covered two or three genuinely different topics. Two directions worth
-  trying once there's a second real case like this: (a) prepend a short
-  domain description to the embedded text so classification sees intent,
-  not just a bare name; (b) hierarchical classification — broad category
-  first, then subdomain — which needs a real taxonomy structure defined
-  first, not just flat domain names. Not scoped, no evidence yet beyond
-  the one case.
 - [x] ~~Phase 4: deprioritize `"general"` in `recommend_domain()`~~ —
   done, `decisions.md` #50, picked up ahead of phase 2 by explicit user
   choice (cheapest of the four, and the only one with real effect on
@@ -415,7 +409,7 @@ typed-relation items below are **already built** in
 traversal), `study_order()` (topological sort over `requires`),
 `foundational()` (transitive-`requires` ranking with its own coverage),
 `discounted_backlinks()` (hub/MOC-discounted in-degree),
-`has_cycle()`, `vocabulary_violations()`. `uv run learning-os-graph`
+`has_cycle()`. `uv run learning-os-graph`
 measures them against the real vault. **Nothing consumes them on purpose**:
 `most_important()` is untouched and no tool exposes them. So what's left
 open below is the *consumer* decision in each case, not the graph code —

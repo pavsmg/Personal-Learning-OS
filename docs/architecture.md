@@ -48,17 +48,41 @@ The list above is the intended decomposition, not a directory listing. What
 | real-time conversation | `realtime/` (OpenAI Realtime) and `conversation/` (text) |
 | language-lab module | `language/` (adapter + importer) |
 
-Plus three packages the original list didn't anticipate: `career/`
-(CV/job-fit coaching), `classification/` (embedding + neighbor-vote domain
-inference for vault notes), and the two contract/transport layers —
-`tools_interface/` (the registry every surface calls through) and
-`mcp_server/` (stdio MCP transport).
+Plus packages the original list didn't anticipate: `career/` (CV/job-fit
+coaching), and the two contract/transport layers — `tools_interface/` (the
+registry every surface calls through) and `mcp_server/` (stdio MCP
+transport). A `classification/` package (domain inference that wrote into
+the vault) existed from #51 to #69 and was removed by #70.
 
 Still unbuilt from the list: question generation (it lives in the tutoring
 prompt's rules, not a module), sync, transcription as its own module (it's
 a Realtime API setting today), and conversation analysis beyond grading.
 
 `AGENTS.md` at the repo root carries the same layout in short form.
+
+## The vault is read-only: its robots own its structure
+
+`decisions.md` #70. The Obsidian vault has its own scheduled maintenance
+robots (the vault's `ROBOTS.md`), and the work splits by what each project
+is for:
+
+- **The vault's robots own the vault's shape:** notes, maps, homes,
+  labels, typed relations, duplicates, syllabi.
+- **This backend owns what the user knows:** sessions, mistakes, graded
+  evidence, mastery, review scheduling.
+
+So the backend never writes to the vault and never audits it. It reads
+notes, plus the files the robots maintain: `.claude/vault.toml` (rules and
+vocabulary, `retrieval/vault_rules.py`), `.claude/health/maps.json` (the
+knowledge tree, `retrieval/tree.py`) and `.claude/health/stages.json`
+(which subjects are settled). It keeps a reader only where its own
+features need one, and guards that reader against bad data (`load_vault`
+logs a shared title and picks a fixed winner) without trying to fix the
+vault. Where the two overlap, the robots' implementation wins.
+
+One coupling runs the other way: `mistakes.db` history is keyed on a
+note's own `domain:`, so the vault's evaluator must keep its rule never to
+edit a leaf note's `domain:`.
 
 ## Provider resilience across every component, not just conversation
 

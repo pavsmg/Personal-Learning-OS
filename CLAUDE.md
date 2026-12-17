@@ -27,9 +27,10 @@ an open-ended limitation: `docs/decisions.md` #22 documents the gap and
 the turn, not by asking the model to call `save_mistake`) — decided, not
 yet built. Milestone 12 (additional AI providers) is **blocked**, not
 simply next: it needs a second provider's API key that isn't available
-yet. Work since Milestone 11 has been hardening (`docs/decisions.md`
-#58–#66), which is why the newest entries in `docs/decisions.md` run ahead
-of the milestone numbering. `docs/roadmap.md`
+yet. Work since Milestone 11 has been hardening and settling the
+boundary with the vault's own robots (`docs/decisions.md` #58–#70), which
+is why the newest entries in `docs/decisions.md` run ahead of the
+milestone numbering. `docs/roadmap.md`
 has the intended build order; `docs/milestones.md` breaks that into
 checkable tasks and tracks exactly where things stand — check its "Where to
 resume" section at the start of a session, and update it at the end of one,
@@ -47,6 +48,14 @@ it too at the start of a session.
   "backend owns the logic" and provider-resilience principles there are
   meant to constrain how modules get structured from the start, not
   retrofitted later.
+- **The vault robots own the vault's structure; this repo only reads it**
+  (`docs/decisions.md` #70). The vault at `~/Documents/Obsidian-Digital-Brain`
+  has scheduled robots (its `ROBOTS.md`) that own notes, maps, homes,
+  labels, typed relations, duplicates and syllabi. Don't write to the
+  vault from this repo, and don't add vault audits or authoring passes
+  here: read what the robots produce (`vault.toml`, `maps.json`,
+  `stages.json`) instead. This repo owns what the user knows: sessions,
+  mistakes, evidence, mastery, review scheduling.
 - `docs/tools.md` is the contract between the model and the backend. Keep
   functions single-purpose (per the rule stated there) rather than growing
   "god functions" as new capabilities get added.

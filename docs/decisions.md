@@ -2488,6 +2488,8 @@ label some other way (manually, or a future session), or phase 3
 (neighbor-vote) finding a *labeled* neighbor once density is higher
 elsewhere in the graph — neither is true yet for this specific cluster.
 
+**Superseded by #70 (2026-12-17):** the classifier is deleted; the vault robots decide where a note lives, and notes inherit domain from their home map. The labels it wrote stay in the vault.
+
 **Status:** Decided (2026-08-16) — 192 tests pass (9 new, all against a
 fake embedder injected via `_embed_fn`, no real API calls in the offline
 suite: general-domain exclusion, `MIN_CLASS_SIZE` and
@@ -3730,6 +3732,8 @@ was a wrong claim before it was a fixed bug:**
    directory` before `single user mode`). Fixed to include any note a
    typed note requires; a regression test covers it.
 
+**Superseded in part by #70 (2026-12-17):** `vocabulary_violations()` and `learning-os-graph check` are removed; the vault robots' checker audits relations. The reader itself stays.
+
 **Status:** Decided and built (2026-09-11). 27 new tests, all built on
 hand-written fixtures rather than the live vault so they stay true as it
 changes; `uv run pytest`: 304 passed. **Not yet consumed by anything** —
@@ -3889,6 +3893,8 @@ distinction the GNU/Linux argument exists over and which `Linux.md`'s own
 prose draws. Either the notes merge or the alias is wrong; it is a content
 call for the vault's author, not a tooling one.
 
+**Superseded in part by #70 (2026-12-17):** `find_collisions()` and `learning-os-graph duplicates` are removed (the robots' `DUP-NAME` covers them), `load_vault` now logs a shared title and picks a fixed winner instead of overwriting silently, and relation authoring is the robots' connector's job.
+
 **Status:** Decided and built (2026-09-12). `uv run pytest`: 321 passed
 (311 before, 10 new — exact collisions across directories and by case
 only, the loader demonstrably swallowing one, punctuation-tier precision
@@ -4012,9 +4018,91 @@ relations 17 → 6 (`reviewed`, `title`, `created` gone; `related` ×4,
 `used-by`, `id` remain and are real authoring errors); asymmetric pairs
 unchanged at 12.
 
-**Status:** Decided and built (2026-12-04) on branch `vault-tree-domains`.
+**Superseded in part by #70 (2026-12-17):** item 4's report-only classifier is deleted. Items 1–3 stand.
+
+**Status:** Decided and built (2026-12-04) on branch `vault-tree-domains`, merged into `master` 2026-12-17.
 `uv run pytest`: 339 passed (327 before; 15 new, 3 removed with the write
 path). Still open: flipping the order to tree-first once `domain_drift` is
 near zero (`backlog.md`), and fixing the tree problems behind the 51 in
 the vault, which is the vault's map reviewer's job, not this project's.
 
+
+---
+
+## 70. The vault robots own the vault's structure; this repo only reads it
+
+**Context:** The vault now maintains itself. Eight scheduled robots
+(Claude Code routines running the vault's skills in
+`<vault>/.agents/skills/`, described in its `ROBOTS.md`) work daily on the
+vault's `vault-health` branch: a syllabus builder, a gap finder, an index
+organizer, an evaluator that decides, a connector that writes typed
+relations per settled subject, a checker, a fixer and a reporter. On
+2026-12-17, 10 of 11 subjects in their stage tracker were `settled`.
+
+Before the robots existed, this repo did some of that work itself: its
+classifier wrote 1,116 `domain:` labels (#51–#56), `learning-os-graph
+check` and `duplicates` audited relations and titles (#65, #67), and a
+bulk pass by parallel agents typed 473 notes (#67). So two systems now
+did the same jobs, and this repo's versions were the weaker ones: the
+robots' checker (`vault-audit/scripts/vault_check.py`) has every relation
+rule `check` had plus `REL-STRING`, `REL-SEQUENCE` and `REL-SELF`; its
+`DUP-NAME` covers case, plural, punctuation and near-miss spellings; and
+the robots have an evaluator and a fixer that act on what is found, where
+this repo only printed a list.
+
+**Decision:** the split is by what each project is for (user decision,
+2026-12-17; where the two overlap, the robots' implementation wins).
+
+- **The robots own the vault's shape:** notes, maps, homes, labels, typed
+  relations, duplicates, syllabi. This repo does not write to the vault
+  and does not audit it.
+- **This repo owns what the user knows:** tutoring sessions, mistakes,
+  graded evidence, mastery, review scheduling. It reads the vault (notes,
+  `vault.toml`, `maps.json`, `stages.json`) and keeps a reader only where
+  its own features need one.
+
+Removed here, deleted outright rather than left as retirement stubs (user
+choice; `git log` and this log keep the record):
+
+1. **The domain classifier** (`classification/`, `learning-os-classify-
+   domains`), plus `embed_texts` and the `openai_embedding_model` setting,
+   which only it used. #69 had already made it report-only; its last
+   output, "file this note under one of these maps", is the index
+   organizer's job, and notes now inherit domain from their home map.
+2. **`learning-os-graph check`** and `RelationGraph.vocabulary_
+   violations()`. The reader still records `unknown_relations` and
+   `dangling` targets so it never reads them as edges.
+3. **`learning-os-graph duplicates`** and `find_collisions()` with its
+   three tiers.
+4. **Relation authoring.** No more bulk typing passes from this repo; the
+   connector writes relations per settled subject, with evidence, and the
+   evaluator spot-checks them.
+
+**Kept, as a guard for this repo's reader, not a vault audit:**
+`load_vault` keys notes by lowercased title, and used to let whichever
+same-titled file the walk reached last win, silently and in filesystem
+order. It now logs the pair and keeps the file with the smaller path, so
+the note the tutor grounds on no longer depends on walk order. Merging the
+pair stays the evaluator's job (`DUP-NAME`). Only exact (case-insensitive)
+matches share a key, so near-misses are not the loader's business.
+
+**Coupling to protect:** the evaluator's hard rule "never edit a leaf
+note's `domain:`: the Learning OS's history is keyed on it" must stay on
+the vault side for as long as `infer_domain` puts a note's own `domain:`
+first (#69).
+
+**Not decided here** (`backlog.md`, robot overlap plan, Priority 2 and
+3): flipping `infer_domain` to tree-first, reading study order from the
+syllabi instead of `learning-os-graph order`, dropping `coverage`, the
+language-curriculum source, and who owns `technicity:`. #67's open
+content question (`Linux.md`'s `also-known-as: "[[Linux Kernel]]"`) now
+belongs to the robots, not this repo; how to hand it over is the user's
+call.
+
+**Status:** Decided and built (2026-12-17) on branch `robot-overlap-p1`.
+`uv run pytest`: 320 passed (339 before; 13 classifier tests removed, the
+10 collision-tier tests replaced by 6 loader-guard tests, 2
+`vocabulary_violations` tests removed). The real vault loads with no
+shared-title warnings. Supersedes #51's classifier (and with it #52–#56's
+tooling), #65's `check`, #67's `duplicates` command and relation-authoring
+pass, and #69's report-only classifier.
