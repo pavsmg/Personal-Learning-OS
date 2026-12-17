@@ -84,12 +84,7 @@ def _domain_from_tree(note: Note) -> str | None:
 
 
 def infer_domain(note: Note) -> str:
-    """Public (not `_`-prefixed) since `classification/service.py` (phase 2
-    of decisions.md #49) needs the same resolution logic to find which
-    notes already have a real domain to build classifier classes from, and
-    which fall to DEFAULT_DOMAIN and are candidates to classify.
-
-    decisions.md #69: a note's own `domain:` still wins, because mistake and
+    """decisions.md #69: a note's own `domain:` still wins, because mistake and
     evidence history is keyed on it; the tree-inherited domain comes next and
     replaces the weaker title/tag/folder guesses for every note the tree
     reaches."""
