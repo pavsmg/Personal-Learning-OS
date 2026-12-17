@@ -79,12 +79,13 @@ class TestParsing:
         assert g.targets("a", "requires") == []
         assert g.dangling == [("a", "requires", "Nope")]
 
-    def test_unknown_relation_name_is_reported(self):
+    def test_unknown_relation_name_is_recorded_not_read_as_an_edge(self):
         g = RelationGraph.from_notes(
             _vault(_note("A", {"type": "concept", "sort-of-like": "[[B]]"}),
                    _note("B", {"type": "concept"}))
         )
-        assert g.vocabulary_violations()["unknown-relation"] == ["a: sort-of-like"]
+        assert g.unknown_relations == {"a": ["sort-of-like"]}
+        assert g.edges.get("a", {}) == {}
 
     def test_alias_and_heading_are_stripped_from_targets(self):
         g = RelationGraph.from_notes(
@@ -97,7 +98,7 @@ class TestParsing:
         g = RelationGraph.from_notes(
             _vault(_note("A", {"type": "concept", "domain": "linux", "status": "stub"}))
         )
-        assert g.vocabulary_violations() == {}
+        assert g.unknown_relations == {}
 
 
 class TestTraversal:
@@ -238,18 +239,6 @@ class TestDiscountedBacklinks:
         ranked = g.discounted_backlinks(notes, limit=10)
         assert {r.title: r.score for r in ranked} == {"target": 1}
         assert ranked[0].basis == "discounted-backlinks"
-
-
-class TestVocabularyViolations:
-    def test_one_sided_symmetric_relation_is_caught(self):
-        g = RelationGraph.from_notes(
-            _vault(_note("A", {"type": "concept", "contrasts-with": "[[B]]"}),
-                   _note("B", {"type": "concept"}))
-        )
-        assert g.vocabulary_violations()["asymmetric"] == ["a --contrasts-with--> b"]
-
-    def test_a_correctly_written_pair_is_clean(self, graph):
-        assert "asymmetric" not in graph.vocabulary_violations()
 
 
 def test_transitive_set_excludes_the_relations_that_must_not_chain():

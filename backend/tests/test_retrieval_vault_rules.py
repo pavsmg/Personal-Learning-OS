@@ -82,4 +82,4 @@ def test_graph_built_with_vault_vocabulary_accepts_vault_metadata_keys(tmp_path)
 
     graph = RelationGraph.from_notes(notes, vocabulary)
 
-    assert graph.vocabulary_violations()["unknown-relation"] == ["typo: requirez"]
+    assert graph.unknown_relations == {"typo": ["requirez"]}
