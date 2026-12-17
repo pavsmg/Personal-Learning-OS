@@ -511,6 +511,7 @@ quotes 102 notes or 4/10, #65's numbers are the right ones.
   machine-detectable.
 
 - [x] ~~**Flip `infer_domain` to tree-first**~~ — done, `decisions.md`
-  #71. Removing leaf `domain:` values is the vault's call, not this
-  repo's (#70).
+  #71. The vault's evaluator now aligns a leaf's `domain:` with its home
+  map when the home is right (vault commit `b738b5c`); whether to remove
+  leaf `domain:` values altogether is still the vault's call (#70).
 

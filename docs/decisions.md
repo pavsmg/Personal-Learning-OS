@@ -4095,7 +4095,7 @@ note's `domain:`: the Learning OS's history is keyed on it" must stay on
 the vault side for as long as `infer_domain` puts a note's own `domain:`
 first (#69).
 
-**Superseded in part by #71 (2026-12-17):** `infer_domain` is tree-first now, so this coupling no longer protects anything here.
+**Superseded in part by #71 (2026-12-17):** `infer_domain` is tree-first now, so this coupling no longer protects anything here, and the rule itself was replaced in the vault (vault commit `b738b5c`): a leaf's `domain:` now follows its home map.
 
 **Not decided here** (`backlog.md`, robot overlap plan, Priority 2 and
 3): flipping `infer_domain` to tree-first, reading study order from the
