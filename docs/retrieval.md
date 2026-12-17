@@ -43,8 +43,9 @@ What retrieval gets from it:
   volume. Restricted to typed notes so the comparison is like-for-like, it
   disagrees with raw backlink counting on 7 of the top 10 — see #65 for
   the measurement and #62 for the reasoning.
-- **A legal study order.** A topological sort over `requires` says what
-  can be introduced before what.
+- **Declared prerequisites.** `requires` says what a concept depends on.
+  Study order itself is not sorted from these edges here: it is read from
+  the vault's syllabi (below, `decisions.md` #72).
 - **Question shape per edge.** `contrasts-with` implies a discrimination
   question, `often-confused-with` a deliberate trap, `solves` a "why does
   this exist" question whose answer is already written in the property,
@@ -111,7 +112,7 @@ lives here but is backend-only — the planner uses it, no tool exposes it.
 
 `retrieval/relations.py` implements this (`decisions.md` #65).
 `RelationGraph.from_notes()` builds it from the same loaded vault
-`VaultIndex` uses; `foundational()`, `study_order()`, `closure()` and
+`VaultIndex` uses; `foundational()`, `closure()` and
 `discounted_backlinks()` are the useful entry points. Relation names
 outside the vocabulary land in `unknown_relations` and missing targets in
 `dangling`, so neither is read as an edge; reporting them is the vault
@@ -119,8 +120,10 @@ robots' checker's job, not this reader's (`decisions.md` #70).
 Exposed through `service.py` as `get_relation_graph()` and
 `foundational_concepts()`.
 
-`uv run learning-os-graph` measures it against the real vault —
-`coverage`, `rank`, `order`. It is a measurement
+`uv run learning-os-graph rank` measures it against the real vault
+(`decisions.md` #73 dropped `coverage`: the robots' `stages.json` tracks
+which subjects are typed; `rank` still prints its own Coverage line,
+since that is the population its answer covers). It is a measurement
 tool, not a feature: the question of whether prerequisite depth ranks
 *better* is about this vault specifically, so it has to be answered by
 looking.
@@ -134,7 +137,7 @@ that used to do it here is gone.
 
 ## What this project reads from the vault besides notes
 
-`decisions.md` #69. Two generated or rules files, both optional:
+`decisions.md` #69 and #72. Three generated or rules files, all optional:
 
 - **`<vault>/.claude/vault.toml`** (`retrieval/vault_rules.py`): the
   relation vocabulary, note types and metadata keys the vault's robots
@@ -142,17 +145,40 @@ that used to do it here is gone.
 - **`<vault>/<state_dir>/maps.json`** (`retrieval/tree.py`; `state_dir`
   from the toml, default `.claude/health`): the vault's knowledge tree,
   written daily by its `map_check.py`. Only `expected_domain` is read.
+- **`<vault>/<syllabus dir>/<node>.md`** (`retrieval/syllabi.py`; the
+  directory from the toml's `[syllabus].dir`, default `.claude/syllabi`):
+  one syllabus per subject, written by the vault's syllabus builder from
+  authoritative sources (curricula, exam objectives, textbook contents).
+
+**Study order** (`decisions.md` #72) comes from those syllabi. Each page
+lists topics under `## ` sections in learning order, each with the notes
+that cover it (`` - Topic · matches: `Note.md` `` or `none`). The reader
+gives every topic its position, and `placements(note)` says where a note
+sits in each syllabus that names it ("networking, topic 62 of 171"). A
+note can sit in more than one (`Gradient descent` is in both
+`machinelearning` and `maths`). The root page (`KNOWLEDGE`, `tier: root`)
+lists fields, not an order, so it is skipped; backticks in a trailing
+parenthesis are hints for the robots, not matches; `provisional: true`
+marks a syllabus built from the model's own knowledge rather than a
+source. Nothing consumes the order yet: making the session planner
+respect it is an open pedagogy decision (`backlog.md`). Syllabi live on
+the vault's `vault-health` branch until it merges, so a checkout of
+`main` reads none and every note has no placement.
 
 **Domain resolution** (`sessions/service.py`, `infer_domain`):
 
-1. the note's own `domain:` frontmatter
-2. the domain it inherits from its home map in the tree
+1. the domain it inherits from its home map in the tree
+2. the note's own `domain:` frontmatter
 3. language title pattern (`... ROADMAP` of a language, etc.)
 4. tags
 5. top-level folder
 6. `general`
 
-Own domain is first because mistake and evidence history is keyed on the
-domain string. Inheritance logic lives only in the vault; this project
-never re-derives the tree.
+The tree is first since `decisions.md` #71: the vault's robots own the
+tree and keep fixing it, so a note's domain follows their structure. The
+own `domain:` only covers notes the tree doesn't reach, and steps 3-5 are
+a last resort. Mistake and evidence history is keyed on the domain string,
+so when the robots move a note, its old history stays under the old
+domain. Inheritance logic lives only in the vault; this project never
+re-derives the tree.
 

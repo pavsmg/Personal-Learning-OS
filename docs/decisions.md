@@ -3734,6 +3734,8 @@ was a wrong claim before it was a fixed bug:**
 
 **Superseded in part by #70 (2026-12-17):** `vocabulary_violations()` and `learning-os-graph check` are removed; the vault robots' checker audits relations. The reader itself stays.
 
+**Superseded in part by #72 (2026-12-17):** `study_order()`, `has_cycle()` and `learning-os-graph order` are removed; study order is read from the vault's syllabi.
+
 **Status:** Decided and built (2026-09-11). 27 new tests, all built on
 hand-written fixtures rather than the live vault so they stay true as it
 changes; `uv run pytest`: 304 passed. **Not yet consumed by anything** —
@@ -4018,7 +4020,9 @@ relations 17 → 6 (`reviewed`, `title`, `created` gone; `related` ×4,
 `used-by`, `id` remain and are real authoring errors); asymmetric pairs
 unchanged at 12.
 
-**Superseded in part by #70 (2026-12-17):** item 4's report-only classifier is deleted. Items 1–3 stand.
+**Superseded in part by #70 (2026-12-17):** item 4's report-only classifier is deleted. Items 1–2 stand.
+
+**Superseded in part by #71 (2026-12-17):** item 3's order is flipped; the tree domain now comes before the note's own `domain:`.
 
 **Status:** Decided and built (2026-12-04) on branch `vault-tree-domains`, merged into `master` 2026-12-17.
 `uv run pytest`: 339 passed (327 before; 15 new, 3 removed with the write
@@ -4091,6 +4095,8 @@ note's `domain:`: the Learning OS's history is keyed on it" must stay on
 the vault side for as long as `infer_domain` puts a note's own `domain:`
 first (#69).
 
+**Superseded in part by #71 (2026-12-17):** `infer_domain` is tree-first now, so this coupling no longer protects anything here, and the rule itself was replaced in the vault (vault commit `b738b5c`): a leaf's `domain:` now follows its home map.
+
 **Not decided here** (`backlog.md`, robot overlap plan, Priority 2 and
 3): flipping `infer_domain` to tree-first, reading study order from the
 syllabi instead of `learning-os-graph order`, dropping `coverage`, the
@@ -4106,3 +4112,147 @@ call.
 shared-title warnings. Supersedes #51's classifier (and with it #52–#56's
 tooling), #65's `check`, #67's `duplicates` command and relation-authoring
 pass, and #69's report-only classifier.
+
+
+---
+
+## 71. Domains come from the vault's tree first
+
+**Context:** #69 put a note's own `domain:` before the domain it inherits
+from the vault's tree, because `mistakes.db` history is keyed on the
+domain string and moving a note would cut its history off. The flip to
+tree-first was meant to wait until the vault's `domain_drift` (notes whose
+own `domain:` disagrees with the tree) was near zero.
+
+Measured on 2026-12-17 by running this repo's `infer_domain` both ways on
+exports of the vault's branches and a read-only copy of `mistakes.db` (20
+mistakes, 38 evidence rows, 43 domain/concept keys, 37 of them matching a
+note title):
+
+| | `vault-health` (maps.json 2026-12-17 21:10 UTC) | `main` (what the app reads; maps.json 2026-12-04) |
+|---|---|---|
+| `domain_drift` | 52 | 43 |
+| notes that change domain | 56 of 2,067 | 74 of 2,091 |
+| history keys cut off | 0 | 1: `math-foundations / Gradient descent` (1 mistake) → `classical-ml` |
+
+Most moves on `vault-health` are the tree problems already known: 24
+`operating-systems → linux`, 12 `math-foundations → classical-ml`, 5
+`networking → cybersecurity`. Separately, 15 history keys already don't
+match their concept note's domain today, because a session files every
+concept under its anchor note's domain; the flip changes none of them.
+
+**Decision:** flip now, without waiting for `domain_drift` ≈ 0 (user
+decision, 2026-12-17). The app hasn't been used for real yet (13 test
+sessions), so there is almost no history to protect, and the robots keep
+fixing the tree, so following it converges on the right answer while
+waiting on drift does not. `infer_domain` order is now: tree domain → the
+note's own `domain:` → language title pattern → tags → folder → `general`.
+The steps after the tree are a last resort for notes it doesn't reach.
+
+Accepted consequence: once the vault's `main` is what the app reads,
+`Gradient descent`'s one mistake stays filed under `math-foundations`
+while the note resolves to `classical-ml`, until the robots move it back
+or it is re-recorded. More generally, when the robots move a note to
+another map, its earlier history stays under the old domain; nothing
+migrates it.
+
+This also ends the coupling #70 recorded: the vault's evaluator rule
+"never edit a leaf note's `domain:`" no longer protects anything here.
+At the user's explicit request (a one-off exception to #70's "this repo
+doesn't edit the vault"), the rule was changed in the vault itself
+(vault commit `b738b5c` on its `main`, three skill files): the tree
+decides; when a leaf's `domain:` disagrees with its home map, the
+evaluator decides which side is wrong, and sets the leaf to the map's
+domain only when the home is right. Otherwise it re-homes the note or
+fixes the map, as before, since most of today's drift is tree errors.
+
+**Status:** Decided and built (2026-12-17) on branch `robot-overlap-p2`.
+Supersedes #69 item 3's order. `uv run pytest`: 321 passed (320 before;
+the own-domain-wins test is inverted and one test added for a note the
+tree doesn't reach).
+
+
+---
+
+## 72. Study order comes from the vault's syllabi
+
+**Context:** #62 and #65 made study order something this repo computed: a
+topological sort over typed `requires` edges (`study_order()`, checked by
+`has_cycle()`, printed by `learning-os-graph order`). Nothing consumed it.
+Since then the vault's syllabus builder (the robots' `curriculum-builder`
+skill, #70) writes one syllabus per subject into
+`<vault>/.claude/syllabi/<node>.md`: topics in the order an authority
+teaches them (CS2023, CompTIA objectives, AIMA, CEFR…), each matched to
+the vault notes that cover it. Its spec says "order is meaning", and the
+robots' connector already reads `requires` candidates from that order. So
+the authoritative order exists, and covers far more of the vault than
+`requires` ever did.
+
+Read on 2026-12-17 from `vault-health`: 10 syllabi besides the root, 1,968
+topics, 1,066 of them matched to a note, 1,241 distinct notes named (of
+2,067); 5 match paths point at notes that don't exist (the robots' to
+fix); none are provisional.
+
+**Decision** (user decision, 2026-12-17, after reading the format):
+
+1. **`retrieval/syllabi.py`** reads the syllabi, following the builder's
+   documented format (`curriculum-builder/references/syllabus.md`):
+   YAML header (`node`, `tier`, `provisional`, `reviewed`); `## ` lines
+   are sections; `- Topic · matches: …` lines are topics, numbered in file
+   order. Matches are only the backticked paths right after `matches:`,
+   so a trailing `(untagged: …)` hint is not a match, while a parenthesis
+   inside a file name (`Signal (Unix).md`) is kept. The root page
+   (`tier: root`) lists fields rather than an order and is skipped. The
+   directory comes from `vault.toml`'s `[syllabus].dir` (default
+   `.claude/syllabi`); no directory means an empty index, never an error.
+   `placements(note)` gives a note's position in each syllabus that names
+   it (by path, then by title when the title is unambiguous, like
+   `tree.py`); a note matched twice in one syllabus keeps its first place.
+   `order(node)` and `coverage()` round it out.
+2. **`learning-os-graph order`, `study_order()` and `has_cycle()` are
+   deleted** (user choice): their only caller was `order`, and #70's rule
+   is to keep a reader only where a feature needs one. `closure()`,
+   `foundational()` and the `rank` measurement stay.
+3. **No consumer yet.** Making the session planner use syllabus position
+   is a pedagogy decision, left open in `backlog.md` ("Study order from the
+   syllabi").
+
+**Limit:** the syllabi are on the vault's `vault-health` branch only. The
+app reads the vault checkout, which is on `main`, so today the reader
+finds nothing there; the real-vault test skips until that changes.
+
+**Status:** Decided and built (2026-12-17) on branch `robot-overlap-p2`.
+Supersedes #65's `study_order()`/`has_cycle()` and its `order` command.
+`uv run pytest`: 326 passed, 1 skipped (321 before; 10 syllabus tests, 1
+`vault.toml` test and 1 skipping real-vault test added, 5 study-order and
+cycle tests removed).
+
+
+---
+
+## 73. Drop `learning-os-graph coverage`; keep the coverage every ranking reports
+
+**Context:** `learning-os-graph coverage` printed how much of the vault
+carries typed relations, by node type and by relation (#65). Since #70 the
+robots' connector types relations subject by subject and its stage tracker
+(`.claude/health/stages.json`) records which subjects are finished, so
+"how far has typing got" is the robots' question and answer. What this
+repo still needs is narrower: `AGENTS.md` requires any relation-aware
+answer to state the population it was computed over.
+
+**Decision:** delete the `coverage` command (user decision, 2026-12-17).
+Keep `RelationGraph.coverage()` and the `Coverage` object that
+`foundational()` returns with every ranking, and `rank`, which prints it.
+Don't add a `stages.json` reader: nothing in this repo needs per-subject
+stages yet. `architecture.md` had said this repo reads `stages.json`; it
+never did, and is corrected.
+
+For the record, the last numbers before the command went, through `rank`
+on `vault-health` (2026-12-17): **1,439 of 2,067 notes typed (70%), 1,311
+edges**. The 6% (112 notes) that #62, #65, `retrieval.md` and the backlog
+quote is from 2026-09-11 and is far out of date; those entries are left
+as the history they are.
+
+**Status:** Decided and built (2026-12-17) on branch `robot-overlap-p2`.
+`learning-os-graph` now has one command, `rank`. `uv run pytest`: 326
+passed, 1 skipped (no test covered the command).

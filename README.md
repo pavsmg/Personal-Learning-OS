@@ -9,7 +9,7 @@ progression over time.
 (additional AI providers) is blocked on not having a second provider's API
 key.** Work since Milestone 11 has been hardening and settling the
 boundary with the vault's own maintenance robots rather than new
-milestones (`docs/decisions.md` #58–#70). The vault's robots own its
+milestones (`docs/decisions.md` #58–#73). The vault's robots own its
 structure; this project only reads the vault (#70). See
 `docs/milestones.md` for
 exactly what's done and what's next. Start with
@@ -44,7 +44,7 @@ call `tools_interface` in-process.
 | `learning-os-observations` | Review/correct graded outcomes by hand |
 | `learning-os-backup` | Force a DB backup + refresh the JSON exports |
 | `learning-os-backfill-evidence` | Re-grade historical session logs |
-| `learning-os-graph` | Measure the typed-relation layer (`coverage`, `rank`, `order`) |
+| `learning-os-graph` | Measure the typed-relation layer (`rank`) |
 
 The last two are maintenance/measurement tools, run on demand — not part
 of a session. Auditing the vault itself (relations, duplicate titles) is

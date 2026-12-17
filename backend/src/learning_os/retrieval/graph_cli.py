@@ -5,16 +5,16 @@ whether prerequisite depth actually ranks better than raw backlink counting
 on real notes -- and that is a question about *this* vault, so it has to be
 answered by looking, not by a unit test over a fixture.
 
-    uv run learning-os-graph coverage   # how much of the vault is typed
     uv run learning-os-graph rank       # the two rankings, side by side
-    uv run learning-os-graph order      # a legal study order
 
 Checking the vault for authoring errors and duplicate titles is the vault
 robots' job (decisions.md #70: `vault-audit`'s checker), not this tool's.
+How much of each subject is typed is theirs too (`stages.json`, #73); the
+ranking still prints its own Coverage line, since that's the population
+its answer covers. Study order comes from the vault's syllabi (#72).
 """
 
 import argparse
-import sys
 
 from learning_os.config import get_settings
 from learning_os.retrieval.index import get_vault_index
@@ -27,26 +27,6 @@ def _load() -> tuple[dict, RelationGraph]:
     vault_path = get_settings().vault_path
     notes = load_vault(vault_path)
     return notes, RelationGraph.from_notes(notes, load_vault_rules(vault_path).vocabulary)
-
-
-def _cmd_coverage(args: argparse.Namespace) -> int:
-    notes, graph = _load()
-    coverage = graph.coverage()
-    print(coverage.describe())
-    by_type: dict[str, int] = {}
-    for node_type in graph.node_types.values():
-        by_type[node_type] = by_type.get(node_type, 0) + 1
-    for node_type, count in sorted(by_type.items(), key=lambda kv: -kv[1]):
-        print(f"  {node_type:<10} {count}")
-
-    used: dict[str, int] = {}
-    for rels in graph.edges.values():
-        for name, targets in rels.items():
-            used[name] = used.get(name, 0) + len(targets)
-    print("\nrelations in use:")
-    for name, count in sorted(used.items(), key=lambda kv: -kv[1]):
-        print(f"  {name:<22} {count}")
-    return 0
 
 
 def _cmd_rank(args: argparse.Namespace) -> int:
@@ -107,43 +87,13 @@ def _cmd_rank(args: argparse.Namespace) -> int:
     return 0
 
 
-def _cmd_order(args: argparse.Namespace) -> int:
-    notes, graph = _load()
-    cycle = graph.has_cycle("requires")
-    if cycle:
-        print(f"requires is NOT a DAG: {' -> '.join(cycle)}", file=sys.stderr)
-        return 1
-    order = graph.study_order()
-    extra = len(order) - len(graph.node_types)
-    print(
-        f"requires is a DAG; {len(order)} notes in a legal order "
-        f"({len(graph.node_types)} typed"
-        + (f", {extra} untyped but required by one" if extra else "")
-        + ")\n"
-    )
-    for i, key in enumerate(order[: args.limit], start=1):
-        prerequisites = graph.targets(key, "requires")
-        suffix = f"   <- {', '.join(prerequisites)}" if prerequisites else ""
-        print(f"{i:>4}. {key}{suffix}")
-    if len(order) > args.limit:
-        print(f"... {len(order) - args.limit} more")
-    return 0
-
-
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="learning-os-graph", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
 
-    coverage = sub.add_parser("coverage", help="how much of the vault carries typed relations")
-    coverage.set_defaults(func=_cmd_coverage)
-
     rank = sub.add_parser("rank", help="compare raw backlinks against prerequisite depth")
     rank.add_argument("--limit", type=int, default=10)
     rank.set_defaults(func=_cmd_rank)
-
-    order = sub.add_parser("order", help="a study order that respects prerequisites")
-    order.add_argument("--limit", type=int, default=30)
-    order.set_defaults(func=_cmd_order)
     return parser
 
 

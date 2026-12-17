@@ -102,7 +102,7 @@ gets a real `decisions.md` entry and its box here is ticked.
 
 ### Priority 2: use the robots' output instead of building our own
 
-- [ ] **Flip `infer_domain` to tree-first** (the item of that name at the
+- [x] **Flip `infer_domain` to tree-first** (the item of that name at the
   end of this doc, #69). The tree gives a domain to 962 notes on
   `vault-health` (679 on `main`). Today the note's own `domain:` comes
   first because `mistakes.db` history is keyed on the domain string. That
@@ -110,16 +110,25 @@ gets a real `decisions.md` entry and its box here is ticked.
   2026-12-17 (43 on `main`). Needs care, not speed: getting this wrong
   cuts existing history off from its concepts. The tag, folder and
   title-pattern guesses after the tree step become a last resort.
-- [ ] **Study order from the syllabi, not from our own graph.** Drop
+  Done (#71, 2026-12-17), without waiting for drift ≈ 0 (user decision:
+  no real use yet, and the robots keep fixing the tree). Measured first:
+  on `vault-health` 56 notes change domain and 0 history keys are cut
+  off; on `main` 74 change and 1 is (`Gradient descent`, 1 mistake).
+- [x] **Study order from the syllabi, not from our own graph.** Drop
   `learning-os-graph order`, and rework the item "Topological study order
   from `requires`" further down to read order from the syllabi. The
   Syllabus builder writes a learning order per subject from authoritative
-  sources into `.claude/syllabi/<node>.md`.
-- [ ] **Drop `learning-os-graph coverage`.** The robots' stage tracker
+  sources into `.claude/syllabi/<node>.md`. Done (#72): `order`,
+  `study_order()` and `has_cycle()` deleted; `retrieval/syllabi.py` reads
+  the syllabi (10 on `vault-health`, 1,968 topics, 1,241 notes); the item
+  below is now "Study order from the syllabi".
+- [x] **Drop `learning-os-graph coverage`.** The robots' stage tracker
   (`.claude/health/stages.json`, read through `stages.py`) shows which
   subjects the Connector has finished. Keep only the reader this repo
   needs to say which notes a relation-aware answer covers (`AGENTS.md`
-  rule).
+  rule). Done (#73): the command is deleted; `RelationGraph.coverage()`
+  and the `Coverage` every ranking returns stay. No `stages.json` reader
+  was added, since nothing here needs one yet.
 
 ### Priority 3: decisions for the user
 
@@ -151,9 +160,12 @@ gets a real `decisions.md` entry and its box here is ticked.
   grading, Career/CV coaching, the Language-Lab import, the MCP server.
 - Reading the vault: BM25 search, backlink-based importance,
   `vault_rules.py`, `tree.py`.
-- **A coupling to protect:** the Evaluator's hard rule "never edit a leaf
-  note's `domain:`: the Learning OS's history is keyed on it". Whatever
-  gets retired here, keep that rule in place on the vault side.
+- ~~**A coupling to protect:** the Evaluator's hard rule "never edit a
+  leaf note's `domain:`"~~. Gone with #71: `infer_domain` is tree-first,
+  so that rule no longer protects this repo's history. Changed in the
+  vault at the user's request (vault commit `b738b5c`, #71): the
+  evaluator may now set a leaf's `domain:` to its home map's when the home
+  is right.
 
 ### Other work still waiting (from the 2026-12-17 catch-up)
 
@@ -406,10 +418,10 @@ recompute a rate from them without re-measuring.
 **Read this first (`decisions.md` #65).** The reading primitives for the
 typed-relation items below are **already built** in
 `retrieval/relations.py` — `closure()` (relation-aware transitive
-traversal), `study_order()` (topological sort over `requires`),
-`foundational()` (transitive-`requires` ranking with its own coverage),
-`discounted_backlinks()` (hub/MOC-discounted in-degree),
-`has_cycle()`. `uv run learning-os-graph`
+traversal), `foundational()` (transitive-`requires` ranking with its
+own coverage), `discounted_backlinks()` (hub/MOC-discounted in-degree).
+Study order is no longer computed here: it is read from the vault's
+syllabi (`retrieval/syllabi.py`, #72). `uv run learning-os-graph`
 measures them against the real vault. **Nothing consumes them on purpose**:
 `most_important()` is untouched and no tool exposes them. So what's left
 open below is the *consumer* decision in each case, not the graph code —
@@ -475,11 +487,19 @@ quotes 102 notes or 4/10, #65's numbers are the right ones.
   `RelationGraph.discounted_backlinks()`; open question is whether
   `most_important()` should adopt it, given it only knows `type:` for 6%
   of notes.
-- [ ] **Topological study order from `requires`.** Verified as a DAG (no
-  cycles). `RelationGraph.study_order()` computes it — #65 also fixed a
-  bug where it silently dropped untyped prerequisites. Still unconsumed:
-  the session planner doesn't refuse to introduce a concept before its
-  prerequisites, which is the actual open change.
+- [ ] **Study order from the syllabi** (`decisions.md` #72; replaces
+  "Topological study order from `requires`", whose `study_order()` was
+  deleted). The vault's syllabus builder writes each subject's topics in
+  the order an authority teaches them, and `SyllabusIndex.placements()`
+  already says where a note sits ("networking, topic 62 of 171"). Still
+  unconsumed: the session planner doesn't use that position, for example
+  to avoid introducing a concept before the earlier topics of its
+  syllabus. That is the open change, and it is a pedagogy decision: check
+  `pedagogy.md` first (it favours interleaving over blocked practice, which
+  a strict topic-by-topic order could work against), and
+  decide what to do for a note in two syllabi and for the ~40% of notes no
+  syllabus names. Waits on the vault's `vault-health` branch merging,
+  since `main` has no syllabi yet.
 - [ ] **Question shape from relation type.** `contrasts-with` →
   discrimination, `often-confused-with` → deliberate trap, `solves` → "why
   does this exist" (answer already in the property), `assumes` → boundary
@@ -490,11 +510,8 @@ quotes 102 notes or 4/10, #65's numbers are the right ones.
   shape by construction; stubs are too thin to build on. Both are already
   machine-detectable.
 
-- [ ] **Flip `infer_domain` to tree-first** (`decisions.md` #69). Today a
-  note's own `domain:` beats the domain it inherits from the vault's tree,
-  to keep history keys stable. Once the vault's `domain_drift` (in
-  `.claude/health/maps.json`) is near zero, the two agree and the own
-  value is redundant: put the tree first, then consider removing leaf
-  `domain:` values. Needs a check that no note with mistake history
-  changes domain, the same measurement #69 ran.
+- [x] ~~**Flip `infer_domain` to tree-first**~~ — done, `decisions.md`
+  #71. The vault's evaluator now aligns a leaf's `domain:` with its home
+  map when the home is right (vault commit `b738b5c`); whether to remove
+  leaf `domain:` values altogether is still the vault's call (#70).
 

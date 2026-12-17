@@ -142,46 +142,6 @@ class TestTraversal:
         assert graph.inverse("hierarchy", "part-of") == ["etc", "tmp"]
 
 
-class TestCycles:
-    def test_acyclic_requires_reports_no_cycle(self, graph):
-        assert graph.has_cycle("requires") == []
-
-    def test_cycle_is_found_and_reported_as_a_path(self):
-        g = RelationGraph.from_notes(
-            _vault(_note("A", {"type": "concept", "requires": "[[B]]"}),
-                   _note("B", {"type": "concept", "requires": "[[A]]"}))
-        )
-        assert g.has_cycle("requires") != []
-
-
-class TestStudyOrder:
-    def test_nothing_precedes_its_prerequisites(self, graph):
-        order = graph.study_order()
-        position = {title: i for i, title in enumerate(order)}
-        assert position["storage"] < position["filesystem"]
-        assert position["filesystem"] < position["btrfs"]
-        assert position["block"] < position["cow"]
-        assert position["cow"] < position["btrfs"]
-
-    def test_every_typed_note_appears_exactly_once(self, graph):
-        order = graph.study_order()
-        assert sorted(order) == sorted(graph.node_types)
-        assert len(order) == len(set(order))
-
-    def test_an_untyped_prerequisite_still_constrains_the_order(self):
-        """A typed note may require an untyped one -- 6% coverage
-        guarantees it. Dropping that target would produce an order that
-        violates a prerequisite the author actually wrote."""
-        g = RelationGraph.from_notes(
-            _vault(
-                _note("Shell", {"type": "concept", "requires": "[[Kernel]]"}),
-                _note("Kernel", {}),  # untyped
-            )
-        )
-        order = g.study_order()
-        assert order == ["kernel", "shell"]
-
-
 class TestFoundationalRanking:
     def test_ranks_by_how_many_notes_transitively_require_a_concept(self, graph):
         ranked, _ = graph.foundational(limit=10)

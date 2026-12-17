@@ -81,3 +81,18 @@ def test_ai_ml_domain_concept_importance_tcp_is_positive():
 
 def test_concept_importance_unknown_concept_returns_zero():
     assert concept_importance("xqzzptmnvbklw") == 0
+
+
+def test_real_syllabi_parse_and_their_matches_mostly_exist():
+    """decisions.md #72. Skips until the vault checkout has syllabi (they
+    live on the robots' `vault-health` branch until it merges)."""
+    from learning_os.retrieval.syllabi import get_syllabus_index
+    from learning_os.retrieval.vault_rules import load_vault_rules
+
+    if not (REAL_VAULT_PATH / load_vault_rules(REAL_VAULT_PATH).syllabus_dir).is_dir():
+        pytest.skip("vault checkout has no syllabi yet")
+    index = get_syllabus_index(REAL_VAULT_PATH)
+
+    assert index.syllabi
+    existing = sum(1 for path in index.by_path if (REAL_VAULT_PATH / path).exists())
+    assert existing >= 0.95 * len(index.by_path)

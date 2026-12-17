@@ -84,16 +84,16 @@ def _domain_from_tree(note: Note) -> str | None:
 
 
 def infer_domain(note: Note) -> str:
-    """decisions.md #69: a note's own `domain:` still wins, because mistake and
-    evidence history is keyed on it; the tree-inherited domain comes next and
-    replaces the weaker title/tag/folder guesses for every note the tree
-    reaches."""
-    frontmatter_domain = note.frontmatter.get("domain")
-    if frontmatter_domain:
-        return str(frontmatter_domain)
+    """decisions.md #71: the domain the note inherits from the vault's tree
+    wins, because the vault's robots own the tree and keep fixing it (#70).
+    A note's own `domain:` is next, for notes the tree doesn't reach; the
+    title/tag/folder guesses after it are a last resort."""
     tree_domain = _domain_from_tree(note)
     if tree_domain:
         return tree_domain
+    frontmatter_domain = note.frontmatter.get("domain")
+    if frontmatter_domain:
+        return str(frontmatter_domain)
     for language, pattern in _LANGUAGE_TITLE_PATTERNS.items():
         if pattern.search(note.title):
             return language

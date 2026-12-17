@@ -416,10 +416,20 @@ def test_create_session_infers_domain_from_tree_when_note_has_none(tmp_path, mon
     assert plan.domain == "deep-learning"
 
 
-def test_create_session_own_domain_still_wins_over_tree(tmp_path, monkeypatch):
-    """History is keyed on a note's own domain, so the tree never moves it."""
+def test_create_session_tree_domain_wins_over_own_domain(tmp_path, monkeypatch):
+    """decisions.md #71: the robots' tree decides, even against the note's own label."""
     write_vault(tmp_path, {"Entropy.md": "---\ndomain: math-foundations\n---\ninformation measure."})
     _write_tree(tmp_path, {"Entropy.md": {"domain": "classical-ml", "home": "Classical Machine Learning MOC.md", "certain": True}})
+    monkeypatch.setenv("VAULT_PATH", str(tmp_path))
+
+    plan = create_session("entropy")
+
+    assert plan.domain == "classical-ml"
+
+
+def test_create_session_own_domain_used_when_tree_does_not_reach_note(tmp_path, monkeypatch):
+    write_vault(tmp_path, {"Entropy.md": "---\ndomain: math-foundations\n---\ninformation measure."})
+    _write_tree(tmp_path, {"Other.md": {"domain": "classical-ml", "home": "Classical Machine Learning MOC.md", "certain": True}})
     monkeypatch.setenv("VAULT_PATH", str(tmp_path))
 
     plan = create_session("entropy")

@@ -60,6 +60,14 @@ def test_rules_file_replaces_vocabulary_and_state_dir(tmp_path):
     assert rules.state_dir == Path("robots/state")
 
 
+def test_syllabus_dir_comes_from_rules_file_or_defaults(tmp_path):
+    assert load_vault_rules(tmp_path).syllabus_dir == Path(".claude/syllabi")
+
+    _write_rules(tmp_path, '[syllabus]\ndir = "robots/syllabi"\n')
+
+    assert load_vault_rules(tmp_path).syllabus_dir == Path("robots/syllabi")
+
+
 def test_built_in_metadata_keys_survive_a_vault_list_that_omits_them(tmp_path):
     """A vault that forgets to list `domain` must not turn `domain:` into an
     unknown relation on every note that carries one."""
