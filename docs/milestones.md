@@ -27,8 +27,8 @@ re-deriving scope from `vision.md`/`architecture.md` each time.
 ## Where to resume
 
 **Robot overlap plan, Priority 2 done, 2026-12-17 (decisions.md #71–#73),
-branch `robot-overlap-p2`, stacked on `robot-overlap-p1` (PR #1, not
-merged); not pushed, no PR.** Three scoped commits:
+branch `robot-overlap-p2`, pushed, PR against `master` (PR #1,
+`robot-overlap-p1`, was merged 2026-12-17).** Three scoped commits:
 - **#71: `infer_domain` is tree-first** (tree domain → own `domain:` →
   title/tag/folder → `general`). The user chose to flip without waiting
   for `domain_drift` ≈ 0 (still 52 on `vault-health`): the app has had no
@@ -45,8 +45,8 @@ merged); not pushed, no PR.** Three scoped commits:
 - **#73: `learning-os-graph coverage` deleted;** `rank` is the only
   command left. `RelationGraph.coverage()` stays. The vault is now 70%
   typed (1,439 of 2,067), not the 6% older entries quote.
-`uv run pytest`: 326 passed, 1 skipped. **Next:** the user decides on
-pushing/PRs for `robot-overlap-p1` and `-p2`; the vault-side follow-ups
+`uv run pytest`: 326 passed, 1 skipped. **Next:** review and merge the
+`robot-overlap-p2` PR; the vault-side follow-ups
 are the user's: 5 syllabus matches point at missing notes, and the vault
 commit `b738b5c` (on the vault's local `main`, not pushed) that relaxes
 the evaluator's "never edit a leaf `domain:`" rule, made at the user's
