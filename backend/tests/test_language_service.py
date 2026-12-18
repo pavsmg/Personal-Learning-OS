@@ -63,8 +63,8 @@ def test_get_language_profile_combines_mastery_practice_and_roadmap(tmp_path, mo
     profile = get_language_profile("testlang")
 
     assert profile["language"] == "testlang"
-    assert len(profile["mastery"]) == 1
-    assert profile["mastery"][0]["concept"] == "subject-verb agreement"
+    assert profile["mastery"] == []
+    assert [p["name"] for p in profile["patterns"]] == ["subject-verb agreement"]
     assert profile["roadmap_status"] == ["Basics — In progress"]
     assert len(profile["recent_practice"]) == 1
     assert profile["recent_practice"][0]["date"] == "2026-08-01"
