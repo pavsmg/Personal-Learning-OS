@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
 
 from learning_os.mistakes.models import EvidenceOutcome
 
@@ -34,11 +34,6 @@ class ConceptGrade(BaseModel):
     outcome: EvidenceOutcome
     quality: float
     rationale: str
-    # decisions.md #68: observed technicity of the learner's response on
-    # the same 1-5 scale as notes' `technicity:` frontmatter. Record-only:
-    # never persisted to Evidence, never read by scheduling -- None when
-    # the concept was not reached or technicity couldn't be judged.
-    response_technicity: int | None = Field(default=None, ge=1, le=5)
 
 
 class GradingResult(BaseModel):

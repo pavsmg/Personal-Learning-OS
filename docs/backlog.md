@@ -23,6 +23,11 @@ guesswork.
   decided. When one actually gets built, it graduates — remove it from
   here, give it a real `decisions.md` entry the way every other
   architectural choice gets one.
+- **Parked on purpose** (last section) is also an exception: ideas
+  that were built or seriously weighed and then deliberately removed.
+  Each says why it went and what it would take to come back, so it isn't
+  re-proposed from scratch or forgotten. Its "why" lives in
+  `decisions.md`; the code, in `git log`.
 - **The robot overlap plan** (next section) is the exception: it isn't
   discussion-stage, it's the ordered to-do list the user chose to work
   from next (2026-12-17). Work it top to bottom.
@@ -138,9 +143,10 @@ gets a real `decisions.md` entry and its box here is ticked.
   `GERMAN ROADMAP.md` and the other language roadmaps into the vault from
   CEFR sources. Pick one. Touches `decisions.md` #7 (Language-Lab stays a
   separate project).
-- [ ] **`technicity:` has no owner.** This repo parses it (#68) and
-  `vault.toml` allows it, but no robot writes it and **0 notes** carry it.
-  Either give it to a robot or drop it.
+- [x] **`technicity:` has no owner.** This repo parsed it (#68) and
+  `vault.toml` allows it, but no robot wrote it and **0 notes** carried it.
+  Done (#75): dropped, on notes and on answers alike, not given to a
+  robot. The idea is parked below ("Parked on purpose").
 - [ ] **Two kinds of "what to study next".** The robots' daily summary's
   "Next to study, from the gap lists" means notes *missing from the
   vault*; this repo's planner means concepts *the user is weak on*. Keep
@@ -515,3 +521,48 @@ quotes 102 notes or 4/10, #65's numbers are the right ones.
   map when the home is right (vault commit `efdbf99`); whether to remove
   leaf `domain:` values altogether is still the vault's call (#70).
 
+## Parked on purpose
+
+### Technicity: how technical a note, and an answer, is (`decisions.md` #68 → #75)
+
+**What it was.** A 1-5 scale for technical depth: 1 everyday words, 2
+terms named but not explained, 3 working vocabulary and the core
+mechanism, 4 precise terms with mechanism and limits, 5 expert depth
+(formalisms, edge cases, tradeoffs). Notes were to carry it as
+`technicity:` frontmatter; the end-of-session grader scored each of the
+learner's answers on the same scale (`response_technicity`), judging
+wording only, never correctness, and wrote it to the session log.
+
+**Why it was dropped (2026-12-18).** Nothing owned or used it: no robot
+wrote the label and 0 notes carried it, no code read it, and no session
+ever recorded the answer grade. And the signal itself was weak: a label
+describes how a note is written, not how hard the topic is; one number
+flattens notes that move from plain to formal; spoken answers score lower
+than typed ones for the same understanding; and an expression-only grade
+is the fluency signal `pedagogy.md` warns about.
+
+**The part worth coming back for.** The gap between a note's level and
+what the learner can produce: a note at 5 whose concept the learner can
+only explain at 2 means they wrote down more than they can generate
+(the generation effect in `pedagogy.md`). That gap, not either number
+alone, is what would justify reviving it.
+
+**What reviving it would need.**
+- **An owner in the vault** (#70: this repo doesn't write there). Best
+  fit: the connector, which reads every note in full per subject. Needs a
+  `vault-skills` change (it writes relation keys only today), the rubric
+  in a vault conventions note, the evaluator spot-checking labels, a
+  backfill of subjects already connected, and re-labelling when a note is
+  rewritten.
+- **A consumer here**, built before the labels pile up: the tutor pitching
+  questions at a note's level, or a "note vs. answer" report.
+- **A fix for voice**: compare voice answers with voice answers, or let
+  the grader credit a formula described in words.
+- **Validation** that the grader's 3 vs. 4 follows the rubric on real
+  sessions, before anything reads it.
+- **The `pedagogy.md` rule**: it never feeds mastery or scheduling unless
+  a recall-vs-fluency check like #44's shows it tracks understanding.
+
+The removed code (`parse_technicity()`, `response_technicity`, the prompt
+rubric, the log suffix) is in the commit that recorded #75: `git log -S
+parse_technicity` finds it.

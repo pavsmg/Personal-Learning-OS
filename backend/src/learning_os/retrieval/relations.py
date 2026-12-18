@@ -100,7 +100,7 @@ RELATIONS: frozenset[str] = frozenset(
 #: unrecognised is kept in `unknown_relations` rather than read as an edge;
 #: reporting it is the vault robots' checker's job (decisions.md #70).
 NON_RELATION_KEYS: frozenset[str] = frozenset(
-    {"domain", "type", "status", "tags", "aliases", "cssclasses", "reviewed", "technicity"}
+    {"domain", "type", "status", "tags", "aliases", "cssclasses", "reviewed"}
 )
 
 

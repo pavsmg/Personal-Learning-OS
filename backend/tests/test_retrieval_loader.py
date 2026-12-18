@@ -7,7 +7,6 @@ from learning_os.retrieval.loader import (
     load_note,
     load_vault,
     parse_frontmatter,
-    parse_technicity,
 )
 
 
@@ -148,22 +147,3 @@ def test_load_vault_skips_dot_directories_and_keys_by_lowercase_title(tmp_path):
     notes = load_vault(tmp_path)
 
     assert set(notes.keys()) == {"gradient descent"}
-
-
-def test_parse_technicity_accepts_ints_in_range():
-    assert parse_technicity({"technicity": 1}) == 1
-    assert parse_technicity({"technicity": 3}) == 3
-    assert parse_technicity({"technicity": 5}) == 5
-
-
-def test_parse_technicity_missing_is_none():
-    assert parse_technicity({}) is None
-    assert parse_technicity({"domain": "networking"}) is None
-
-
-def test_parse_technicity_rejects_out_of_range_and_non_numeric():
-    assert parse_technicity({"technicity": 0}) is None
-    assert parse_technicity({"technicity": 6}) is None
-    assert parse_technicity({"technicity": "high"}) is None
-    assert parse_technicity({"technicity": 3.5}) is None
-    assert parse_technicity({"technicity": True}) is None

@@ -26,6 +26,23 @@ re-deriving scope from `vision.md`/`architecture.md` each time.
 
 ## Where to resume
 
+**Technicity dropped, 2026-12-18 (decisions.md #75), branch
+`drop-technicity` off `master`, committed, not pushed.** Robot overlap
+plan, Priority 3, first user decision: `technicity:` is dropped on notes
+and on answers rather than given to a robot (no note carried it, no code
+read it, no session ever recorded the answer grade). Removed
+`parse_technicity()`, `ConceptGrade.response_technicity`, its grading-
+prompt paragraph and the log suffix; `GRADER_VERSION` →
+`session_grading/v3`. The idea, why it went and what reviving it would
+take are in `backlog.md` → "Parked on purpose". `uv run pytest`: 321
+passed, 1 skipped (5 technicity tests removed). #74 (language curriculum)
+is still only on `language-curriculum-from-vault`, so `master` has a gap
+at #74 until that merges; expect small conflicts in `backlog.md` and
+`milestones.md` between the two branches. **Next:** the user pushes / opens
+PRs for both branches; vault-side and optional, drop `"technicity"` from
+`vault.toml`'s `non_relation_keys` in a `vault-skills` PR. Then the last
+Priority 3 item ("Two kinds of what to study next").
+
 **Robot overlap plan, Priority 2 done, 2026-12-17 (decisions.md #71–#73),
 merged into `master` as PR #2 (PR #1, `robot-overlap-p1`, merged
 before it), both 2026-12-17.** Three scoped commits:
@@ -93,6 +110,8 @@ for expression depth only, written to the session log
 (`GRADE: X -> correct [technicity 4/5] (...)`), deliberately not an
 `Evidence` column — no migration, no mastery/scheduling read, planner
 untouched per user choice. `GRADER_VERSION` bumped to `session_grading/v2`.
+*Dropped 2026-12-18 by #75 (all of it, `GRADER_VERSION` now v3); the idea
+is parked in `backlog.md`.*
 `uv run pytest`: 327 passed (321 before, 6 new). Still open: vault
 authoring (no note carries the key yet) and live validation of the
 grader's 1-5 judgments against a real session.

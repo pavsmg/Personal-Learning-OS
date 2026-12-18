@@ -15,44 +15,6 @@ TAG_RE = re.compile(r"(?<![\w#])#([a-z][a-z0-9_-]*)\b")
 HEADING_RE = re.compile(r"^#{1,6}\s")
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".svg", ".pdf"}
 
-#: decisions.md #68: optional `technicity:` frontmatter scale (1-5) for
-#: vault notes. Same rubric the end-of-session grader applies to learner
-#: responses, so the two sides are comparable offline. Missing or
-#: out-of-range values are None (untyped fallback), never a default --
-#: absence of a label is not evidence of any level.
-TECHNICITY_MIN = 1
-TECHNICITY_MAX = 5
-
-
-def parse_technicity(frontmatter: dict) -> int | None:
-    """Optional 1-5 technicity level from a note's frontmatter.
-
-    Accepts ints and int-valued strings/floats ("3", 3.0); anything
-    missing, non-numeric, or outside 1-5 returns None.
-    """
-    raw = (frontmatter or {}).get("technicity")
-    if raw is None:
-        return None
-    try:
-        value = int(raw) if not isinstance(raw, bool) else None
-        if value is None:
-            return None
-        # Reject non-integral floats ("3.5") rather than truncating.
-        if isinstance(raw, float) and raw != float(value):
-            return None
-        if isinstance(raw, str) and str(value) != raw.strip():
-            # Allow surrounding whitespace but not "3.0"/"3/5"/"high".
-            try:
-                if float(raw.strip()) != float(value):
-                    return None
-            except ValueError:
-                return None
-    except (TypeError, ValueError):
-        return None
-    if not TECHNICITY_MIN <= value <= TECHNICITY_MAX:
-        return None
-    return value
-
 
 def iter_markdown_files(vault_path: Path):
     for dirpath, dirnames, filenames in os.walk(vault_path):

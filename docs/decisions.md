@@ -3965,6 +3965,10 @@ session — the log lines make that sampleable. Deliberately not decided:
 planner use, scheduling use, and whether notes need a second opinion
 (classifier-inferred technicity) before coverage is useful.
 
+**Superseded by #75 (2026-12-18):** both halves were dropped (no note
+ever carried the label, no answer grade was ever recorded); the idea is
+parked in `backlog.md` → "Parked on purpose".
+
 ## 69. The vault's knowledge tree decides domains; the classifier stops writing
 
 **Context:** The vault has grown its own structure since #51: maps form one
@@ -4104,6 +4108,9 @@ language-curriculum source, and who owns `technicity:`. #67's open
 content question (`Linux.md`'s `also-known-as: "[[Linux Kernel]]"`) now
 belongs to the robots, not this repo; how to hand it over is the user's
 call.
+
+*`technicity:` has since been settled by #75 (2026-12-18): dropped, not
+given to a robot.*
 
 **Status:** Decided and built (2026-12-17) on branch `robot-overlap-p1`.
 `uv run pytest`: 320 passed (339 before; 13 classifier tests removed, the
@@ -4256,3 +4263,69 @@ as the history they are.
 **Status:** Decided and built (2026-12-17) on branch `robot-overlap-p2`.
 `learning-os-graph` now has one command, `rank`. `uv run pytest`: 326
 passed, 1 skipped (no test covered the command).
+
+## 75. Drop technicity, on notes and on answers; park the idea
+
+(#74 is the language-curriculum decision, on branch
+`language-curriculum-from-vault` and not yet on `master`; this entry is
+numbered after it so the two don't collide when both merge.)
+
+**Context:** #68 (2026-09-25) added a 1-5 `technicity:` frontmatter label
+for vault notes and a record-only `response_technicity` grade for the
+learner's answers on the same scale, so the two could be compared
+offline. Since #70 the vault's structure belongs to its robots, and the
+robot overlap plan (`backlog.md`, Priority 3) asked who owns the label.
+What was actually there on 2026-12-17:
+
+- **The note label had no owner and no reader.** No robot writes it, and
+  0 of 2,095 notes on the vault's `main` (0 on `vault-health`) carry it.
+  `parse_technicity()` was called only by its tests; nothing in
+  `backend/src` read a note's technicity.
+- **The answer grade had never been recorded.** All 13 session logs date
+  from 2026-08-17 and 08-24, before #68 shipped, so not one
+  `[technicity N/5]` line exists. Nothing read it either: it went to the
+  log only.
+
+Giving the label to a robot was weighed: the connector is the best fit
+(it reads every note in full, once per subject, on Opus), but it would
+need a skills change (its rules allow relation keys only), a one-off
+backfill of the ~750 concept/process notes in subjects it has already
+connected, and some way to re-label a note when the user rewrites it; and
+this repo would still have to build the consumer, which `pedagogy.md`
+would gate. Against the value, the weaknesses found while reviewing it
+with the user:
+
+- A note's label describes **how the note is written**, not how hard the
+  topic is (`Linux.md` reads as a 2; kernels are not a level-2 subject).
+- One number flattens **mixed notes** (`Gradient descent.md` opens at ~2
+  and its Steps section, with $\delta = (\hat{y}-y)f'(h)$, is a 5).
+- **Voice biases the answer grade down**: formulas are hard to say, so the
+  main interface would score the same understanding lower than text.
+- The grader judges expression only, so the grade is exactly the
+  **fluency signal** `pedagogy.md` warns is a poor proxy for learning
+  ("illusion of competence"); and whether an LLM's 3 vs. 4 follows the
+  rubric was never validated (#68's own open item).
+
+**Decision:** drop both halves (user decision, 2026-12-18; the user chose
+this over keeping the answer grade alone). Removed from this repo:
+`parse_technicity()` and its constants (`retrieval/loader.py`),
+`"technicity"` in `NON_RELATION_KEYS` (`retrieval/relations.py`; a note
+that ever carries the key is now listed under `unknown_relations`, never
+read as an edge), `ConceptGrade.response_technicity`, its paragraph in the
+grading prompt, and the `[technicity N/5]` log suffix. `GRADER_VERSION`
+goes to `session_grading/v3`, per #63, since the prompt changed.
+
+The idea itself is **kept on record, deliberately parked rather than
+forgotten**: `backlog.md` → "Parked on purpose" says what it was, why it
+was dropped, and what reviving it would need. The most promising part,
+should it come back, is the *gap* between a note's level and what the
+learner can produce about it (a generation-effect signal), not either
+number alone.
+
+Vault side: `.claude/vault.toml` still lists `"technicity"` in
+`non_relation_keys`. Harmless; removing it is the user's call in a
+`vault-skills` PR (#70: this repo doesn't edit the vault).
+
+**Status:** Decided and built (2026-12-18) on branch `drop-technicity`.
+Supersedes #68. `uv run pytest`: 321 passed, 1 skipped (326 before; the 5
+technicity tests removed, the plain-grade log test kept and renamed).
