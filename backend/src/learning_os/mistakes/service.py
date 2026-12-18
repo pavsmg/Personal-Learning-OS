@@ -172,11 +172,19 @@ def update_pattern(
     status: PatternStatus | None = None,
     kind: PatternKind | None = None,
     diagnosis: str | None = None,
+    related_concepts: list[str] | None = None,
 ) -> Pattern:
-    """Sets a pattern's status (active / watching / resolved: resolved after
+    """`related_concepts`: vault note titles (as the backend returns them)
+    the pattern touches; merged into the existing list.
+
+    Sets a pattern's status (active / watching / resolved: resolved after
     2 clean sessions in a row), kind, or diagnosis (decisions.md #81).
     Raises ValueError for an unknown pattern."""
-    if not store.update_pattern(area, name, datetime.now(UTC), status=status, kind=kind, diagnosis=diagnosis):
+    updated = store.update_pattern(
+        area, name, datetime.now(UTC), status=status, kind=kind, diagnosis=diagnosis,
+        related_concepts=related_concepts,
+    )
+    if not updated:
         raise ValueError(f"No pattern {name!r} in area {area!r}; record it first with record_pattern.")
     return _one_pattern(area, name)
 

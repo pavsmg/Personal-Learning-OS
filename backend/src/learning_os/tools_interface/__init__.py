@@ -72,7 +72,8 @@ register(
 register(
     "update_pattern",
     "Change a pattern's status (resolved after 2 clean sessions in a row; watching in between), its kind "
-    "once the evidence shows why it recurs, or its diagnosis.",
+    "once the evidence shows why it recurs, or its diagnosis; or link it to vault notes (`related_concepts`, "
+    "titles the backend returned).",
     update_pattern,
 )
 register("create_session", "Plan a new learning session for a topic.", create_session)

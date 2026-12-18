@@ -74,8 +74,9 @@ Recurring slips, not single mistakes; never scored into mastery.
   related_concepts=None, session_id=None)` — one occurrence, creating the
   pattern if it's new. `kind` only fills an empty kind. A resolved
   pattern becomes active again.
-- `update_pattern(area, name, status=None, kind=None, diagnosis=None)` —
-  sets any of the three; unknown pattern → error.
+- `update_pattern(area, name, status=None, kind=None, diagnosis=None,
+  related_concepts=None)` — sets any of the first three and merges in
+  related note titles; unknown pattern → error.
 
 ## Sessions (`learning-engine.md`)
 

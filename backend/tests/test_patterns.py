@@ -45,6 +45,12 @@ def test_kind_fills_once_and_update_pattern_changes_it(db):
     assert updated.diagnosis.startswith("4/4")
 
 
+def test_update_pattern_merges_related_concepts(db):
+    record_pattern("linux", "p", "x", related_concepts=["find"])
+    updated = update_pattern("linux", "p", related_concepts=["FIND", "Command flags"])
+    assert updated.related_concepts == ["find", "Command flags"]
+
+
 def test_update_unknown_pattern_raises(db):
     with pytest.raises(ValueError):
         update_pattern("linux", "nope", status="resolved")

@@ -739,20 +739,25 @@ def update_pattern(
     status: str | None = None,
     kind: str | None = None,
     diagnosis: str | None = None,
+    related_concepts: list[str] | None = None,
 ) -> bool:
-    """Sets whichever of status, kind and diagnosis are given. False when
-    no such pattern exists."""
+    """Sets whichever of status, kind and diagnosis are given, and merges
+    in related concepts. False when no such pattern exists."""
     with _connect() as conn:
         row = _pattern_row(conn, area, name)
         if row is None:
             return False
+        merged = list(json.loads(row["related_concepts"]))
+        for concept in related_concepts or []:
+            if concept.lower() not in {c.lower() for c in merged}:
+                merged.append(concept)
         conn.execute(
             """
-            UPDATE patterns SET status = COALESCE(?, status), kind = COALESCE(?, kind),
+            UPDATE patterns SET related_concepts = ?, status = COALESCE(?, status), kind = COALESCE(?, kind),
                 diagnosis = COALESCE(?, diagnosis), updated_at = ?
             WHERE id = ?
             """,
-            (status, kind, diagnosis, now.isoformat(), row["id"]),
+            (json.dumps(merged), status, kind, diagnosis, now.isoformat(), row["id"]),
         )
     archive.after_patterns_write(query_patterns(), query_occurrences(), get_settings().db_path)
     return True

@@ -295,189 +295,217 @@
     {
       "area": "english",
       "created_at": "2026-12-18T21:52:39.100065Z",
-      "diagnosis": "",
-      "kind": null,
+      "diagnosis": "Learner confirmed they know the a/an rule: a slip while speaking",
+      "kind": "habit",
       "name": "\"an\" used before a consonant sound",
       "related_concepts": [],
       "source": "language-lab",
       "status": "watching",
-      "updated_at": "2026-12-18T21:52:39.100065Z"
+      "updated_at": "2026-12-18T23:21:00.408788Z"
     },
     {
       "area": "english",
       "created_at": "2026-12-18T21:52:39.100065Z",
-      "diagnosis": "",
-      "kind": null,
+      "diagnosis": "Spanish 'capacidades' covers both capacity and capability",
+      "kind": "transfer",
       "name": "\"capacities\" used where \"capabilities\" is meant",
       "related_concepts": [],
       "source": "language-lab",
       "status": "watching",
-      "updated_at": "2026-12-18T21:52:39.100065Z"
+      "updated_at": "2026-12-18T23:21:00.296251Z"
     },
     {
       "area": "english",
       "created_at": "2026-12-18T21:52:39.100065Z",
-      "diagnosis": "",
-      "kind": null,
+      "diagnosis": "The adjective-complement rule after make/keep/find + object",
+      "kind": "knowledge",
       "name": "adverb used where adjective is needed after \"make + object\"",
-      "related_concepts": [],
+      "related_concepts": [
+        "Object Complements"
+      ],
       "source": "language-lab",
       "status": "watching",
-      "updated_at": "2026-12-18T21:52:39.100065Z"
+      "updated_at": "2026-12-18T23:21:00.374448Z"
     },
     {
       "area": "english",
       "created_at": "2026-12-18T21:52:39.100065Z",
-      "diagnosis": "",
-      "kind": null,
+      "diagnosis": "Not an error: hesitation rises with abstract or technical topics",
+      "kind": "fluency",
       "name": "heavier hesitation/self-correction specifically when explaining complex or abstract ideas",
       "related_concepts": [],
       "source": "language-lab",
       "status": "watching",
-      "updated_at": "2026-12-18T21:52:39.100065Z"
+      "updated_at": "2026-12-18T23:21:00.433515Z"
     },
     {
       "area": "english",
       "created_at": "2026-12-18T21:52:39.100065Z",
-      "diagnosis": "",
-      "kind": null,
+      "diagnosis": "Two real phrasal verbs blended into one that doesn't exist ('brag off')",
+      "kind": "transfer",
       "name": "invented non-standard phrasal verbs by blending real ones",
       "related_concepts": [],
       "source": "language-lab",
       "status": "watching",
-      "updated_at": "2026-12-18T21:52:39.100065Z"
+      "updated_at": "2026-12-18T23:21:00.320840Z"
     },
     {
       "area": "english",
       "created_at": "2026-12-18T21:52:39.100065Z",
-      "diagnosis": "",
-      "kind": null,
+      "diagnosis": "Learner confirmed: from Spanish '¿cómo suena?' mixed with English 'what... like'",
+      "kind": "transfer",
       "name": "redundant \"like\" after \"how\" in sound/appearance questions",
       "related_concepts": [],
       "source": "language-lab",
       "status": "watching",
-      "updated_at": "2026-12-18T21:52:39.100065Z"
+      "updated_at": "2026-12-18T23:21:00.345574Z"
     },
     {
       "area": "linux",
       "created_at": "2026-12-18T21:52:39.741114Z",
-      "diagnosis": "",
-      "kind": null,
+      "diagnosis": "Learner confirmed: didn't know -name matches the whole filename",
+      "kind": "knowledge",
       "name": "`-name`/`-iname` full-match, not substring",
-      "related_concepts": [],
+      "related_concepts": [
+        "Advanced File Management"
+      ],
       "source": "linux-practice-lab",
       "status": "watching",
-      "updated_at": "2026-12-18T21:52:39.741114Z"
+      "updated_at": "2026-12-18T23:21:00.038905Z"
     },
     {
       "area": "linux",
       "created_at": "2026-12-18T21:52:39.741114Z",
-      "diagnosis": "",
-      "kind": null,
+      "diagnosis": "The sign and unit-case rules themselves (k lowercase, M uppercase, +/-)",
+      "kind": "knowledge",
       "name": "`find -size` sign + unit suffix",
-      "related_concepts": [],
+      "related_concepts": [
+        "Advanced File Management"
+      ],
       "source": "linux-practice-lab",
       "status": "active",
-      "updated_at": "2026-12-18T21:52:39.741114Z"
+      "updated_at": "2026-12-18T23:21:00.067150Z"
     },
     {
       "area": "linux",
       "created_at": "2026-12-18T21:52:39.741114Z",
-      "diagnosis": "",
-      "kind": null,
+      "diagnosis": "Doesn't know find reads a bare argument as a path",
+      "kind": "knowledge",
       "name": "`find` pattern without `-name`",
-      "related_concepts": [],
+      "related_concepts": [
+        "Advanced File Management"
+      ],
       "source": "linux-practice-lab",
       "status": "active",
-      "updated_at": "2026-12-18T21:52:39.741114Z"
+      "updated_at": "2026-12-18T23:21:00.015318Z"
     },
     {
       "area": "linux",
       "created_at": "2026-12-18T21:52:39.741114Z",
-      "diagnosis": "",
-      "kind": null,
+      "diagnosis": "The flag-cluster rule: -f last, followed by the filename",
+      "kind": "knowledge",
       "name": "`tar -f` argument placement",
-      "related_concepts": [],
+      "related_concepts": [
+        "Advanced File Management",
+        "Command flags"
+      ],
       "source": "linux-practice-lab",
       "status": "active",
-      "updated_at": "2026-12-18T21:52:39.741114Z"
+      "updated_at": "2026-12-18T23:21:00.094017Z"
     },
     {
       "area": "linux",
       "created_at": "2026-12-18T21:52:39.741114Z",
-      "diagnosis": "recurring focus, not a one-off",
-      "kind": null,
+      "diagnosis": "recurring focus, not a one-off | tar -f vs zip -f: carries a flag's meaning across commands; check man/--help",
+      "kind": "transfer",
       "name": "assuming flag meaning transfers across commands",
-      "related_concepts": [],
+      "related_concepts": [
+        "Command flags",
+        "Command documentation"
+      ],
       "source": "linux-practice-lab",
       "status": "active",
-      "updated_at": "2026-12-18T21:52:39.741114Z"
+      "updated_at": "2026-12-18T23:21:00.150185Z"
     },
     {
       "area": "linux",
       "created_at": "2026-12-18T21:52:39.741114Z",
-      "diagnosis": "",
-      "kind": null,
+      "diagnosis": "Didn't know redirections sit side by side with no operator",
+      "kind": "knowledge",
       "name": "combining multiple redirections on one command",
-      "related_concepts": [],
+      "related_concepts": [
+        "Input Output Redirection and Pipes"
+      ],
       "source": "linux-practice-lab",
       "status": "active",
-      "updated_at": "2026-12-18T21:52:39.741114Z"
+      "updated_at": "2026-12-18T23:21:00.117654Z"
     },
     {
       "area": "linux",
       "created_at": "2026-12-18T21:52:39.741114Z",
-      "diagnosis": "",
-      "kind": null,
+      "diagnosis": "Didn't know the shell expands an unquoted *.log before the command sees it",
+      "kind": "knowledge",
       "name": "quoting/glob patterns",
-      "related_concepts": [],
+      "related_concepts": [
+        "Quoting and expansion"
+      ],
       "source": "linux-practice-lab",
       "status": "watching",
-      "updated_at": "2026-12-18T21:52:39.741114Z"
+      "updated_at": "2026-12-18T23:20:59.991826Z"
     },
     {
       "area": "linux",
       "created_at": "2026-12-18T21:52:39.741114Z",
-      "diagnosis": "downgraded from Active — concept confirmed solid, now tracking whether the habit holds under load; 2026-07-28 slip on `2>dev/null` reconfirms the habit hasn't fully closed yet",
-      "kind": null,
+      "diagnosis": "downgraded from Active — concept confirmed solid, now tracking whether the habit holds under load; 2026-07-28 slip on `2>dev/null` reconfirms the habit hasn't fully closed yet | Lab drill: 4/4 on prediction, still slips mid-command under load; habit, not a knowledge gap",
+      "kind": "habit",
       "name": "relative vs absolute paths",
-      "related_concepts": [],
+      "related_concepts": [
+        "Absolute and relative paths"
+      ],
       "source": "linux-practice-lab",
       "status": "watching",
-      "updated_at": "2026-12-18T21:52:39.741114Z"
+      "updated_at": "2026-12-18T23:20:59.947962Z"
     },
     {
       "area": "python",
       "created_at": "2026-12-18T21:52:41.679034Z",
-      "diagnosis": "",
-      "kind": null,
+      "diagnosis": "Gaps in the terms: module, class, instance, docstring",
+      "kind": "knowledge",
       "name": "foundational Python/OOP vocabulary",
-      "related_concepts": [],
+      "related_concepts": [
+        "Python OOP",
+        "Python Modules"
+      ],
       "source": "linux-practice-lab",
       "status": "active",
-      "updated_at": "2026-12-18T21:52:41.679034Z"
+      "updated_at": "2026-12-18T23:21:00.256807Z"
     },
     {
       "area": "python",
       "created_at": "2026-12-18T21:52:41.679034Z",
-      "diagnosis": "",
-      "kind": null,
+      "diagnosis": "Didn't know what a REPL is or how to launch one",
+      "kind": "knowledge",
       "name": "Python REPL unfamiliarity",
-      "related_concepts": [],
+      "related_concepts": [
+        "Python interpreter"
+      ],
       "source": "linux-practice-lab",
       "status": "active",
-      "updated_at": "2026-12-18T21:52:41.679034Z"
+      "updated_at": "2026-12-18T23:21:00.179352Z"
     },
     {
       "area": "python",
       "created_at": "2026-12-18T21:52:41.679034Z",
-      "diagnosis": "habit demonstrated once after prompting, not yet tested unprompted",
-      "kind": null,
+      "diagnosis": "habit demonstrated once after prompting, not yet tested unprompted | Knows dir()/help(), used them when prompted, doesn't reach for them unprompted",
+      "kind": "habit",
       "name": "unfamiliar library API discovery habit",
-      "related_concepts": [],
+      "related_concepts": [
+        "Python interpreter",
+        "Command documentation"
+      ],
       "source": "linux-practice-lab",
       "status": "watching",
-      "updated_at": "2026-12-18T21:52:41.679034Z"
+      "updated_at": "2026-12-18T23:21:00.223288Z"
     }
   ]
 }
