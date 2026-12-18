@@ -4408,8 +4408,8 @@ interface, not a secondary one. Milestones 8–11 stay as built history.
 
 ## 78. The tutoring rules are an agent skill
 
-**Context:** The pedagogy rules (#33's rule set, rules 1–11, tuned over
-many real sessions) and the grading rubric (#44) lived in Python string
+**Context:** The pedagogy rules (rules 1–11, tuned over many real sessions:
+#25, #26, #28–#30, #35, #41) and the grading rubric (#44) lived in Python string
 templates (`conversation/prompt.py`, `sessions/grading_prompt.py`). Only
 this repo's own loops ever saw them; an agent calling the tools over MCP
 got bare tool names and one-line descriptions, nothing about how to
