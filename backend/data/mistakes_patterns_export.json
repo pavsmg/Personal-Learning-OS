@@ -1,0 +1,483 @@
+{
+  "occurrences": [
+    {
+      "area": "english",
+      "correction": "",
+      "example": "e.g. said \"an conversational agent\" instead of \"a conversational agent\" — a/an choice depends on the following sound, not on the word \"starting a topic\" or similar.",
+      "mistake_id": null,
+      "name": "\"an\" used before a consonant sound",
+      "session_id": null,
+      "source": "language-lab",
+      "timestamp": "2026-12-18T21:52:39.100065Z"
+    },
+    {
+      "area": "english",
+      "correction": "",
+      "example": "asked about an AI's \"capacities\" when asking what it's able to do; English splits these where the source concept (e.g. Spanish \"capacidades\") doesn't — capability = what something can do, capacity = how much it can hold/process.",
+      "mistake_id": null,
+      "name": "\"capacities\" used where \"capabilities\" is meant",
+      "session_id": null,
+      "source": "language-lab",
+      "timestamp": "2026-12-18T21:52:39.100065Z"
+    },
+    {
+      "area": "english",
+      "correction": "",
+      "example": "e.g. said \"make it as fluently as possible\" instead of \"make it as fluent as possible\" (\"make\" + object takes an adjective complement describing a resulting state, not an adverb describing manner).",
+      "mistake_id": null,
+      "name": "adverb used where adjective is needed after \"make + object\"",
+      "session_id": null,
+      "source": "language-lab",
+      "timestamp": "2026-12-18T21:52:39.100065Z"
+    },
+    {
+      "area": "english",
+      "correction": "",
+      "example": "both sessions so far show markedly more filler, restarts, and false starts when explaining the Language-Lab project itself (an abstract, technical topic) versus noticeably smoother speech during simpler exchanges. Not a grammar error, but a real pattern: fluency currently tracks ",
+      "mistake_id": null,
+      "name": "heavier hesitation/self-correction specifically when explaining complex or abstract ideas",
+      "session_id": null,
+      "source": "language-lab",
+      "timestamp": "2026-12-18T21:52:39.100065Z"
+    },
+    {
+      "area": "english",
+      "correction": "",
+      "example": "both sessions so far show markedly more filler, restarts, and false starts when explaining the Language-Lab project itself (an abstract, technical topic) versus noticeably smoother speech during simpler exchanges. Not a grammar error, but a real pattern: fluency currently tracks ",
+      "mistake_id": null,
+      "name": "heavier hesitation/self-correction specifically when explaining complex or abstract ideas",
+      "session_id": null,
+      "source": "language-lab",
+      "timestamp": "2026-12-18T21:52:39.100065Z"
+    },
+    {
+      "area": "english",
+      "correction": "",
+      "example": "produced \"brag off\" (blend of \"brag\" and \"show off\"/\"flex\") where standard English just uses \"brag\" or \"brag about it\".",
+      "mistake_id": null,
+      "name": "invented non-standard phrasal verbs by blending real ones",
+      "session_id": null,
+      "source": "language-lab",
+      "timestamp": "2026-12-18T21:52:39.100065Z"
+    },
+    {
+      "area": "english",
+      "correction": "",
+      "example": "e.g. asked \"how would it sound like\" (blends \"how would it sound\" and \"what would it sound like\" into an incorrect hybrid).",
+      "mistake_id": null,
+      "name": "redundant \"like\" after \"how\" in sound/appearance questions",
+      "session_id": null,
+      "source": "language-lab",
+      "timestamp": "2026-12-18T21:52:39.100065Z"
+    },
+    {
+      "area": "linux",
+      "correction": "",
+      "example": "expects `-name \"readme\"` or `-iname \"*readme\"` to match `README.md`, forgetting `-name` matches the whole filename; needs `*readme*` (both sides) or the exact name incl. extension.",
+      "mistake_id": null,
+      "name": "`-name`/`-iname` full-match, not substring",
+      "session_id": null,
+      "source": "linux-practice-lab",
+      "timestamp": "2026-12-18T21:52:39.741114Z"
+    },
+    {
+      "area": "linux",
+      "correction": "",
+      "example": "expects `-name \"readme\"` or `-iname \"*readme\"` to match `README.md`, forgetting `-name` matches the whole filename; needs `*readme*` (both sides) or the exact name incl. extension.",
+      "mistake_id": null,
+      "name": "`-name`/`-iname` full-match, not substring",
+      "session_id": null,
+      "source": "linux-practice-lab",
+      "timestamp": "2026-12-18T21:52:39.741114Z"
+    },
+    {
+      "area": "linux",
+      "correction": "",
+      "example": "omitted the suffix entirely; used a two-letter suffix (`5MB`) and dropped the sign; used uppercase `K` instead of lowercase `k` (only `M`/`G`/`T`/`P` are uppercase, `c`/`k`/`b`/`w` are lowercase).",
+      "mistake_id": null,
+      "name": "`find -size` sign + unit suffix",
+      "session_id": null,
+      "source": "linux-practice-lab",
+      "timestamp": "2026-12-18T21:52:39.741114Z"
+    },
+    {
+      "area": "linux",
+      "correction": "",
+      "example": "omitted the suffix entirely; used a two-letter suffix (`5MB`) and dropped the sign; used uppercase `K` instead of lowercase `k` (only `M`/`G`/`T`/`P` are uppercase, `c`/`k`/`b`/`w` are lowercase).",
+      "mistake_id": null,
+      "name": "`find -size` sign + unit suffix",
+      "session_id": null,
+      "source": "linux-practice-lab",
+      "timestamp": "2026-12-18T21:52:39.741114Z"
+    },
+    {
+      "area": "linux",
+      "correction": "",
+      "example": "omitted the suffix entirely; used a two-letter suffix (`5MB`) and dropped the sign; used uppercase `K` instead of lowercase `k` (only `M`/`G`/`T`/`P` are uppercase, `c`/`k`/`b`/`w` are lowercase).",
+      "mistake_id": null,
+      "name": "`find -size` sign + unit suffix",
+      "session_id": null,
+      "source": "linux-practice-lab",
+      "timestamp": "2026-12-18T21:52:39.741114Z"
+    },
+    {
+      "area": "linux",
+      "correction": "",
+      "example": "passes a search pattern (e.g. `\"*.log\"`) as a bare second path argument instead of `-name \"*.log\"`; `find` treats it as a literal path and either errors or returns everything unfiltered.",
+      "mistake_id": null,
+      "name": "`find` pattern without `-name`",
+      "session_id": null,
+      "source": "linux-practice-lab",
+      "timestamp": "2026-12-18T21:52:39.741114Z"
+    },
+    {
+      "area": "linux",
+      "correction": "",
+      "example": "passes a search pattern (e.g. `\"*.log\"`) as a bare second path argument instead of `-name \"*.log\"`; `find` treats it as a literal path and either errors or returns everything unfiltered.",
+      "mistake_id": null,
+      "name": "`find` pattern without `-name`",
+      "session_id": null,
+      "source": "linux-practice-lab",
+      "timestamp": "2026-12-18T21:52:39.741114Z"
+    },
+    {
+      "area": "linux",
+      "correction": "",
+      "example": "tried `-cfz archive.tar` (argument-taking `-f` not last in the clustered group, so it swallowed `z` as its filename instead of the real archive name); then tried `-c -z -f project.tar.gz` order issues where `-f` didn't sit immediately before its filename. Rule: `-f` must be the l",
+      "mistake_id": null,
+      "name": "`tar -f` argument placement",
+      "session_id": null,
+      "source": "linux-practice-lab",
+      "timestamp": "2026-12-18T21:52:39.741114Z"
+    },
+    {
+      "area": "linux",
+      "correction": "",
+      "example": "tried `-cfz archive.tar` (argument-taking `-f` not last in the clustered group, so it swallowed `z` as its filename instead of the real archive name); then tried `-c -z -f project.tar.gz` order issues where `-f` didn't sit immediately before its filename. Rule: `-f` must be the l",
+      "mistake_id": null,
+      "name": "`tar -f` argument placement",
+      "session_id": null,
+      "source": "linux-practice-lab",
+      "timestamp": "2026-12-18T21:52:39.741114Z"
+    },
+    {
+      "area": "linux",
+      "correction": "",
+      "example": "used `zip -f` expecting it to mean \"output filename\" like `tar -f`, but in `zip`, `-f` means \"freshen\" (update only existing entries) and the output file is just a bare positional argument, no flag needed. User flagged this explicitly as disruptive to their flow — worth deliberat",
+      "mistake_id": null,
+      "name": "assuming flag meaning transfers across commands",
+      "session_id": null,
+      "source": "linux-practice-lab",
+      "timestamp": "2026-12-18T21:52:39.741114Z"
+    },
+    {
+      "area": "linux",
+      "correction": "",
+      "example": "reached for a chaining operator (`&&`, or a comma) to combine two redirections on the same command (e.g. stdout to a file, stderr to `/dev/null`), not realizing redirections are just space-separated after the command with no operator between them — `&&` is for sequencing separate",
+      "mistake_id": null,
+      "name": "combining multiple redirections on one command",
+      "session_id": null,
+      "source": "linux-practice-lab",
+      "timestamp": "2026-12-18T21:52:39.741114Z"
+    },
+    {
+      "area": "linux",
+      "correction": "",
+      "example": "passes unquoted wildcards (`*.log`) and lets the shell expand them before the command sees them, instead of quoting or letting the tool's own pattern matching handle it.",
+      "mistake_id": null,
+      "name": "quoting/glob patterns",
+      "session_id": null,
+      "source": "linux-practice-lab",
+      "timestamp": "2026-12-18T21:52:39.741114Z"
+    },
+    {
+      "area": "linux",
+      "correction": "",
+      "example": "**Diagnosis update 2026-07-27**: ran a dedicated prediction drill (4 scenario questions, no execution) and got all 4 correct with solid reasoning — the *concept* of relative-path resolution is solid, not a comprehension gap. All 6 real-world slips happened mid-command while juggl",
+      "mistake_id": null,
+      "name": "relative vs absolute paths",
+      "session_id": null,
+      "source": "linux-practice-lab",
+      "timestamp": "2026-12-18T21:52:39.741114Z"
+    },
+    {
+      "area": "linux",
+      "correction": "",
+      "example": "**Diagnosis update 2026-07-27**: ran a dedicated prediction drill (4 scenario questions, no execution) and got all 4 correct with solid reasoning — the *concept* of relative-path resolution is solid, not a comprehension gap. All 6 real-world slips happened mid-command while juggl",
+      "mistake_id": null,
+      "name": "relative vs absolute paths",
+      "session_id": null,
+      "source": "linux-practice-lab",
+      "timestamp": "2026-12-18T21:52:39.741114Z"
+    },
+    {
+      "area": "linux",
+      "correction": "",
+      "example": "**Diagnosis update 2026-07-27**: ran a dedicated prediction drill (4 scenario questions, no execution) and got all 4 correct with solid reasoning — the *concept* of relative-path resolution is solid, not a comprehension gap. All 6 real-world slips happened mid-command while juggl",
+      "mistake_id": null,
+      "name": "relative vs absolute paths",
+      "session_id": null,
+      "source": "linux-practice-lab",
+      "timestamp": "2026-12-18T21:52:39.741114Z"
+    },
+    {
+      "area": "linux",
+      "correction": "",
+      "example": "**Diagnosis update 2026-07-27**: ran a dedicated prediction drill (4 scenario questions, no execution) and got all 4 correct with solid reasoning — the *concept* of relative-path resolution is solid, not a comprehension gap. All 6 real-world slips happened mid-command while juggl",
+      "mistake_id": null,
+      "name": "relative vs absolute paths",
+      "session_id": null,
+      "source": "linux-practice-lab",
+      "timestamp": "2026-12-18T21:52:39.741114Z"
+    },
+    {
+      "area": "linux",
+      "correction": "",
+      "example": "**Diagnosis update 2026-07-27**: ran a dedicated prediction drill (4 scenario questions, no execution) and got all 4 correct with solid reasoning — the *concept* of relative-path resolution is solid, not a comprehension gap. All 6 real-world slips happened mid-command while juggl",
+      "mistake_id": null,
+      "name": "relative vs absolute paths",
+      "session_id": null,
+      "source": "linux-practice-lab",
+      "timestamp": "2026-12-18T21:52:39.741114Z"
+    },
+    {
+      "area": "linux",
+      "correction": "",
+      "example": "**Diagnosis update 2026-07-27**: ran a dedicated prediction drill (4 scenario questions, no execution) and got all 4 correct with solid reasoning — the *concept* of relative-path resolution is solid, not a comprehension gap. All 6 real-world slips happened mid-command while juggl",
+      "mistake_id": null,
+      "name": "relative vs absolute paths",
+      "session_id": null,
+      "source": "linux-practice-lab",
+      "timestamp": "2026-12-18T21:52:39.741114Z"
+    },
+    {
+      "area": "python",
+      "correction": "",
+      "example": "gaps in base terminology needed to reason about any library's API: module vs. class vs. instance (assumed `dir()` recursively scans nested objects, rather than reflecting one object's namespace at a time); docstrings (what they are, how they differ from `#` comments, how `help()`",
+      "mistake_id": null,
+      "name": "foundational Python/OOP vocabulary",
+      "session_id": null,
+      "source": "linux-practice-lab",
+      "timestamp": "2026-12-18T21:52:41.679034Z"
+    },
+    {
+      "area": "python",
+      "correction": "",
+      "example": "gaps in base terminology needed to reason about any library's API: module vs. class vs. instance (assumed `dir()` recursively scans nested objects, rather than reflecting one object's namespace at a time); docstrings (what they are, how they differ from `#` comments, how `help()`",
+      "mistake_id": null,
+      "name": "foundational Python/OOP vocabulary",
+      "session_id": null,
+      "source": "linux-practice-lab",
+      "timestamp": "2026-12-18T21:52:41.679034Z"
+    },
+    {
+      "area": "python",
+      "correction": "",
+      "example": "didn't know what a REPL was or how to launch one (`python3` with no script argument) for quick interactive exploration of an object/library.",
+      "mistake_id": null,
+      "name": "Python REPL unfamiliarity",
+      "session_id": null,
+      "source": "linux-practice-lab",
+      "timestamp": "2026-12-18T21:52:41.679034Z"
+    },
+    {
+      "area": "python",
+      "correction": "",
+      "example": "when facing an unfamiliar object (`pypdf.PdfReader`), didn't reach instinctively for `dir()`/`help()` in a REPL to explore its interface; needed it suggested.",
+      "mistake_id": null,
+      "name": "unfamiliar library API discovery habit",
+      "session_id": null,
+      "source": "linux-practice-lab",
+      "timestamp": "2026-12-18T21:52:41.679034Z"
+    }
+  ],
+  "patterns": [
+    {
+      "area": "english",
+      "created_at": "2026-12-18T21:52:39.100065Z",
+      "diagnosis": "",
+      "kind": null,
+      "name": "\"an\" used before a consonant sound",
+      "related_concepts": [],
+      "source": "language-lab",
+      "status": "watching",
+      "updated_at": "2026-12-18T21:52:39.100065Z"
+    },
+    {
+      "area": "english",
+      "created_at": "2026-12-18T21:52:39.100065Z",
+      "diagnosis": "",
+      "kind": null,
+      "name": "\"capacities\" used where \"capabilities\" is meant",
+      "related_concepts": [],
+      "source": "language-lab",
+      "status": "watching",
+      "updated_at": "2026-12-18T21:52:39.100065Z"
+    },
+    {
+      "area": "english",
+      "created_at": "2026-12-18T21:52:39.100065Z",
+      "diagnosis": "",
+      "kind": null,
+      "name": "adverb used where adjective is needed after \"make + object\"",
+      "related_concepts": [],
+      "source": "language-lab",
+      "status": "watching",
+      "updated_at": "2026-12-18T21:52:39.100065Z"
+    },
+    {
+      "area": "english",
+      "created_at": "2026-12-18T21:52:39.100065Z",
+      "diagnosis": "",
+      "kind": null,
+      "name": "heavier hesitation/self-correction specifically when explaining complex or abstract ideas",
+      "related_concepts": [],
+      "source": "language-lab",
+      "status": "watching",
+      "updated_at": "2026-12-18T21:52:39.100065Z"
+    },
+    {
+      "area": "english",
+      "created_at": "2026-12-18T21:52:39.100065Z",
+      "diagnosis": "",
+      "kind": null,
+      "name": "invented non-standard phrasal verbs by blending real ones",
+      "related_concepts": [],
+      "source": "language-lab",
+      "status": "watching",
+      "updated_at": "2026-12-18T21:52:39.100065Z"
+    },
+    {
+      "area": "english",
+      "created_at": "2026-12-18T21:52:39.100065Z",
+      "diagnosis": "",
+      "kind": null,
+      "name": "redundant \"like\" after \"how\" in sound/appearance questions",
+      "related_concepts": [],
+      "source": "language-lab",
+      "status": "watching",
+      "updated_at": "2026-12-18T21:52:39.100065Z"
+    },
+    {
+      "area": "linux",
+      "created_at": "2026-12-18T21:52:39.741114Z",
+      "diagnosis": "",
+      "kind": null,
+      "name": "`-name`/`-iname` full-match, not substring",
+      "related_concepts": [],
+      "source": "linux-practice-lab",
+      "status": "watching",
+      "updated_at": "2026-12-18T21:52:39.741114Z"
+    },
+    {
+      "area": "linux",
+      "created_at": "2026-12-18T21:52:39.741114Z",
+      "diagnosis": "",
+      "kind": null,
+      "name": "`find -size` sign + unit suffix",
+      "related_concepts": [],
+      "source": "linux-practice-lab",
+      "status": "active",
+      "updated_at": "2026-12-18T21:52:39.741114Z"
+    },
+    {
+      "area": "linux",
+      "created_at": "2026-12-18T21:52:39.741114Z",
+      "diagnosis": "",
+      "kind": null,
+      "name": "`find` pattern without `-name`",
+      "related_concepts": [],
+      "source": "linux-practice-lab",
+      "status": "active",
+      "updated_at": "2026-12-18T21:52:39.741114Z"
+    },
+    {
+      "area": "linux",
+      "created_at": "2026-12-18T21:52:39.741114Z",
+      "diagnosis": "",
+      "kind": null,
+      "name": "`tar -f` argument placement",
+      "related_concepts": [],
+      "source": "linux-practice-lab",
+      "status": "active",
+      "updated_at": "2026-12-18T21:52:39.741114Z"
+    },
+    {
+      "area": "linux",
+      "created_at": "2026-12-18T21:52:39.741114Z",
+      "diagnosis": "recurring focus, not a one-off",
+      "kind": null,
+      "name": "assuming flag meaning transfers across commands",
+      "related_concepts": [],
+      "source": "linux-practice-lab",
+      "status": "active",
+      "updated_at": "2026-12-18T21:52:39.741114Z"
+    },
+    {
+      "area": "linux",
+      "created_at": "2026-12-18T21:52:39.741114Z",
+      "diagnosis": "",
+      "kind": null,
+      "name": "combining multiple redirections on one command",
+      "related_concepts": [],
+      "source": "linux-practice-lab",
+      "status": "active",
+      "updated_at": "2026-12-18T21:52:39.741114Z"
+    },
+    {
+      "area": "linux",
+      "created_at": "2026-12-18T21:52:39.741114Z",
+      "diagnosis": "",
+      "kind": null,
+      "name": "quoting/glob patterns",
+      "related_concepts": [],
+      "source": "linux-practice-lab",
+      "status": "watching",
+      "updated_at": "2026-12-18T21:52:39.741114Z"
+    },
+    {
+      "area": "linux",
+      "created_at": "2026-12-18T21:52:39.741114Z",
+      "diagnosis": "downgraded from Active — concept confirmed solid, now tracking whether the habit holds under load; 2026-07-28 slip on `2>dev/null` reconfirms the habit hasn't fully closed yet",
+      "kind": null,
+      "name": "relative vs absolute paths",
+      "related_concepts": [],
+      "source": "linux-practice-lab",
+      "status": "watching",
+      "updated_at": "2026-12-18T21:52:39.741114Z"
+    },
+    {
+      "area": "python",
+      "created_at": "2026-12-18T21:52:41.679034Z",
+      "diagnosis": "",
+      "kind": null,
+      "name": "foundational Python/OOP vocabulary",
+      "related_concepts": [],
+      "source": "linux-practice-lab",
+      "status": "active",
+      "updated_at": "2026-12-18T21:52:41.679034Z"
+    },
+    {
+      "area": "python",
+      "created_at": "2026-12-18T21:52:41.679034Z",
+      "diagnosis": "",
+      "kind": null,
+      "name": "Python REPL unfamiliarity",
+      "related_concepts": [],
+      "source": "linux-practice-lab",
+      "status": "active",
+      "updated_at": "2026-12-18T21:52:41.679034Z"
+    },
+    {
+      "area": "python",
+      "created_at": "2026-12-18T21:52:41.679034Z",
+      "diagnosis": "habit demonstrated once after prompting, not yet tested unprompted",
+      "kind": null,
+      "name": "unfamiliar library API discovery habit",
+      "related_concepts": [],
+      "source": "linux-practice-lab",
+      "status": "watching",
+      "updated_at": "2026-12-18T21:52:41.679034Z"
+    }
+  ]
+}

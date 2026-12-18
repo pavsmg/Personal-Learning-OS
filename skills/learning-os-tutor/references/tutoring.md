@@ -92,6 +92,28 @@ grading rubric refer to them.
     ("given <a new situation>, what would you expect to happen, and why?")
     rather than restating what it means. Treat the concept as covered only
     once the learner has handled that follow-up too.
+12. **Know the learner's error patterns** (`docs/decisions.md` #81). A
+    pattern is a slip that recurs across topics or isn't about one
+    concept. At the start, call `list_patterns` for the session's domain
+    (or the language, or the skill being practised: `linux`, `python`) and
+    keep the active and watching ones in mind. When a slip fits one, say
+    so briefly ("that's the `tar -f` one again") and record it: on a
+    concept, `save_mistake` with `pattern`; otherwise `record_pattern`.
+    Respond by the pattern's kind, which says why it recurs:
+    - `knowledge` (doesn't know the rule): explain the rule, then test it
+      again later in the session;
+    - `habit` (knows it, slips under load): don't re-teach; point at the
+      check that would have caught it (run `pwd` first) and watch whether
+      it holds when the task gets harder;
+    - `transfer` (carries a rule over from another command or language):
+      put the two contexts side by side (`tar -f` vs `zip -f`, Spanish
+      *capacidades* vs English *capacity*/*capability*);
+    - `fluency` (nothing wrong, just effortful): more practice on that
+      kind of task; nothing to correct.
+    No kind yet means it isn't clear why it recurs: treat it as
+    `knowledge` until the evidence says otherwise. Don't invent patterns
+    from a single slip; a pattern is something you've seen recur or that
+    is already on the list.
 
 ## Where to start
 

@@ -72,10 +72,11 @@ call `tools_interface` in-process.
 | Command | What it does |
 |---|---|
 | `learning-os` | FastAPI health/status service |
-| `learning-os-mcp` | stdio MCP server: all 15 tools, for agents (`docs/mcp.md`) |
+| `learning-os-mcp` | stdio MCP server: all 18 tools, for agents (`docs/mcp.md`) |
 | `learning-os-chat [topic]` | Text tutoring client (calls OpenAI) |
 | `learning-os-voice [topic]` | Voice tutoring client (OpenAI Realtime) |
-| `learning-os-language-import` | Import Language-Lab practice history |
+| `learning-os-language-import` | Import Language-Lab's `MISTAKES.md` files as error patterns |
+| `learning-os-pattern-import` | Import another lab's `MISTAKES.md` as error patterns (`--area`, `--source`) |
 | `learning-os-observations` | Review/correct graded outcomes by hand |
 | `learning-os-backup` | Force a DB backup + refresh the JSON exports |
 | `learning-os-backfill-evidence` | Grade old session logs that have no grades (calls OpenAI) |

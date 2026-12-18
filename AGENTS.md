@@ -9,7 +9,7 @@ nothing in `CLAUDE.md` that other harnesses should also know.
 
 Personal Learning OS is a local Python backend that is a learning coach's
 memory over the user's Obsidian vault. It reads vault notes, plans
-sessions, records mistakes and session-graded evidence in SQLite, schedules
+sessions, records mistakes, error patterns and session-graded evidence in SQLite, schedules
 review, and integrates Language-Lab practice history. Its tools are exposed
 over MCP to agent harnesses (Claude Code, Codex, Hermes), which do the
 tutoring with the tutor skill in `skills/learning-os-tutor/`. The text and
@@ -99,7 +99,8 @@ numbers.
   errors promptly, and avoid lecture-and-affirm behavior. Treat new learning
   mechanisms as pedagogy decisions, not implementation details.
 - The live store is `backend/data/mistakes.db` (gitignored); its rotating
-  backup and its git-tracked JSON exports — mistakes, evidence, reviews —
+  backup and its git-tracked JSON exports — mistakes, evidence, reviews,
+  patterns —
   refresh automatically on writes. Do not casually alter, delete, or
   hand-edit durable learning data.
 - The Obsidian vault is the source corpus, read-only to this repo. Its
@@ -140,16 +141,16 @@ numbers.
 Run backend commands from `backend/` with `uv`:
 
 ```sh
-uv run pytest                              # 324 tests (1 skips until the vault has syllabi), offline
+uv run pytest                              # 339 tests (1 skips until the vault has syllabi), offline
 uv run pytest tests/test_some_area.py -v
 uv run learning-os                         # health/status HTTP only, no tools
-uv run learning-os-mcp                     # stdio, exposes all 15 tools to agents
+uv run learning-os-mcp                     # stdio, exposes all 18 tools to agents
 uv run learning-os-chat --debug [topic]    # text client (needs OPENAI_API_KEY)
 uv run learning-os-voice --debug [topic]   # voice client (needs OPENAI_API_KEY)
 ```
 
 Maintenance and measurement commands, run on demand rather than per
-session: `learning-os-language-import`,
+session: `learning-os-language-import`, `learning-os-pattern-import`,
 `learning-os-observations`, `learning-os-backup`,
 `learning-os-backfill-evidence`, `learning-os-graph`. `README.md` has the
 one-line description of each.

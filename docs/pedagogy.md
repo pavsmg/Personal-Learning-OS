@@ -119,6 +119,24 @@ of this project's central bet: a hypothesis to check against real use
 when the learner turns out to still remember something), not a foregone
 conclusion.
 
+## Error patterns (`decisions.md` #81 — built)
+
+Mistakes are recorded per concept, but some of what the learner keeps
+getting wrong isn't a concept: a slip under load, a rule carried over from
+another command or language, effortful speech on abstract topics. The
+Linux lab found the clearest case: "relative vs absolute paths" scored 4/4
+on a prediction drill yet kept slipping mid-command. Re-teaching it would
+have been the wrong response. Patterns record these with a *kind* that
+names why they recur, and the tutor skill (rule 12) ties each kind to a
+different response: explain and retest (`knowledge`), point at the
+routine check and watch it under load (`habit`), contrast the two
+contexts (`transfer`), practice volume (`fluency`). Status follows the
+labs' rule (resolved after two clean sessions in a row). Patterns stay
+out of mastery scores: they say how to respond to a slip, not how well a
+concept is understood. Open risk: kinds are the tutor's judgment, and
+nothing yet checks that agents set them well; review them by hand
+(`list_patterns`) until a few real sessions have shown how they're used.
+
 ## Progressive iteration of concepts — pending
 
 **The idea.** Instead of introducing a concept as the finished, complex

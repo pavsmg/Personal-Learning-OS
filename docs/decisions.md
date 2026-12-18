@@ -4547,4 +4547,10 @@ The Linux lab tests Linux, shell and programming skills by raw practice;
 the user plans to rename it (e.g. `hands-on-cs-lab`). Pattern areas name
 the skill, so the rename changes only the occurrences' source text.
 
-**Status:** Decided (2026-12-18); building on branch `error-patterns`.
+**Status:** Decided and built (2026-12-18, branch `error-patterns`):
+schema v3, the three tools, `save_mistake(pattern=)`, the patterns export,
+rule 12 and "Error patterns" in the skill. Imported into the live store:
+6 English patterns (Language-Lab), 8 `linux` and 3 `python` (the Linux
+lab, read from GitHub); the 8 old English fake-concept rows were deleted.
+Kinds were left empty on import, for agents to set as evidence shows. Not
+yet seen in a real agent session.

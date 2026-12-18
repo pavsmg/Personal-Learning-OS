@@ -20,13 +20,14 @@ grades go to `finish_session`, and CV wording is written from
 
 ## Who sees which tools
 
-- **Agents over MCP** see all 15. The tutor skill tells them which to use
+- **Agents over MCP** see all 18. The tutor skill tells them which to use
   when: the whole session lifecycle (`create_session` → `save_mistake` →
   `finish_session`) is theirs to drive.
-- **The text and voice clients' tutoring model** sees only the 7 names in
+- **The text and voice clients' tutoring model** sees only the 9 names in
   `TUTORING_TOOLS` (`clients/tutor_prompt.py`): `search_notes`,
   `get_note`, `related_notes`, `save_mistake`, `get_recent_mistakes`,
-  `get_language_profile`, `get_curriculum`. The client code drives the
+  `list_patterns`, `record_pattern`, `get_language_profile`,
+  `get_curriculum`. The client code drives the
   session lifecycle itself (planning, grading, closing), so its model
   never needs those. Text and voice share one list on purpose, so the two
   can't drift into different tutors.
@@ -58,7 +59,23 @@ to `TUTORING_TOOLS`.
   Not the evidence-capture mechanism for successes: those are graded once
   at session end (`decisions.md` #44), not via a per-turn tool, so the
   model is never asked to call a "success" counterpart to this.
+  Optional `pattern` (and `pattern_area`, default the domain): the
+  mistake is also recorded as an occurrence of that error pattern
+  (`decisions.md` #81).
 - `get_recent_mistakes`
+
+## Error patterns (`domain-model.md`, `decisions.md` #81)
+
+Recurring slips, not single mistakes; never scored into mastery.
+
+- `list_patterns(area=None, status=None)` — patterns with kind, status,
+  diagnosis, times seen, last seen and recent examples, most recent first.
+- `record_pattern(area, name, example, correction=None, kind=None,
+  related_concepts=None, session_id=None)` — one occurrence, creating the
+  pattern if it's new. `kind` only fills an empty kind. A resolved
+  pattern becomes active again.
+- `update_pattern(area, name, status=None, kind=None, diagnosis=None)` —
+  sets any of the three; unknown pattern → error.
 
 ## Sessions (`learning-engine.md`)
 
