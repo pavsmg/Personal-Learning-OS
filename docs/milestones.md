@@ -34,8 +34,17 @@ skill into `~/.claude/skills/`. Checked over the real stdio protocol:
 `recommend_review` answers "Turkish alphabet". Fixed on the way:
 `finish_session` without a caller log (any agent) now writes the grades
 and rationales to `logs/<session_id>.log`. `uv run pytest`: 323 passed, 1
-skipped. **Next:** the first real agent session, in a fresh Claude Code
-session: study one topic, then check `get_recent_mistakes`,
+skipped. Then extended to every harness (user decision: skills and MCP
+server must not depend on the harness): the script also sets up OpenCode
+(`opencode mcp add --global`; skill in `~/.config/opencode/skills/`) and
+Hermes (entry under `mcp_servers` in `~/.hermes/config.yaml`; skill in
+`~/.hermes/skills/`), done on this machine. Not verified live: OpenCode's
+running `opencode serve` predates the change (restart it, then `opencode
+mcp list`), and the Hermes launcher is broken (`~/.hermes/hermes-agent` is
+missing) until Hermes is reinstalled. `AGENTS.md` is now the only
+instruction file; `CLAUDE.md` just imports it (`@AGENTS.md`), since
+OpenCode and Hermes read `AGENTS.md` first. **Next:** the first real agent
+session, in a fresh Claude Code session: study one topic, then check `get_recent_mistakes`,
 `uv run learning-os-observations list --session <id>` and
 `recommend_review`.
 

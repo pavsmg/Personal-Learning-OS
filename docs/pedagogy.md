@@ -61,7 +61,7 @@ instead of a score precisely because one number can't carry both "how much
 evidence exists" and "what that evidence says" when evidence only ever
 points one direction. `#44` fixes that at the source — recording successes
 too, via a two-sided `evidence` table — and this section is the
-evidence-and-limitations check `CLAUDE.md` requires before that kind of
+evidence-and-limitations check `AGENTS.md` requires before that kind of
 mechanism gets built, written before the code was.
 
 **Why one-sided evidence is a real gap, not just an asymmetry.** Spaced
