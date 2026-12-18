@@ -66,8 +66,7 @@ to `TUTORING_TOOLS`.
 - `finish_session(session_id, grades=None)` — closes the session and
   records the tutor's grades as evidence (`decisions.md` #44, #76): one
   grade per planned concept (outcome, quality, a rationale citing the
-  exchange, optional `response_technicity`), judged with the tutor skill's
-  rubric. A planned concept with no grade is recorded `not_reached`.
+  exchange), judged with the tutor skill's rubric. A planned concept with no grade is recorded `not_reached`.
   Without grades the session closes ungraded and can be graded by a later
   call; once graded, later calls record nothing. Works from the session
   ledger if the process that planned the session has restarted.
