@@ -39,10 +39,11 @@ def test_real_protocol_call_through_dispatches_to_search_notes(tmp_path, monkeyp
     assert "Gradient descent" in result.content[0].text
 
 
-def test_real_protocol_call_through_surfaces_stub_as_error():
+def test_real_protocol_call_through_surfaces_a_tool_error(tmp_path, monkeypatch):
+    monkeypatch.setenv("VAULT_PATH", str(tmp_path))
     server = build_server()
 
-    _, result = asyncio.run(_list_and_call(server, "get_learning_statistics", {}))
+    _, result = asyncio.run(_list_and_call(server, "create_session", {"topic": "nothing here"}))
 
     assert result.is_error is True
-    assert "not implemented yet" in result.content[0].text
+    assert "No vault notes found" in result.content[0].text

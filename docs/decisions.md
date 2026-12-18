@@ -82,6 +82,8 @@ initial build.
 
 **Status:** Decided (2026-08-11) — built as Milestone 11, after the voice
 MVP (Milestones 8–9) as planned. See #24 for the implementation record.
+**Superseded by #77 (2026-12-18):** MCP is now the main interface, and
+voice one client among several.
 
 ---
 
@@ -2055,6 +2057,13 @@ test made real API calls and wrote fabricated evidence into the live
 suite now accept `tool_choice` to match the real signature they stand in
 for.
 
+
+**Update (2026-12-18, #76):** the backend no longer runs the grading
+pass. The rubric is unchanged and now lives in the tutor skill
+(`skills/learning-os-tutor/references/grading.md`); the tutor that ran the
+session grades it (an agent, or the text/voice client's own model via
+`clients/grading.py`) and hands the grades to `finish_session(session_id,
+grades)`, which records them.
 ---
 
 ## 45. `estimate_mastery` reports absence of evidence as absence, not as a score
@@ -4329,3 +4338,118 @@ Vault side: `.claude/vault.toml` still lists `"technicity"` in
 **Status:** Decided and built (2026-12-18) on branch `drop-technicity`.
 Supersedes #68. `uv run pytest`: 321 passed, 1 skipped (326 before; the 5
 technicity tests removed, the plain-grade log test kept and renamed).
+
+---
+
+## 76. Agent-first: the agent is the tutor, this repo is its memory
+
+**Context:** The project started as "connect an LLM's API and give it as
+much information as possible, so it can keep track of everything I
+study". The backend therefore called an LLM itself: its own chat and
+voice loops, the end-of-session grading pass (#44), the career tools
+(#24's Milestone 7) and the evidence backfill. Agent harnesses (Claude
+Code, Codex, Hermes and others) changed the picture: they already run the
+model, read files, call tools over MCP, and follow skills. In the user's
+words (2026-12-18): "the missing piece that I was not considering was an
+agent... the agent will be the bridge between the LLM and the repo." The
+first step was never voice; it is a tool that reliably tracks what the
+user knows, usable from any agent.
+
+An audit of `master` showed the gap: an agent could call all 18 tools
+over `learning-os-mcp`, but `finish_session` graded from a transcript file
+only this repo's own loops write, so a session an agent ran was graded
+over an empty conversation. Only `save_mistake` recorded anything.
+
+**Decision** (user decision, 2026-12-18):
+
+1. **The backend never calls an LLM.** It plans, reads, records and
+   computes; judgment that needs a model (grading a session, writing CV
+   prose, comparing a job description) is the agent's. The agent hands
+   the result back through a tool.
+2. **Grading moves to the agent.** `finish_session(session_id, grades)`
+   takes the agent's grades (one per planned concept, with the rationale
+   #44 requires) and records them as evidence. Without grades the session
+   is closed as `ungraded`, not graded over nothing.
+3. **Career tools return data, not prose.** `get_cv_strengths` returns the
+   demonstrated strengths, most foundational first; the agent writes the
+   CV lines and compares job descriptions against `get_learning_profile`.
+   `learning-os-career`, a CLI that only wrapped LLM calls, is removed.
+4. **Clients that run a model live apart from the backend**, in
+   `learning_os/clients/` (#77), and a test checks that no backend module
+   imports them or the OpenAI SDK.
+
+**Status:** Decided and built (2026-12-18) on branch `agent-first`. 15
+tools registered. Supersedes the backend-side grading call
+in #44 (the rubric and the evidence it produces are unchanged; who runs
+it moves) and the career module's LLM calls. #64's fix (persist voice
+mistakes inside the turn) still stands, but it now belongs to the voice
+client, since a text model may help it classify a mistake.
+
+---
+
+## 77. Voice is one client among several
+
+**Context:** Decision #4 built the voice MVP first and treated MCP as "a
+later-stage addition... valuable for secondary non-voice clients". The
+docs, the roadmap and the package layout followed: voice was the product,
+everything else served it. The user (2026-12-18): "My original mistake
+was to try to jump a few steps and immediately try to implement a voice
+feature when I haven't even considered the functionality of the first
+steps... the repo should not be centered around it."
+
+**Decision** (user decision, 2026-12-18): the backend's tools, exposed
+over MCP, are the product. Every way of talking to the user is a client
+of them, with no special standing:
+
+- agent harnesses (Claude Code, Codex, Hermes) through `learning-os-mcp`
+  and the tutor skill (#78): the primary way in;
+- this repo's own text chat (`learning-os-chat`) and voice
+  (`learning-os-voice`) loops, which now live in `learning_os/clients/`
+  (`clients/chat.py`, `clients/voice/`) together with the only code that
+  calls a model (`clients/llm_client.py`, `clients/grading.py`).
+
+They all use the same tools and the same tutoring rules; none has logic
+the others lack.
+
+**Status:** Decided and built (2026-12-18) on branch `agent-first`.
+Supersedes #4: MCP is the main interface, not a secondary one. Milestones
+8–11 stay as built history.
+
+---
+
+## 78. The tutoring rules are an agent skill
+
+**Context:** The pedagogy rules (rules 1–11, tuned over many real sessions:
+#25, #26, #28–#30, #35, #41) and the grading rubric (#44) lived in Python string
+templates (`conversation/prompt.py`, `sessions/grading_prompt.py`). Only
+this repo's own loops ever saw them; an agent calling the tools over MCP
+got bare tool names and one-line descriptions, nothing about how to
+tutor or when to save a mistake. The vault's robots already work from
+skills (`.agents/skills/` in the vault).
+
+**Decision** (user decision, 2026-12-18): the rules are a skill,
+`skills/learning-os-tutor/`, in the format agent harnesses load:
+`SKILL.md` (when to use it, the session workflow, the boundaries) and
+`references/` (`tutoring.md`: the rules; `grading.md`: the rubric;
+`career.md`: CV and job-fit guidance). The skill is the only copy: the
+chat and voice clients build their system prompts and grading pass from
+these same files, so every client tutors the same way.
+
+**Status:** Decided and built (2026-12-18) on branch `agent-first`. The
+rules were lightly reworded to suit any harness (no "spoken-style text
+session"; rule 3 says "the session plan's domain"); not yet confirmed in a
+real session.
+
+---
+
+## 79. Remove the tools that don't work
+
+**Context:** `get_learning_statistics` (a stub never given a milestone)
+and `retrieve_vocabulary` (a stub left from Milestone 10) both raised
+`NotImplementedError`, yet were registered, so every agent saw them as
+available tools.
+
+**Decision** (user decision, 2026-12-18): remove both, with their stubs
+and docs. A tool is registered only once it works.
+
+**Status:** Decided and built (2026-12-18) on branch `agent-first`.

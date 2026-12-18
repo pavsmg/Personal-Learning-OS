@@ -8,7 +8,7 @@ from learning_os.tools_interface import TOOLS, call_tool
 
 def _public_wrapper(name: str, handler: Callable[..., Any]) -> Callable[..., Any]:
     """MCP's introspection rejects leading-underscore parameters outright
-    (e.g. career/service.py's `_chat_fn`, an internal test-injection hook,
+    (e.g. sessions/service.py's `finish_session(_log=...)`, an internal hook,
     not part of the public contract — tools_interface/registry.py already
     excludes these from our own JSON-schema generation the same way).
     Wraps the handler with a signature that strips them, so MCP sees the

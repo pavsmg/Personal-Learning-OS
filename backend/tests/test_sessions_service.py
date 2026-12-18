@@ -2,7 +2,6 @@ import uuid
 
 import pytest
 
-from learning_os.llm_client import LLMReply, ToolCallRequest
 from learning_os.sessions.service import (
     _find_blind_spot_topic,
     _prefer_tracked_concepts,
@@ -19,26 +18,6 @@ def write_vault(tmp_path, files: dict[str, str]):
         path = tmp_path / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
-
-
-class FakeChat:
-    """Mirrors test_career_service.py's FakeChat -- never touches the real
-    LLM API, records every call it receives for assertions."""
-
-    def __init__(self, reply: LLMReply):
-        self._reply = reply
-        self.calls: list[dict] = []
-
-    def __call__(self, messages, tools, tool_choice=None):
-        self.calls.append({"messages": messages, "tools": tools, "tool_choice": tool_choice})
-        return self._reply
-
-
-def grading_reply(grades: list[dict]) -> LLMReply:
-    return LLMReply(
-        content=None,
-        tool_calls=[ToolCallRequest(id="call_1", name="record_session_grades", arguments={"grades": grades})],
-    )
 
 
 def test_prefer_tracked_concepts_reorders_without_dropping_candidates(tmp_path, monkeypatch):
@@ -213,78 +192,7 @@ def test_create_session_raises_when_topic_has_no_match(tmp_path, monkeypatch):
         create_session("xqzzptmnvbklw")
 
 
-def test_finish_session_marks_known_session_finished(tmp_path, monkeypatch):
-    write_vault(tmp_path, {"Gradient descent.md": "core optimization concept."})
-    monkeypatch.setenv("VAULT_PATH", str(tmp_path))
-    monkeypatch.setenv("DB_PATH", str(tmp_path / "test.db"))
-    plan = create_session("gradient descent")
-    chat = FakeChat(grading_reply([{"concept": c, "outcome": "correct", "quality": 0.9, "rationale": "x"} for c in plan.concepts]))
-
-    finish_session(plan.session_id, _chat_fn=chat)  # should not raise
-
-
-def test_finish_session_unknown_id_raises_key_error():
-    with pytest.raises(KeyError):
-        finish_session("does-not-exist")
-
-
-def test_finish_session_records_evidence_from_grading(tmp_path, monkeypatch):
-    write_vault(tmp_path, {"Gradient descent.md": "core optimization concept."})
-    monkeypatch.setenv("VAULT_PATH", str(tmp_path))
-    monkeypatch.setenv("DB_PATH", str(tmp_path / "test.db"))
-    plan = create_session("gradient descent")
-    chat = FakeChat(
-        grading_reply(
-            [{"concept": concept, "outcome": "correct", "quality": 0.9, "rationale": "x"} for concept in plan.concepts]
-        )
-    )
-
-    finish_session(plan.session_id, _chat_fn=chat)
-
-    from learning_os.mistakes.service import estimate_mastery
-
-    assert estimate_mastery(plan.domain, plan.concepts[0]) == pytest.approx(1.0)
-
-
-def test_finish_session_is_idempotent(tmp_path, monkeypatch):
-    """A second call must not re-grade or duplicate evidence."""
-    write_vault(tmp_path, {"Gradient descent.md": "core optimization concept."})
-    monkeypatch.setenv("VAULT_PATH", str(tmp_path))
-    monkeypatch.setenv("DB_PATH", str(tmp_path / "test.db"))
-    plan = create_session("gradient descent")
-    chat = FakeChat(
-        grading_reply(
-            [{"concept": concept, "outcome": "correct", "quality": 0.9, "rationale": "x"} for concept in plan.concepts]
-        )
-    )
-
-    finish_session(plan.session_id, _chat_fn=chat)
-    finish_session(plan.session_id, _chat_fn=chat)  # should not raise, should not re-grade
-
-    assert len(chat.calls) == 1
-
-    from learning_os.mistakes import store
-
-    assert len(store.query_evidence(session_id=plan.session_id)) == len(plan.concepts)
-
-
-def test_finish_session_swallows_grading_failure(tmp_path, monkeypatch, capsys):
-    write_vault(tmp_path, {"Gradient descent.md": "core optimization concept."})
-    monkeypatch.setenv("VAULT_PATH", str(tmp_path))
-    monkeypatch.setenv("DB_PATH", str(tmp_path / "test.db"))
-    plan = create_session("gradient descent")
-
-    def boom(*args, **kwargs):
-        raise RuntimeError("model unavailable")
-
-    finish_session(plan.session_id, _chat_fn=boom)  # should not raise
-
-    assert "session grading failed" in capsys.readouterr().err
-
-
-def test_finish_session_grades_undiscussed_concept_not_reached(tmp_path, monkeypatch):
-    """If the grading model's response omits a planned concept entirely,
-    it must default to not_reached rather than being silently dropped."""
+def _gradient_descent_session(tmp_path, monkeypatch, **kwargs):
     write_vault(
         tmp_path,
         {
@@ -294,19 +202,100 @@ def test_finish_session_grades_undiscussed_concept_not_reached(tmp_path, monkeyp
     )
     monkeypatch.setenv("VAULT_PATH", str(tmp_path))
     monkeypatch.setenv("DB_PATH", str(tmp_path / "test.db"))
-    plan = create_session("gradient descent", max_concepts=2)
-    # Only grades the first concept -- omits the rest of the plan.
-    chat = FakeChat(
-        grading_reply([{"concept": plan.concepts[0], "outcome": "correct", "quality": 0.9, "rationale": "x"}])
+    return create_session("gradient descent", **kwargs)
+
+
+def _all_correct(plan) -> list[dict]:
+    return [{"concept": c, "outcome": "correct", "quality": 0.9, "rationale": "x"} for c in plan.concepts]
+
+
+def test_finish_session_unknown_id_raises_key_error(tmp_path, monkeypatch):
+    monkeypatch.setenv("DB_PATH", str(tmp_path / "test.db"))
+    with pytest.raises(KeyError):
+        finish_session("does-not-exist")
+
+
+def test_finish_session_records_the_grades_it_is_given(tmp_path, monkeypatch):
+    """decisions.md #76: the tutor grades, the backend records. Grades
+    arrive as plain dicts over MCP, so those are accepted too."""
+    plan = _gradient_descent_session(tmp_path, monkeypatch, max_concepts=1)
+
+    result = finish_session(plan.session_id, grades=_all_correct(plan))
+
+    from learning_os.mistakes.service import estimate_mastery
+
+    assert result["status"] == "graded"
+    assert result["outcomes"] == {plan.concepts[0]: "correct"}
+    assert estimate_mastery(plan.domain, plan.concepts[0]) == pytest.approx(1.0)
+
+
+def test_finish_session_without_grades_closes_the_session_ungraded(tmp_path, monkeypatch):
+    """Never graded over an empty transcript: no grades, no evidence."""
+    plan = _gradient_descent_session(tmp_path, monkeypatch)
+
+    result = finish_session(plan.session_id)
+
+    from learning_os.mistakes import store
+
+    assert result["status"] == "ungraded"
+    assert store.query_evidence(session_id=plan.session_id) == []
+    ledger = store.query_sessions(plan.session_id)[0]
+    assert ledger["grading_status"] == "pending"
+    assert ledger["finished_at"] is not None
+
+
+def test_an_ungraded_session_can_be_graded_later(tmp_path, monkeypatch):
+    plan = _gradient_descent_session(tmp_path, monkeypatch)
+
+    finish_session(plan.session_id)
+    result = finish_session(plan.session_id, grades=_all_correct(plan))
+
+    assert result["status"] == "graded"
+
+
+def test_finish_session_is_idempotent(tmp_path, monkeypatch):
+    """A second call must not duplicate evidence or change the first grades."""
+    plan = _gradient_descent_session(tmp_path, monkeypatch)
+
+    finish_session(plan.session_id, grades=_all_correct(plan))
+    again = finish_session(
+        plan.session_id,
+        grades=[{"concept": c, "outcome": "incorrect", "quality": 0.9, "rationale": "x"} for c in plan.concepts],
     )
 
-    finish_session(plan.session_id, _chat_fn=chat)
+    from learning_os.mistakes import store
+
+    assert again["status"] == "already graded"
+    rows = store.query_evidence(session_id=plan.session_id)
+    assert len(rows) == len(plan.concepts)
+    assert {row.outcome for row in rows} == {"correct"}
+
+
+def test_finish_session_grades_an_omitted_concept_not_reached(tmp_path, monkeypatch):
+    """If the grades omit a planned concept entirely, it must default to
+    not_reached rather than being silently dropped."""
+    plan = _gradient_descent_session(tmp_path, monkeypatch, max_concepts=2)
+
+    finish_session(plan.session_id, grades=_all_correct(plan)[:1])
 
     from learning_os.mistakes import store
 
     outcomes = {e.concept: e.outcome for e in store.query_evidence(session_id=plan.session_id)}
     assert outcomes[plan.concepts[0]] == "correct"
     assert all(outcomes[concept] == "not_reached" for concept in plan.concepts[1:])
+
+
+def test_finish_session_works_from_the_ledger_after_a_restart(tmp_path, monkeypatch):
+    """An agent's MCP server can restart mid-session; the plan is then read
+    back from the session ledger (#63) instead of process memory."""
+    plan = _gradient_descent_session(tmp_path, monkeypatch, max_concepts=1)
+    from learning_os.sessions import service
+
+    monkeypatch.setattr(service, "_SESSIONS", {})
+
+    result = finish_session(plan.session_id, grades=_all_correct(plan))
+
+    assert result["status"] == "graded"
 
 
 def test_record_turn_unknown_id_raises_key_error():

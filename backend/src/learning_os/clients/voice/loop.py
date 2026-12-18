@@ -8,10 +8,11 @@ from typing import Any
 from openai import AsyncOpenAI, WebSocketConnectionClosedError
 
 from learning_os.config import get_settings
-from learning_os.conversation.prompt import END_SESSION_NUDGE, TUTORING_TOOLS, build_system_prompt
-from learning_os.debug_output import print_tool_call
+from learning_os.clients.tutor_prompt import END_SESSION_NUDGE, TUTORING_TOOLS, build_system_prompt
+from learning_os.clients.debug_output import print_tool_call
+from learning_os.clients.grading import grade_session_log
 from learning_os.language import LANGUAGES
-from learning_os.realtime.audio import (
+from learning_os.clients.voice.audio import (
     BYTES_PER_SAMPLE,
     SAMPLE_RATE,
     Microphone,
@@ -20,9 +21,9 @@ from learning_os.realtime.audio import (
     reap_stale_echo_cancel_modules,
     unload_module,
 )
-from learning_os.realtime.tools import to_realtime_tools
+from learning_os.clients.voice.tools import to_realtime_tools
 from learning_os.session_log import SessionLog
-from learning_os.serialization import serialize_for_json, to_json
+from learning_os.clients.serialization import serialize_for_json, to_json
 from learning_os.sessions import create_session, finish_session, record_turn, summarize_session
 from learning_os.sessions.models import SessionPlan
 from learning_os.tools_interface import call_tool
@@ -417,7 +418,7 @@ async def run_voice_session(topic: str | None = None, debug: bool = False) -> No
             if module_id is not None:
                 await unload_module(module_id)
 
-            finish_session(plan.session_id, _log=log)
+            finish_session(plan.session_id, grades=grade_session_log(plan, log), _log=log)
             summary = summarize_session(plan.session_id)
             _fresh_line()
             print(f"--- {summary.summary} ---")

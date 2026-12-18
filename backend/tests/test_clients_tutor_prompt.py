@@ -1,4 +1,4 @@
-from learning_os.conversation.prompt import build_system_prompt
+from learning_os.clients.tutor_prompt import build_system_prompt
 from learning_os.sessions.models import SessionPlan
 
 

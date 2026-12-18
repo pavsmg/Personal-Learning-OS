@@ -1,8 +1,7 @@
 # Vision
 
-A personal voice assistant, usable from computer or phone, for natural
-spoken conversation to learn, review, and organize knowledge across the
-whole Obsidian vault — informatique (Linux, algorithms, data structures,
+A personal learning coach, usable from computer or phone, for learning,
+reviewing, and organizing knowledge across the whole Obsidian vault — informatique (Linux, algorithms, data structures,
 AI...), math, physics, languages, sport (strength training, calisthenics...),
 and anything else being learned. Not a simple chatbot: a genuine personal
 coach that knows the knowledge base, past mistakes, which foundational
@@ -11,10 +10,20 @@ means demonstrated conceptual understanding, not overall skill — see
 `pedagogy.md`'s "Realistic goals" for why conversation can honestly claim
 the former but not the latter.)
 
+**Who does what** (`decisions.md` #76–#78). The coach is an AI agent
+(Claude Code, Codex, Hermes, or any harness that speaks MCP) following
+this repo's tutor skill; it is the bridge between the model and the
+learner's record. This repo is the coach's memory: it knows the knowledge
+base, plans what to study, and keeps the record of mistakes, evidence and
+progression, without calling a model itself. Talking by voice is one way
+to reach the coach, not the product: a text chat, a terminal agent or a
+voice loop all use the same tools and rules.
+
 ## What it should feel like to use
 
 **Minimal interface.** Nearly invisible — no menus to navigate. The ideal
-flow: open the app, talk, listen to the response, end the session. All
+flow: open whichever client is at hand (an agent in a terminal, a chat, a
+voice session), study, end the session. All
 logic stays in the backend (see `architecture.md`), not surfaced as UI
 complexity.
 

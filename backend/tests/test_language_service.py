@@ -1,7 +1,7 @@
 import pytest
 
 from learning_os.language.importer import import_language_mistakes
-from learning_os.language.service import get_curriculum, get_language_profile, retrieve_vocabulary
+from learning_os.language.service import get_curriculum, get_language_profile
 
 MISTAKES_FIXTURE = """\
 ## Grammar
@@ -87,7 +87,3 @@ def test_get_curriculum_returns_parsed_roadmap(tmp_path, monkeypatch):
 
     assert get_curriculum("testlang") == ["Basics — In progress"]
 
-
-def test_retrieve_vocabulary_raises_not_implemented():
-    with pytest.raises(NotImplementedError):
-        retrieve_vocabulary("english")

@@ -1,7 +1,7 @@
 import json
 
-from learning_os.llm_client import LLMReply, ToolCallRequest
-from learning_os.conversation.loop import END_SESSION_NUDGE, end_session, send_message, start_session
+from learning_os.clients.llm_client import LLMReply, ToolCallRequest
+from learning_os.clients.chat import END_SESSION_NUDGE, end_session, send_message, start_session
 
 
 def write_vault(tmp_path, files: dict[str, str]):

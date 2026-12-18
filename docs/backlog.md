@@ -147,10 +147,13 @@ gets a real `decisions.md` entry and its box here is ticked.
   `vault.toml` allows it, but no robot wrote it and **0 notes** carried it.
   Done (#75): dropped, on notes and on answers alike, not given to a
   robot. The idea is parked below ("Parked on purpose").
-- [ ] **Two kinds of "what to study next".** The robots' daily summary's
+- [x] **Two kinds of "what to study next".** The robots' daily summary's
   "Next to study, from the gap lists" means notes *missing from the
   vault*; this repo's planner means concepts *the user is weak on*. Keep
   both, but name them so they don't get confused.
+  Done 2026-12-18: the robots say "notes to write" / "missing
+  prerequisites" (vault PR #7); this repo says "due for review" and "not
+  practised yet". The names are in `architecture.md`.
 
 ### Later: connections, not removals
 

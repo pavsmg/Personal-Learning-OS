@@ -11,8 +11,9 @@ class SessionLog:
     summarize_session) — this is just a local, human-readable record for
     reviewing what happened in a session, since nothing else does that yet.
 
-    Used by both loops, hence top-level rather than under realtime/ (same
-    reasoning as llm_client and debug_output). The line format is shared
+    Written by both client loops and by the backend's finish_session (each
+    grade's rationale), hence top-level rather than under clients/. The
+    line format is shared
     deliberately: decisions.md #44's end-of-session grading would have to
     read voice and text transcripts through one parser, not two."""
 

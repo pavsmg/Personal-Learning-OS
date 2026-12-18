@@ -1,5 +1,5 @@
-from learning_os.career import analyze_job_fit, summarize_skills_for_cv
-from learning_os.language import get_curriculum, get_language_profile, retrieve_vocabulary
+from learning_os.career import get_cv_strengths
+from learning_os.language import get_curriculum, get_language_profile
 from learning_os.mistakes import (
     estimate_mastery,
     get_learning_profile,
@@ -11,7 +11,6 @@ from learning_os.mistakes import (
 from learning_os.retrieval import get_note, related_notes, search_notes
 from learning_os.sessions import create_session, finish_session, summarize_session
 from learning_os.tools_interface.registry import TOOLS, Tool, call_tool, register
-from learning_os.tools_interface.stubs import get_learning_statistics
 
 register("search_notes", "Keyword/full-text search over vault notes.", search_notes)
 register("get_note", "Fetch a single note's full content and metadata by title.", get_note)
@@ -48,7 +47,13 @@ register(
 )
 
 register("create_session", "Plan a new learning session for a topic.", create_session)
-register("finish_session", "Mark a session as finished.", finish_session)
+register(
+    "finish_session",
+    "Close a session and record how the learner did. Pass grades: one per planned concept, judged by you "
+    "with the tutor skill's grading rubric (outcome, quality, a rationale citing the exchange). Without "
+    "grades the session is closed ungraded. Calling it again after grading records nothing.",
+    finish_session,
+)
 register("summarize_session", "Produce a summary of a finished session.", summarize_session)
 
 register(
@@ -57,23 +62,13 @@ register(
     get_language_profile,
 )
 register("get_curriculum", "Fetch the curriculum/roadmap for a specific language.", get_curriculum)
-register(
-    "retrieve_vocabulary",
-    "Retrieve vocabulary for a language, optionally scoped to a topic.",
-    retrieve_vocabulary,
-)
-
-register("get_learning_statistics", "Aggregate learning statistics across domains.", get_learning_statistics)
 
 register(
-    "summarize_skills_for_cv",
-    "Turn current per-domain mastery into CV-ready skill language.",
-    summarize_skills_for_cv,
-)
-register(
-    "analyze_job_fit",
-    "Compare a target job description against the learner profile: strengths to foreground, gaps to close.",
-    analyze_job_fit,
+    "get_cv_strengths",
+    "Concepts the learner has demonstrated solid understanding of in tracked sessions, most foundational "
+    "first, as data for CV lines. Empty means nothing to claim yet. For job fit, compare the job's "
+    "requirements against get_learning_profile (see the tutor skill's career guidance).",
+    get_cv_strengths,
 )
 
 __all__ = ["TOOLS", "Tool", "call_tool"]

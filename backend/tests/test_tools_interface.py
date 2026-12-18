@@ -17,10 +17,7 @@ EXPECTED_TOOL_NAMES = {
     "summarize_session",
     "get_language_profile",
     "get_curriculum",
-    "retrieve_vocabulary",
-    "get_learning_statistics",
-    "summarize_skills_for_cv",
-    "analyze_job_fit",
+    "get_cv_strengths",
 }
 
 
@@ -37,11 +34,6 @@ def test_call_tool_dispatches_to_real_retrieval_implementation(tmp_path, monkeyp
     assert [r.title for r in results] == ["Gradient descent"]
 
 
-def test_call_tool_stub_raises_not_implemented():
-    with pytest.raises(NotImplementedError):
-        call_tool("get_learning_statistics")
-
-
 def test_call_tool_unknown_name_raises_key_error():
     with pytest.raises(KeyError):
         call_tool("does_not_exist")
@@ -56,8 +48,8 @@ def test_search_notes_schema_has_required_and_optional_params():
     assert schema["properties"]["limit"]["default"] == 10
 
 
-def test_get_learning_statistics_schema_has_no_properties():
-    schema = TOOLS["get_learning_statistics"].parameters_schema
+def test_get_cv_strengths_schema_has_no_properties():
+    schema = TOOLS["get_cv_strengths"].parameters_schema
 
     assert schema["properties"] == {}
 
@@ -75,25 +67,19 @@ def test_save_mistake_schema_requires_domain():
     assert schema["properties"]["domain"]["type"] == "string"
 
 
-def test_summarize_skills_for_cv_is_no_longer_a_stub(tmp_path, monkeypatch):
+def test_get_cv_strengths_returns_data(tmp_path, monkeypatch):
     monkeypatch.setenv("VAULT_PATH", str(tmp_path))
     monkeypatch.setenv("DB_PATH", str(tmp_path / "test.db"))
 
-    result = call_tool("summarize_skills_for_cv")
-
-    assert "Not enough tracked session history" in result
+    assert call_tool("get_cv_strengths") == []
 
 
-def test_summarize_skills_for_cv_schema_excludes_internal_chat_fn_param():
-    schema = TOOLS["summarize_skills_for_cv"].parameters_schema
+def test_finish_session_schema_takes_grades_but_not_the_internal_log():
+    """decisions.md #76: grades are model-facing; `_log` is not."""
+    schema = TOOLS["finish_session"].parameters_schema
 
-    assert schema["properties"] == {}
-
-
-def test_analyze_job_fit_schema_excludes_internal_chat_fn_param():
-    schema = TOOLS["analyze_job_fit"].parameters_schema
-
-    assert set(schema["properties"].keys()) == {"job_description"}
+    assert set(schema["properties"].keys()) == {"session_id", "grades"}
+    assert schema["required"] == ["session_id"]
 
 
 def test_get_language_profile_is_no_longer_a_stub(tmp_path, monkeypatch):
@@ -108,7 +94,3 @@ def test_get_language_profile_is_no_longer_a_stub(tmp_path, monkeypatch):
     assert result["language"] == "testlang"
     assert result["mastery"] == []
 
-
-def test_retrieve_vocabulary_still_a_stub():
-    with pytest.raises(NotImplementedError):
-        call_tool("retrieve_vocabulary", language="english")

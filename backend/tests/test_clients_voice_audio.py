@@ -4,7 +4,7 @@ import time
 
 import pytest
 
-from learning_os.realtime.audio import BYTES_PER_SAMPLE, SAMPLE_RATE, Speaker, _advance_deadline, _chunk_duration_seconds
+from learning_os.clients.voice.audio import BYTES_PER_SAMPLE, SAMPLE_RATE, Speaker, _advance_deadline, _chunk_duration_seconds
 
 ONE_SECOND_OF_AUDIO_BYTES = SAMPLE_RATE * BYTES_PER_SAMPLE
 

@@ -134,7 +134,7 @@ technology progressed rather than front-loading the final product.
 
 **Why it fits this project.** This is a question-generation /
 session-design mechanism, so per `architecture.md` it belongs in the
-tutoring prompt's rules (`conversation/prompt.py`) and the session flow
+tutor skill's rules (`skills/learning-os-tutor/`) and the session flow
 in `learning-engine.md`, not in retrieval or persistence. It composes
 with mechanisms already here: each iteration's first version is a
 recall/production check (retrieval practice, generation effect), and

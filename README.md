@@ -1,20 +1,46 @@
 # Personal Learning OS
 
-A personal voice assistant for natural spoken conversation to learn,
-review, and organize knowledge across an entire Obsidian vault — not a
-chatbot, a coach that knows the knowledge base, past mistakes, and
-progression over time.
+The memory behind a personal learning coach: it reads an Obsidian vault,
+plans study sessions, and keeps track of what the learner knows (mistakes,
+graded evidence, mastery, review scheduling). The coach itself is an AI
+agent (Claude Code, Codex, Hermes or any harness that speaks MCP) using
+these tools and the tutor skill; this repo's own text and voice loops are
+two more clients of the same tools (`docs/decisions.md` #76–#78).
 
 **Status: build in progress — Milestones 1–11 complete; Milestone 12
 (additional AI providers) is blocked on not having a second provider's API
 key.** Work since Milestone 11 has been hardening and settling the
 boundary with the vault's own maintenance robots rather than new
-milestones (`docs/decisions.md` #58–#73). The vault's robots own its
-structure; this project only reads the vault (#70). See
+milestones (`docs/decisions.md` #58–#79). The vault's robots own its
+structure; this project only reads the vault (#70). Since #76 the backend
+never calls a model: agents do the tutoring and grading, and hand the
+results back through the tools. See
 `docs/milestones.md` for
 exactly what's done and what's next. Start with
 `docs/vision.md` for what this is and why, and `docs/roadmap.md` for build
 order.
+
+## Use it from an agent
+
+1. Register the MCP server with your harness. For Claude Code:
+
+   ```sh
+   claude mcp add learning-os -- uv --directory /path/to/Personal-Learning-OS/backend run learning-os-mcp
+   ```
+
+   Other harnesses take the same command in their MCP config
+   (`docs/mcp.md`).
+2. Install the tutor skill, `skills/learning-os-tutor/`, where your
+   harness looks for skills, e.g. by linking it:
+
+   ```sh
+   ln -s /path/to/Personal-Learning-OS/skills/learning-os-tutor ~/.claude/skills/   # Claude Code
+   ln -s /path/to/Personal-Learning-OS/skills/learning-os-tutor ~/.agents/skills/   # Codex and others
+   ```
+3. Ask the agent to quiz you on something, or what you should review.
+
+The skill tells the agent how to tutor, when to save a mistake, and how to
+grade the session before closing it with `finish_session`.
 
 ## Backend dev setup
 
@@ -36,21 +62,22 @@ call `tools_interface` in-process.
 | Command | What it does |
 |---|---|
 | `learning-os` | FastAPI health/status service |
-| `learning-os-chat [topic]` | Text tutoring session |
-| `learning-os-voice [topic]` | Voice tutoring session (OpenAI Realtime) |
-| `learning-os-mcp` | stdio MCP server — all 18 tools (`docs/mcp.md`) |
-| `learning-os-career` | CV summary / job-fit analysis |
+| `learning-os-mcp` | stdio MCP server: all 15 tools, for agents (`docs/mcp.md`) |
+| `learning-os-chat [topic]` | Text tutoring client (calls OpenAI) |
+| `learning-os-voice [topic]` | Voice tutoring client (OpenAI Realtime) |
 | `learning-os-language-import` | Import Language-Lab practice history |
 | `learning-os-observations` | Review/correct graded outcomes by hand |
 | `learning-os-backup` | Force a DB backup + refresh the JSON exports |
-| `learning-os-backfill-evidence` | Re-grade historical session logs |
+| `learning-os-backfill-evidence` | Grade old session logs that have no grades (calls OpenAI) |
 | `learning-os-graph` | Measure the typed-relation layer (`rank`) |
 
 The last two are maintenance/measurement tools, run on demand — not part
 of a session. Auditing the vault itself (relations, duplicate titles) is
 the vault robots' job, not a command here.
 
-`learning-os-chat` and `learning-os-voice` both accept an optional topic and a
+`learning-os-chat` and `learning-os-voice` are clients with their own
+model: they need `OPENAI_API_KEY`, and they grade their own sessions
+before handing the grades to the backend. Both accept an optional topic and a
 `-d`/`--debug` flag that prints every tool call (name, arguments, and result)
 as it happens, for inspecting exactly what the model is calling behind the
 scenes:
@@ -103,7 +130,9 @@ uv run pytest tests/test_main.py -v    # one file
 - [`docs/tools.md`](docs/tools.md) — model/backend function interface
 - [`docs/retrieval.md`](docs/retrieval.md) — retrieval over the vault
 - [`docs/learning-engine.md`](docs/learning-engine.md) — the session loop
-- [`docs/mcp.md`](docs/mcp.md) — later-stage MCP exposure
+- [`docs/mcp.md`](docs/mcp.md) — the MCP server, the main way in
+- [`skills/learning-os-tutor/`](skills/learning-os-tutor/SKILL.md) — the
+  tutor skill: how an agent tutors, grades and records
 - [`docs/technologies.md`](docs/technologies.md) — flat inventory of
   technologies/techniques in use today and plausible for later
 - [`docs/roadmap.md`](docs/roadmap.md) — build order
