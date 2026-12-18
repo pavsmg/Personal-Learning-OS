@@ -24,7 +24,7 @@ learning-os-language-import = "learning_os.language.cli:run"
 learning-os-mcp = "learning_os.mcp_server.server:run"
 learning-os-backup = "learning_os.mistakes.cli:run"
 learning-os-observations = "learning_os.mistakes.observations_cli:run"
-learning-os-backfill-evidence = "learning_os.sessions.backfill:run"
+learning-os-backfill-evidence = "learning_os.clients.backfill:run"
 learning-os-graph = "learning_os.retrieval.graph_cli:run"
 
 [build-system]

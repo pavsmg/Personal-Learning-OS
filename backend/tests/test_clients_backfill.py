@@ -1,6 +1,6 @@
 from learning_os.clients.llm_client import LLMReply, ToolCallRequest
 from learning_os.mistakes import store
-from learning_os.sessions.backfill import _parse_session_start, backfill_session
+from learning_os.clients.backfill import _parse_session_start, backfill_session
 
 
 class FakeChat:
@@ -38,7 +38,7 @@ def test_backfill_session_writes_evidence_and_is_idempotent(tmp_path, monkeypatc
     from learning_os import session_log as session_log_module
 
     monkeypatch.setattr(session_log_module, "LOG_DIR", tmp_path / "logs")
-    monkeypatch.setattr("learning_os.sessions.backfill.LOG_DIR", tmp_path / "logs")
+    monkeypatch.setattr("learning_os.clients.backfill.LOG_DIR", tmp_path / "logs")
 
     log_path = tmp_path / "logs" / "session-1.log"
     log_path.parent.mkdir(parents=True, exist_ok=True)
@@ -49,7 +49,7 @@ def test_backfill_session_writes_evidence_and_is_idempotent(tmp_path, monkeypatc
     )
     chat = FakeChat(grading_reply([{"concept": "Electromagnetism", "outcome": "correct", "quality": 0.9, "rationale": "x"}]))
 
-    monkeypatch.setattr("learning_os.sessions.backfill.chat_completion", chat)
+    monkeypatch.setattr("learning_os.clients.backfill.chat_completion", chat)
     result = backfill_session(log_path)
 
     assert "graded 1 concepts" in result

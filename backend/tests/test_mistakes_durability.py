@@ -282,7 +282,6 @@ def test_session_ledger_roundtrip(tmp_path, monkeypatch):
 def test_session_lifecycle_is_recorded_in_the_ledger(tmp_path, monkeypatch):
     """create_session writes a pending ledger row; finish_session marks it
     graded -- both best-effort, both verified here against a tmp vault."""
-    from learning_os.clients.llm_client import LLMReply, ToolCallRequest
     from learning_os.sessions.service import create_session, finish_session
 
     (tmp_path / "Gradient descent.md").write_text("core optimization concept.", encoding="utf-8")
@@ -294,22 +293,8 @@ def test_session_lifecycle_is_recorded_in_the_ledger(tmp_path, monkeypatch):
     assert pending["grading_status"] == "pending"
     assert pending["concepts"] == plan.concepts
 
-    chat = lambda messages, tools, tool_choice=None: LLMReply(  # noqa: E731 -- test fake
-        content=None,
-        tool_calls=[
-            ToolCallRequest(
-                id="call_1",
-                name="record_session_grades",
-                arguments={
-                    "grades": [
-                        {"concept": c, "outcome": "correct", "quality": 0.9, "rationale": "x"}
-                        for c in plan.concepts
-                    ]
-                },
-            )
-        ],
-    )
-    finish_session(plan.session_id, _chat_fn=chat)
+    grades = [{"concept": c, "outcome": "correct", "quality": 0.9, "rationale": "x"} for c in plan.concepts]
+    finish_session(plan.session_id, grades=grades)
     assert store.query_sessions(plan.session_id)[0]["grading_status"] == "graded"
     assert len(store.query_evidence(session_id=plan.session_id)) == len(plan.concepts)
 

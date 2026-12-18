@@ -7,15 +7,14 @@ from datetime import UTC, datetime
 
 from learning_os.config import get_settings
 from learning_os.language import LANGUAGES, get_curriculum
-from learning_os.clients.llm_client import chat_completion
 from learning_os.mistakes import get_learning_profile, record_evidence, recommend_domain, recommend_review_scored
 from learning_os.mistakes import store as mistakes_store
 from learning_os.retrieval import concept_importance, get_note, most_important_notes, related_notes, search_notes
 from learning_os.retrieval.models import Note, NoteSummary
 from learning_os.retrieval.tree import get_knowledge_tree
-from learning_os.session_log import LOG_DIR, SessionLog
-from learning_os.sessions.grading import GRADER_VERSION, ChatFn, grade_session
-from learning_os.sessions.models import SessionPlan, SessionSummary
+from learning_os.session_log import SessionLog
+from learning_os.sessions.grading import GRADER_VERSION, grades_to_evidence
+from learning_os.sessions.models import ConceptGrade, SessionPlan, SessionSummary
 
 DEFAULT_TARGET_DIFFICULTY = "foundational"
 DEFAULT_DOMAIN = "general"
@@ -339,62 +338,62 @@ def record_turn(session_id: str, role: str, content: str) -> None:
     _SESSIONS[session_id].turns.append((role, content))
 
 
-def _session_transcript(session_id: str, record: _SessionRecord) -> str:
-    """Prefers the real on-disk logs/<session_id>.log (session_log.py) --
-    the shared voice/text format decisions.md #44 is built to read, which
-    is what makes voice gradeable too (closing #22 as a side effect).
-    Falls back to reconstructing from in-memory turns so finish_session
-    stays usable without a real log file, e.g. direct unit tests that
-    never go through a client's SessionLog."""
-    log_path = LOG_DIR / f"{session_id}.log"
-    if log_path.exists():
-        return log_path.read_text(encoding="utf-8")
-    return "\n".join(f"{role.upper()}: {content}" for role, content in record.turns)
-
-
-def finish_session(session_id: str, _chat_fn: ChatFn = chat_completion, _log: SessionLog | None = None) -> None:
-    """Sets finished unconditionally first (unchanged contract), then runs
-    decisions.md #44's end-of-session grading pass exactly once per
-    session -- the idempotency guard skips grading (no duplicate evidence
-    rows or corrected flips) on a second call. Grading is wrapped in a
-    swallow-to-stderr, mirroring archive.after_write's precedent: it's
-    best-effort enrichment and must not crash session teardown for either
-    loop, and stays synchronous (confirmed acceptable for v1 -- matches
-    this project's existing LLM-call style, e.g. the career module).
-
-    `_log`: pass the caller's own already-open SessionLog (both loops have
-    one by the time they call this) rather than defaulting to opening a
-    second handle on the same file -- decisions.md #61. Only opens (and
-    closes) its own handle when the caller has none, e.g. direct unit
-    tests that call finish_session without going through either loop.
-    Underscore-prefixed, like _chat_fn, so the tool registry's schema
-    auto-derivation excludes it -- SessionLog isn't a pydantic-serializable
-    type, and this parameter isn't model-facing regardless."""
-    if session_id not in _SESSIONS:
-        raise KeyError(f"Unknown session: {session_id}")
-    record = _SESSIONS[session_id]
-    if record.finished:
-        return
-    record.finished = True
-
-    owns_log = _log is None
+def _planned_concepts(session_id: str) -> tuple[str, list[str]]:
+    """The session's domain and planned concepts: from memory when this
+    process planned it, else from the session ledger (#63), so an agent can
+    still close a session after the MCP server restarted."""
+    record = _SESSIONS.get(session_id)
+    if record is not None:
+        return record.plan.domain, record.plan.concepts
     try:
-        transcript = _session_transcript(session_id, record)
-        if _log is None:
-            _log = SessionLog(session_id)
-        evidence = grade_session(
-            session_id, record.plan.domain, record.plan.concepts, transcript, log=_log, _chat_fn=_chat_fn
-        )
-        record_evidence(evidence)
-        _mark_session_ledger(session_id, "graded")
-    except Exception as exc:  # noqa: BLE001 -- grading is best-effort, must not crash session teardown
-        print(f"[grading] session grading failed: {exc}", file=sys.stderr)
-        if _log is not None:
-            _log.write(f"GRADING FAILED: {exc}")
-        _mark_session_ledger(session_id, "grading_failed")
-    finally:
-        if owns_log and _log is not None:
-            _log.close()
+        rows = mistakes_store.query_sessions(session_id)
+    except Exception:  # noqa: BLE001 -- an unreadable ledger is the same as no record
+        rows = []
+    if not rows:
+        raise KeyError(f"Unknown session: {session_id}")
+    return rows[0]["domain"], rows[0]["concepts"]
+
+
+def finish_session(
+    session_id: str, grades: list[ConceptGrade] | None = None, _log: SessionLog | None = None
+) -> dict[str, object]:
+    """Closes a session and records how the learner did (decisions.md #44,
+    #76). `grades`: one per planned concept, judged by the tutor that ran
+    the session -- an agent with the tutor skill's rubric, or a client's
+    grading pass. The backend never grades: without grades the session is
+    closed as ungraded, never graded over an empty transcript.
+
+    Idempotent: once a session has evidence, later calls record nothing
+    (record_evidence is first-write-wins per concept as well). A session
+    closed ungraded can still be graded by a later call.
+
+    `_log`: the caller's already-open SessionLog, if it has one (both
+    clients do; decisions.md #61), so each grade's rationale is written
+    next to the transcript. Underscore-prefixed, so the tool registry's
+    schema leaves it out: it isn't model-facing."""
+    domain, concepts = _planned_concepts(session_id)
+    record = _SESSIONS.get(session_id)
+    if record is not None:
+        record.finished = True
+
+    if mistakes_store.query_evidence(session_id=session_id):
+        return {"session_id": session_id, "status": "already graded"}
+    if grades is None:
+        # Ledger: finished_at set, grading still "pending" (the table's
+        # statuses are pending/graded/grading_failed; no migration needed).
+        _mark_session_ledger(session_id, "pending")
+        return {"session_id": session_id, "status": "ungraded"}
+
+    parsed = [grade if isinstance(grade, ConceptGrade) else ConceptGrade.model_validate(grade) for grade in grades]
+    evidence = grades_to_evidence(session_id, domain, concepts, parsed, log=_log)
+    counts = record_evidence(evidence)
+    _mark_session_ledger(session_id, "graded")
+    return {
+        "session_id": session_id,
+        "status": "graded",
+        "outcomes": {entry.concept: entry.outcome for entry in evidence},
+        "mistakes_marked_corrected": counts.get("corrected", 0),
+    }
 
 
 def _mark_session_ledger(session_id: str, grading_status: str) -> None:

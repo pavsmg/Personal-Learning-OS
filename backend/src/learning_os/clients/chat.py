@@ -5,11 +5,12 @@ from typing import Any, Callable, Iterator
 
 from learning_os.clients.tutor_prompt import END_SESSION_NUDGE, TUTORING_TOOLS, build_system_prompt
 from learning_os.clients.debug_output import print_tool_call
+from learning_os.clients.grading import grade_session_log
 from learning_os.clients.llm_client import LLMReply, chat_completion
 from learning_os.clients.serialization import serialize_for_json, to_json
 from learning_os.session_log import SessionLog
 from learning_os.sessions import create_session, finish_session, record_turn, summarize_session
-from learning_os.sessions.models import SessionSummary
+from learning_os.sessions.models import SessionPlan, SessionSummary
 from learning_os.tools_interface import TOOLS, call_tool
 
 QUIT_COMMANDS = {"quit", "exit", "done"}
@@ -38,6 +39,7 @@ class ConversationState:
     debug: bool = False
     call_counter: Iterator[int] = field(default_factory=lambda: count(1))
     log: SessionLog | None = None
+    plan: SessionPlan | None = None
 
 
 def _get_assistant_reply(
@@ -98,7 +100,7 @@ def start_session(
     log.write(f"ASSISTANT: {opening}")
 
     state = ConversationState(
-        session_id=plan.session_id, messages=messages, debug=debug, call_counter=call_counter, log=log
+        session_id=plan.session_id, messages=messages, debug=debug, call_counter=call_counter, log=log, plan=plan
     )
     return state, opening
 
@@ -124,7 +126,9 @@ def end_session(state: ConversationState, chat_fn: ChatFn = chat_completion) -> 
         state.messages, chat_fn, debug=state.debug, call_counter=state.call_counter, log=state.log
     )
     record_turn(state.session_id, "assistant", closing)
-    finish_session(state.session_id, _chat_fn=chat_fn, _log=state.log)
+    # decisions.md #76: this client tutored, so it grades; the backend only records.
+    grades = grade_session_log(state.plan, state.log, _chat_fn=chat_fn) if state.plan is not None else None
+    finish_session(state.session_id, grades=grades, _log=state.log)
     summary = summarize_session(state.session_id)
 
     if state.log is not None:

@@ -47,7 +47,13 @@ register(
 )
 
 register("create_session", "Plan a new learning session for a topic.", create_session)
-register("finish_session", "Mark a session as finished.", finish_session)
+register(
+    "finish_session",
+    "Close a session and record how the learner did. Pass grades: one per planned concept, judged by you "
+    "with the tutor skill's grading rubric (outcome, quality, a rationale citing the exchange). Without "
+    "grades the session is closed ungraded. Calling it again after grading records nothing.",
+    finish_session,
+)
 register("summarize_session", "Produce a summary of a finished session.", summarize_session)
 
 register(

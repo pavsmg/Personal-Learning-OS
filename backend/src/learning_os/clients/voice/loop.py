@@ -10,6 +10,7 @@ from openai import AsyncOpenAI, WebSocketConnectionClosedError
 from learning_os.config import get_settings
 from learning_os.clients.tutor_prompt import END_SESSION_NUDGE, TUTORING_TOOLS, build_system_prompt
 from learning_os.clients.debug_output import print_tool_call
+from learning_os.clients.grading import grade_session_log
 from learning_os.language import LANGUAGES
 from learning_os.clients.voice.audio import (
     BYTES_PER_SAMPLE,
@@ -417,7 +418,7 @@ async def run_voice_session(topic: str | None = None, debug: bool = False) -> No
             if module_id is not None:
                 await unload_module(module_id)
 
-            finish_session(plan.session_id, _log=log)
+            finish_session(plan.session_id, grades=grade_session_log(plan, log), _log=log)
             summary = summarize_session(plan.session_id)
             _fresh_line()
             print(f"--- {summary.summary} ---")

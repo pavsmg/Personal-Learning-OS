@@ -1,19 +1,21 @@
 """One-time (but idempotent, safe to re-run) regrading of real historical
 session logs into decisions.md #44's evidence table. Not part of the live
-tutoring path -- finish_session grades a session as it ends; this exists
-purely to seed real evidence from sessions that predate the two-sided
-store, per #44's build-order step 4."""
+tutoring path -- a client grades a session as it ends (clients/grading.py);
+this exists to seed real evidence from sessions that predate the two-sided
+store (#44's build-order step 4), and to regrade a session whose grading
+failed. A client, not the backend: grading needs a model (#76)."""
 
 import argparse
 import ast
 import re
 import sys
 
+from learning_os.clients.grading import grade_transcript
 from learning_os.clients.llm_client import chat_completion
 from learning_os.mistakes import record_evidence
 from learning_os.mistakes.store import query_evidence
 from learning_os.session_log import LOG_DIR, SessionLog
-from learning_os.sessions.grading import grade_session
+from learning_os.sessions.grading import grades_to_evidence
 
 _SESSION_START_PATTERN = re.compile(
     r"SESSION START domain=(?P<domain>.*?) objective=(?P<objective>.*?) concepts=(?P<concepts>\[.*\])\s*$"
@@ -47,7 +49,8 @@ def backfill_session(log_path) -> str:
 
     log = SessionLog(session_id)
     try:
-        evidence = grade_session(session_id, domain, concepts, transcript, log=log, _chat_fn=chat_completion)
+        grades = grade_transcript(domain, concepts, transcript, _chat_fn=chat_completion)
+        evidence = grades_to_evidence(session_id, domain, concepts, grades, log=log)
     except Exception as exc:  # noqa: BLE001 -- one bad log must not stop the rest of the backfill
         log.write(f"BACKFILL GRADING FAILED: {exc}")
         return f"{session_id}: grading failed ({exc})"
