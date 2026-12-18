@@ -369,8 +369,10 @@ def finish_session(
 
     `_log`: the caller's already-open SessionLog, if it has one (both
     clients do; decisions.md #61), so each grade's rationale is written
-    next to the transcript. Underscore-prefixed, so the tool registry's
-    schema leaves it out: it isn't model-facing."""
+    next to the transcript. Without one (an agent over MCP), the grades
+    are written to the session's own log file, `logs/<session_id>.log`, so
+    every rationale stays checkable (#44). Underscore-prefixed, so the
+    tool registry's schema leaves it out: it isn't model-facing."""
     domain, concepts = _planned_concepts(session_id)
     record = _SESSIONS.get(session_id)
     if record is not None:
@@ -385,7 +387,14 @@ def finish_session(
         return {"session_id": session_id, "status": "ungraded"}
 
     parsed = [grade if isinstance(grade, ConceptGrade) else ConceptGrade.model_validate(grade) for grade in grades]
-    evidence = grades_to_evidence(session_id, domain, concepts, parsed, log=_log)
+    log = _log if _log is not None else SessionLog(session_id)
+    try:
+        if _log is None:
+            log.write(f"GRADES HANDED IN for domain={domain!r} concepts={concepts}")
+        evidence = grades_to_evidence(session_id, domain, concepts, parsed, log=log)
+    finally:
+        if _log is None:
+            log.close()
     counts = record_evidence(evidence)
     _mark_session_ledger(session_id, "graded")
     return {
