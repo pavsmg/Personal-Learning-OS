@@ -4554,3 +4554,45 @@ rule 12 and "Error patterns" in the skill. Imported into the live store:
 lab, read from GitHub); the 8 old English fake-concept rows were deleted.
 Kinds were left empty on import, for agents to set as evidence shows. Not
 yet seen in a real agent session.
+
+---
+
+## 82. Search treats a plural as its singular
+
+**Context:** Choosing related notes for the error patterns (#81) showed
+`search_notes("python module")` missing the note *Python Modules*: the
+tokenizer (`[a-z0-9]+`, lowercased, #36) matches words exactly, so
+"module" and "modules" are unrelated words, in both directions. The same
+gap put *Absolute and relative paths* 4th for "relative path" and
+*Activation Energy* above *Activation function* for "activation
+functions". It matters beyond search: `create_session(topic)` anchors on
+the top result, so a session on "python module" planned around the wrong
+note. (A second suspected miss, "adjective adverb" not finding *Object
+Complements*, was not one: that note is an empty stub.)
+
+**Decision** (user decision, 2026-12-18): every token, in notes and in
+queries alike, is reduced to its singular by a small rule in
+`retrieval/index.py` (`_singular`): `-ies` → `-y`; `-sses`, `-shes`,
+`-ches`, `-xes`, `-zes` drop the `es`; otherwise a final `s` drops.
+Tokens of 3 letters or fewer, digits, and words ending in `ss`, `us`,
+`is` or `os` (`class`, `status`, `analysis`) are left alone. Applied on
+both sides, so even a wrong cut ("series" → "sery") still matches itself.
+Only `search_notes` uses this tokenizer; `get_note`'s exact title lookup
+and the exact-title bonus are unchanged.
+
+**Rejected: full stemming** (Porter/Snowball). It catches more
+("running" → "run") but merges unrelated words ("relative" → "rel"),
+needs a dependency, and is English-only while the vault has Spanish
+notes. **Still out of reach:** different words with the same meaning
+("adjective adverb" for *Object Complements*); only semantic search
+could do that (backlog, "Embedding search", which also notes its tension
+with #76).
+
+**Status:** Decided and built (2026-12-18, branch `search-plurals`).
+Measured on the real vault, top 3 of 22 queries: the first result
+improved for 9 (python module, relative path, command flag, object
+complement, kernel modules, activation functions, docker containers,
+pipe, neural network), was unchanged for the rest (tcp, class, analysis,
+bus, status, series, linux, redirection, ...), and got worse for none;
+some 2nd/3rd places shuffled.
+

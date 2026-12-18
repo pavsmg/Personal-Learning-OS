@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from learning_os.retrieval.index import VaultIndex
+from learning_os.retrieval.index import VaultIndex, _singular
 from learning_os.retrieval.models import Note
 
 
@@ -225,3 +225,27 @@ def test_most_important_empty_vault_returns_empty():
     index = build_index()
 
     assert index.most_important() == []
+
+
+# decisions.md #82: plurals count as their singular.
+
+
+def test_search_singular_query_finds_plural_title():
+    index = build_index(make_note("Python Modules", body="import"), make_note("kernel module", body="kernel"))
+
+    assert index.search("python module")[0].title == "Python Modules"
+
+
+def test_search_plural_query_finds_singular_title():
+    index = build_index(make_note("Activation function", body="relu"), make_note("Activation Energy", body="chemistry"))
+
+    assert index.search("activation functions")[0].title == "Activation function"
+
+
+def test_singular_rules_and_protected_words():
+    assert _singular("modules") == "module"
+    assert _singular("dependencies") == "dependency"
+    assert _singular("classes") == "class"
+    assert _singular("switches") == "switch"
+    for word in ("class", "status", "analysis", "kudos", "bus", "tcp", "1990"):
+        assert _singular(word) == word

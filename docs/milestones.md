@@ -26,6 +26,14 @@ re-deriving scope from `vision.md`/`architecture.md` each time.
 
 ## Where to resume
 
+**Search plurals, 2026-12-18 (decisions.md #82), branch
+`search-plurals`.** `search_notes` now treats a plural as its singular
+(`_singular` in `retrieval/index.py`, applied to notes and queries):
+"python module" finds *Python Modules*. Measured on the real vault: 9 of
+22 queries got a better first result, none worse. Embedding search
+written up in `docs/backlog.md` with its open questions (#76). `uv run
+pytest`: 342 passed, 1 skipped. **Next**: the first real agent session.
+
 **Error patterns, 2026-12-18 (decisions.md #81), branch
 `error-patterns`.** Recurring slips now have their own record next to
 mistakes: tables `patterns` and `pattern_occurrences` (schema v3), tools

@@ -18,8 +18,31 @@ BM25_K1 = 1.5
 BM25_B = 0.75
 
 
+# decisions.md #82: words a plural rule must leave alone -- endings where a
+# final "s" isn't a plural ("class", "status", "analysis", "kudos").
+_NOT_PLURAL_ENDINGS = ("ss", "us", "is", "os")
+_ES_PLURAL_ENDINGS = ("sses", "shes", "ches", "xes", "zes")
+
+
+def _singular(token: str) -> str:
+    """decisions.md #82: a plural counts as its singular, so "python
+    module" finds "Python Modules" and the reverse. Deliberately only
+    plurals, not full stemming (which merges unrelated words and is
+    English-only): applied the same way to notes and queries, so even a
+    wrong cut ("series" -> "sery") still matches itself."""
+    if len(token) <= 3 or token.isdigit():
+        return token
+    if token.endswith("ies"):
+        return token[:-3] + "y"
+    if token.endswith(_ES_PLURAL_ENDINGS):
+        return token[:-2]
+    if token.endswith("s") and not token.endswith(_NOT_PLURAL_ENDINGS):
+        return token[:-1]
+    return token
+
+
 def _tokenize(text: str) -> list[str]:
-    return TOKEN_RE.findall(text.lower())
+    return [_singular(token) for token in TOKEN_RE.findall(text.lower())]
 
 
 class _SearchEntry:
