@@ -2,7 +2,7 @@ from typing import Any, Callable
 
 from learning_os.career.models import JobFitAnalysis
 from learning_os.career.prompt import build_cv_summary_prompt, build_job_fit_prompt
-from learning_os.llm_client import LLMReply, chat_completion
+from learning_os.clients.llm_client import LLMReply, chat_completion
 from learning_os.mistakes import get_learning_profile
 from learning_os.retrieval import concept_importance
 

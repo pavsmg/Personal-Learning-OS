@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 
 from learning_os.config import get_settings
 from learning_os.language import LANGUAGES, get_curriculum
-from learning_os.llm_client import chat_completion
+from learning_os.clients.llm_client import chat_completion
 from learning_os.mistakes import get_learning_profile, record_evidence, recommend_domain, recommend_review_scored
 from learning_os.mistakes import store as mistakes_store
 from learning_os.retrieval import concept_importance, get_note, most_important_notes, related_notes, search_notes
@@ -345,7 +345,7 @@ def _session_transcript(session_id: str, record: _SessionRecord) -> str:
     is what makes voice gradeable too (closing #22 as a side effect).
     Falls back to reconstructing from in-memory turns so finish_session
     stays usable without a real log file, e.g. direct unit tests that
-    never go through conversation/loop.py's SessionLog."""
+    never go through a client's SessionLog."""
     log_path = LOG_DIR / f"{session_id}.log"
     if log_path.exists():
         return log_path.read_text(encoding="utf-8")

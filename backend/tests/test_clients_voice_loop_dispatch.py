@@ -16,7 +16,7 @@ import asyncio
 import base64
 import types
 
-from learning_os.realtime import loop as loop_module
+from learning_os.clients.voice import loop as loop_module
 
 
 def write_vault(tmp_path, files: dict[str, str]):

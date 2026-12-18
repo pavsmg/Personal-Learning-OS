@@ -282,7 +282,7 @@ def test_session_ledger_roundtrip(tmp_path, monkeypatch):
 def test_session_lifecycle_is_recorded_in_the_ledger(tmp_path, monkeypatch):
     """create_session writes a pending ledger row; finish_session marks it
     graded -- both best-effort, both verified here against a tmp vault."""
-    from learning_os.llm_client import LLMReply, ToolCallRequest
+    from learning_os.clients.llm_client import LLMReply, ToolCallRequest
     from learning_os.sessions.service import create_session, finish_session
 
     (tmp_path / "Gradient descent.md").write_text("core optimization concept.", encoding="utf-8")

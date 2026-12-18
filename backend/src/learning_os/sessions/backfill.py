@@ -9,7 +9,7 @@ import ast
 import re
 import sys
 
-from learning_os.llm_client import chat_completion
+from learning_os.clients.llm_client import chat_completion
 from learning_os.mistakes import record_evidence
 from learning_os.mistakes.store import query_evidence
 from learning_os.session_log import LOG_DIR, SessionLog

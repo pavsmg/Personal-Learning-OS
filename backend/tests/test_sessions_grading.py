@@ -1,4 +1,4 @@
-from learning_os.llm_client import LLMReply, ToolCallRequest
+from learning_os.clients.llm_client import LLMReply, ToolCallRequest
 from learning_os.session_log import SessionLog
 from learning_os.sessions.grading import grade_session
 

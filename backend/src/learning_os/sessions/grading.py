@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from typing import Any, Callable
 
-from learning_os.llm_client import LLMReply, chat_completion
+from learning_os.clients.llm_client import LLMReply, chat_completion
 from learning_os.mistakes.models import Evidence
 from learning_os.session_log import SessionLog
 from learning_os.sessions.grading_prompt import build_grading_prompt

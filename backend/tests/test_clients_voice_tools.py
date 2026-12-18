@@ -1,5 +1,5 @@
-from learning_os.conversation.prompt import TUTORING_TOOLS
-from learning_os.realtime.tools import to_realtime_tools
+from learning_os.clients.tutor_prompt import TUTORING_TOOLS
+from learning_os.clients.voice.tools import to_realtime_tools
 
 
 def test_to_realtime_tools_uses_flat_shape_not_chat_completions_envelope():

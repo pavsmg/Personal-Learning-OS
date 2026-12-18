@@ -3,10 +3,10 @@ from dataclasses import dataclass, field
 from itertools import count
 from typing import Any, Callable, Iterator
 
-from learning_os.conversation.prompt import END_SESSION_NUDGE, TUTORING_TOOLS, build_system_prompt
-from learning_os.debug_output import print_tool_call
-from learning_os.llm_client import LLMReply, chat_completion
-from learning_os.serialization import serialize_for_json, to_json
+from learning_os.clients.tutor_prompt import END_SESSION_NUDGE, TUTORING_TOOLS, build_system_prompt
+from learning_os.clients.debug_output import print_tool_call
+from learning_os.clients.llm_client import LLMReply, chat_completion
+from learning_os.clients.serialization import serialize_for_json, to_json
 from learning_os.session_log import SessionLog
 from learning_os.sessions import create_session, finish_session, record_turn, summarize_session
 from learning_os.sessions.models import SessionSummary

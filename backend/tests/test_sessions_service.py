@@ -2,7 +2,7 @@ import uuid
 
 import pytest
 
-from learning_os.llm_client import LLMReply, ToolCallRequest
+from learning_os.clients.llm_client import LLMReply, ToolCallRequest
 from learning_os.sessions.service import (
     _find_blind_spot_topic,
     _prefer_tracked_concepts,

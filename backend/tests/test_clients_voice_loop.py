@@ -1,8 +1,8 @@
 import asyncio
 import json
 
-from learning_os.conversation.prompt import END_SESSION_NUDGE
-from learning_os.realtime.loop import _session_config, handle_tool_call, open_session, request_closing
+from learning_os.clients.tutor_prompt import END_SESSION_NUDGE
+from learning_os.clients.voice.loop import _session_config, handle_tool_call, open_session, request_closing
 from learning_os.sessions.models import SessionPlan
 
 
@@ -75,7 +75,7 @@ def test_handle_tool_call_runs_synchronous_work_in_a_thread(monkeypatch):
     on a real OS thread, not the event loop."""
     import time
 
-    from learning_os.realtime import loop as loop_module
+    from learning_os.clients.voice import loop as loop_module
 
     def slow_sync_tool(name, **kwargs):  # matches the real call_tool(name, **kwargs) signature
         time.sleep(0.2)
@@ -184,6 +184,6 @@ def test_request_closing_sends_the_nudge_then_asks_for_the_wrap_up():
 
 def test_both_modes_end_a_session_with_the_same_nudge():
     """A wrap-up that differed by modality would make them two tutors."""
-    from learning_os.conversation.loop import END_SESSION_NUDGE as text_nudge
+    from learning_os.clients.chat import END_SESSION_NUDGE as text_nudge
 
     assert text_nudge is END_SESSION_NUDGE

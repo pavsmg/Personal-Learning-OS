@@ -1,6 +1,6 @@
 from learning_os.career.models import JobFitAnalysis
 from learning_os.career.service import analyze_job_fit, summarize_skills_for_cv
-from learning_os.llm_client import LLMReply, ToolCallRequest
+from learning_os.clients.llm_client import LLMReply, ToolCallRequest
 from learning_os.mistakes.service import save_mistake
 
 

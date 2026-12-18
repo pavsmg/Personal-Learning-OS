@@ -1,4 +1,4 @@
-from learning_os.llm_client import LLMReply, ToolCallRequest
+from learning_os.clients.llm_client import LLMReply, ToolCallRequest
 from learning_os.mistakes import store
 from learning_os.sessions.backfill import _parse_session_start, backfill_session
 
