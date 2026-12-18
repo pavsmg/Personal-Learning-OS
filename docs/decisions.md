@@ -4453,3 +4453,39 @@ available tools.
 and docs. A tool is registered only once it works.
 
 **Status:** Decided and built (2026-12-18) on branch `agent-first`.
+
+---
+
+## 80. Agents may read the vault's files; the record's keys come from the backend
+
+**Context:** The MCP tools `search_notes`, `get_note` and `related_notes`
+read the vault, and an agent in a terminal (Claude Code, OpenCode) can
+read the same files itself, so the two overlap. The tools can't simply go:
+the backend needs the same reading for planning, mastery and review, and
+some clients have no file access (the voice client, Claude Desktop, a
+future phone client). The real risk of the overlap is not wasted effort
+but a split record: a mistake saved under a name the agent picked from a
+file (`networking/tcp-notes.md`) is never looked up by the planner, which
+files everything under the backend's note titles and domains (#70, #71).
+The user asked whether the agent could use both searches; doing both on
+every session start was weighed and rejected as redundant
+(`create_session` already searches), costly in context, and able to
+disagree on which note to use.
+
+**Decision** (user decision, 2026-12-18), written into the tutor skill
+(`SKILL.md` → "Finding notes", rules 3, 5 and 10 in `tutoring.md`):
+
+- The backend names things: every concept recorded (`save_mistake`,
+  grades) is a title the backend returned, and the domain is the session
+  plan's.
+- Start with the tool; search the files only as a fallback when the plan
+  looks wrong or a search finds nothing, then restart on the exact title.
+- Read files freely for content during the session.
+- When the files have a note the tools missed, tell the learner: each such
+  miss is a search bug for the backend to fix.
+
+No code changes: `get_note` doesn't need to return a domain, since rule 3
+already takes the domain from the plan.
+
+**Status:** Decided and written into the skill (2026-12-18). Not yet seen
+in a real agent session.

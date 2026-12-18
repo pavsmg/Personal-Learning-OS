@@ -36,6 +36,28 @@ in the repo's `backend/`). Your harness may prefix their names, e.g.
    without grades: the session closes ungraded, and you can grade it later
    with the same call.
 
+## Finding notes: the tools and the files
+
+If your harness can read files, you have two ways to find notes: the
+backend's tools, and the vault itself (`~/Documents/Obsidian-Digital-Brain`;
+don't read the repo's `backend/.env` to find it, it holds API keys). Use
+both, for different jobs (`docs/decisions.md` #80):
+
+- **The backend names things.** What you record is filed under the
+  plan's `concepts` and `domain`. A concept you pass to `save_mistake` or
+  grade is a title the backend returned (from `create_session`,
+  `search_notes` or `get_note`), never a file name you found yourself.
+- **Start with the tool.** `create_session(topic)` already searches the
+  vault. If its plan looks wrong, or a search finds nothing, search the
+  files (grep, list names), then start again with
+  `create_session("<exact note title>")`.
+- **Read files freely for content**: examples, wording, and how the
+  learner's other notes use a concept.
+- **Report misses.** When the files have a note for the topic that the
+  tools didn't find, tell the learner in one line: the topic, what the tool
+  returned, and the note you found. That's a search miss the backend
+  should fix.
+
 ## Other questions
 
 - **What should I review?** `recommend_review` (optionally per domain)

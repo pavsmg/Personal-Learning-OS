@@ -26,6 +26,15 @@ re-deriving scope from `vision.md`/`architecture.md` each time.
 
 ## Where to resume
 
+**Files and tools, 2026-12-18 (decisions.md #80), branch
+`skill-files-and-tools`.** Skill-only change: agents may read the vault's
+files for content and as a fallback search, but every recorded concept is
+a title the backend returned and the domain is the plan's; misses the
+files reveal are reported to the user. `SKILL.md` gains "Finding notes";
+`tutoring.md` rules 3, 5 and 10 updated. No code changes; `uv run
+pytest`: 323 passed, 1 skipped. **Next** is unchanged: the first real agent
+session.
+
 **Agent setup, 2026-12-18, branch `agent-setup`.** Claude Code is
 connected: `scripts/setup-agent.sh` registered the `learning-os` MCP
 server at user scope (`claude mcp list`: ✔ Connected) and linked the tutor
