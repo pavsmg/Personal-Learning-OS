@@ -68,15 +68,7 @@ immediately, but exposes it to the tutor only if you also add it to
 
 - `get_language_profile`
 - `get_curriculum`
-- `retrieve_vocabulary`
 
-## Stats
-
-- `get_learning_statistics` — **stub, not implemented**
-  (`tools_interface/stubs.py` raises `NotImplementedError`). It is
-  registered, so MCP advertises it and a client calling it gets that error;
-  it is deliberately absent from `TUTORING_TOOLS`, so no tutoring session
-  can hit it. Not scheduled to a milestone yet.
 
 ## Career (`domain-model.md`'s learner profile, read-only)
 

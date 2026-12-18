@@ -17,8 +17,6 @@ EXPECTED_TOOL_NAMES = {
     "summarize_session",
     "get_language_profile",
     "get_curriculum",
-    "retrieve_vocabulary",
-    "get_learning_statistics",
     "summarize_skills_for_cv",
     "analyze_job_fit",
 }
@@ -37,11 +35,6 @@ def test_call_tool_dispatches_to_real_retrieval_implementation(tmp_path, monkeyp
     assert [r.title for r in results] == ["Gradient descent"]
 
 
-def test_call_tool_stub_raises_not_implemented():
-    with pytest.raises(NotImplementedError):
-        call_tool("get_learning_statistics")
-
-
 def test_call_tool_unknown_name_raises_key_error():
     with pytest.raises(KeyError):
         call_tool("does_not_exist")
@@ -54,12 +47,6 @@ def test_search_notes_schema_has_required_and_optional_params():
     assert schema["properties"]["query"]["type"] == "string"
     assert schema["properties"]["limit"]["type"] == "integer"
     assert schema["properties"]["limit"]["default"] == 10
-
-
-def test_get_learning_statistics_schema_has_no_properties():
-    schema = TOOLS["get_learning_statistics"].parameters_schema
-
-    assert schema["properties"] == {}
 
 
 def test_recommend_review_schema_optional_domain_not_required():
@@ -108,7 +95,3 @@ def test_get_language_profile_is_no_longer_a_stub(tmp_path, monkeypatch):
     assert result["language"] == "testlang"
     assert result["mastery"] == []
 
-
-def test_retrieve_vocabulary_still_a_stub():
-    with pytest.raises(NotImplementedError):
-        call_tool("retrieve_vocabulary", language="english")

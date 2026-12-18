@@ -34,5 +34,3 @@ interface:
 tutor model gets — the in-session tutor is limited to the 7 tools in
 `TUTORING_TOOLS` (see `tools.md`). That's deliberate: a maintenance client
 asking about past mistakes is not the same actor as a tutor mid-lesson.
-One consequence to know about: `get_learning_statistics` is still an
-unimplemented stub, so calling it over MCP raises `NotImplementedError`.

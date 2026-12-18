@@ -37,8 +37,3 @@ def get_curriculum(language: str) -> list[str]:
         return []
     return parse_roadmap(roadmap_path.read_text(encoding="utf-8"))
 
-
-def retrieve_vocabulary(language: str, topic: str | None = None) -> list[str]:
-    """Stub — Language-Lab doesn't track vocabulary yet (its own backlog item,
-    not built)."""
-    raise NotImplementedError("retrieve_vocabulary is not implemented yet — Language-Lab has no vocabulary tracking")
