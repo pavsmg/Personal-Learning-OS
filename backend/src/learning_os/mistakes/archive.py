@@ -14,7 +14,7 @@ import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from learning_os.mistakes.models import Evidence, EvidenceReview, MistakeEntry
+from learning_os.mistakes.models import Evidence, EvidenceReview, MistakeEntry, Pattern, PatternOccurrence
 
 BACKUP_INTERVAL = timedelta(days=1)
 BACKUPS_TO_KEEP = 10
@@ -37,6 +37,12 @@ def reviews_export_path(db_path: Path) -> Path:
     separate from both other exports so each table's lossless round-trip
     stays independently verifiable."""
     return db_path.with_name(f"{db_path.stem}_reviews_export.json")
+
+
+def patterns_export_path(db_path: Path) -> Path:
+    """decisions.md #81: patterns and their occurrences, a fourth flat file
+    beside the others."""
+    return db_path.with_name(f"{db_path.stem}_patterns_export.json")
 
 
 def backups_dir(db_path: Path) -> Path:
@@ -103,6 +109,30 @@ def write_reviews_export(entries: list[EvidenceReview], db_path: Path) -> Path:
     _atomic_write_json(
         path, json.dumps(payload, indent=2, ensure_ascii=False, sort_keys=True) + "\n"
     )
+    return path
+
+
+#: Computed from occurrences on read, so not part of the export: the
+#: occurrences themselves are.
+_PATTERN_DERIVED_FIELDS = {"times_seen", "last_seen", "recent_examples"}
+
+
+def write_patterns_export(patterns: list[Pattern], occurrences: list[PatternOccurrence], db_path: Path) -> Path:
+    """Both pattern tables in one deterministic file: the patterns (without
+    the fields computed from occurrences) and every occurrence."""
+    path = patterns_export_path(db_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "patterns": [
+            p.model_dump(mode="json", exclude=_PATTERN_DERIVED_FIELDS)
+            for p in sorted(patterns, key=lambda p: (p.area.lower(), p.name.lower()))
+        ],
+        "occurrences": [
+            o.model_dump(mode="json")
+            for o in sorted(occurrences, key=lambda o: (o.area.lower(), o.name.lower(), o.timestamp.isoformat()))
+        ],
+    }
+    _atomic_write_json(path, json.dumps(payload, indent=2, ensure_ascii=False, sort_keys=True) + "\n")
     return path
 
 
@@ -204,3 +234,13 @@ def after_reviews_write(entries: list[EvidenceReview], db_path: Path) -> None:
         backup_database(db_path)
     except Exception as exc:  # noqa: BLE001 — durability is best-effort, the write itself already succeeded
         print(f"[archive] reviews export/backup failed: {exc}", file=sys.stderr)
+
+
+def after_patterns_write(patterns: list[Pattern], occurrences: list[PatternOccurrence], db_path: Path) -> None:
+    """patterns' counterpart to after_write (decisions.md #81) -- same
+    best-effort contract."""
+    try:
+        write_patterns_export(patterns, occurrences, db_path)
+        backup_database(db_path)
+    except Exception as exc:  # noqa: BLE001 — durability is best-effort, the write itself already succeeded
+        print(f"[archive] patterns export/backup failed: {exc}", file=sys.stderr)

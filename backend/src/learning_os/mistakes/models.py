@@ -75,3 +75,45 @@ class MasteryEstimate(BaseModel):
     # mistake_count today silently changes meaning underneath it.
     mistake_count: int
     observation_count: int
+
+
+# decisions.md #81: error patterns. The kind says *why* a mistake keeps
+# happening, which decides the response (re-teach, nudge, contrast,
+# practise); None until the evidence shows it.
+PatternKind = Literal["knowledge", "habit", "transfer", "fluency"]
+PatternStatus = Literal["active", "watching", "resolved"]
+
+
+class PatternOccurrence(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    area: str = Field(min_length=1)
+    name: str = Field(min_length=1)
+    timestamp: datetime
+    example: str = Field(min_length=1)
+    correction: str = ""
+    source: str = Field(min_length=1)
+    session_id: str | None = None
+    #: The `mistakes` row this occurrence is, when it was saved through
+    #: save_mistake(pattern=...).
+    mistake_id: int | None = None
+
+
+class Pattern(BaseModel):
+    """A recurring error pattern (decisions.md #81). times_seen, last_seen
+    and recent_examples are computed from its occurrences."""
+
+    model_config = ConfigDict(frozen=True)
+
+    area: str = Field(min_length=1)
+    name: str = Field(min_length=1)
+    kind: PatternKind | None = None
+    status: PatternStatus = "active"
+    diagnosis: str = ""
+    related_concepts: list[str] = Field(default_factory=list)
+    source: str = Field(min_length=1)
+    created_at: datetime
+    updated_at: datetime
+    times_seen: int = 0
+    last_seen: datetime | None = None
+    recent_examples: list[str] = Field(default_factory=list)

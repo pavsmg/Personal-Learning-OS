@@ -4,9 +4,12 @@ from learning_os.mistakes import (
     estimate_mastery,
     get_learning_profile,
     get_recent_mistakes,
+    list_patterns,
     recommend_review,
+    record_pattern,
     save_mistake,
     search_mistakes,
+    update_pattern,
 )
 from learning_os.retrieval import get_note, related_notes, search_notes
 from learning_os.sessions import create_session, finish_session, summarize_session
@@ -39,13 +42,39 @@ register(
 )
 
 register("search_mistakes", "Search past mistakes by concept/explanation text.", search_mistakes)
-register("save_mistake", "Record a new mistake entry.", save_mistake)
+register(
+    "save_mistake",
+    "Record a mistake the learner just made and you corrected. If it is an instance of a recurring error "
+    "pattern, name it in `pattern` (and `pattern_area` if the pattern's area differs from the domain): the "
+    "mistake is then also recorded as an occurrence of that pattern.",
+    save_mistake,
+)
 register(
     "get_recent_mistakes",
     "Fetch the most recent mistakes, optionally scoped to a domain.",
     get_recent_mistakes,
 )
 
+register(
+    "list_patterns",
+    "Recurring error patterns the learner has (not single mistakes): name, kind (knowledge / habit / "
+    "transfer / fluency, or empty), status (active / watching / resolved), diagnosis, times seen and recent "
+    "examples, most recent first. Check the area's active patterns at the start of a session.",
+    list_patterns,
+)
+register(
+    "record_pattern",
+    "Record one occurrence of a recurring error pattern, creating the pattern if it's new. Use it for slips "
+    "that recur across topics or aren't about one concept (a habit, a rule carried over from another "
+    "command or language, effortful fluency). For a mistake on a concept, use save_mistake with `pattern`.",
+    record_pattern,
+)
+register(
+    "update_pattern",
+    "Change a pattern's status (resolved after 2 clean sessions in a row; watching in between), its kind "
+    "once the evidence shows why it recurs, or its diagnosis.",
+    update_pattern,
+)
 register("create_session", "Plan a new learning session for a topic.", create_session)
 register(
     "finish_session",

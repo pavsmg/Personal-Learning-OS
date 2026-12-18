@@ -9,6 +9,8 @@ TUTORING_TOOLS = [
     "related_notes",
     "save_mistake",
     "get_recent_mistakes",
+    "list_patterns",
+    "record_pattern",
     "get_language_profile",
     "get_curriculum",
 ]

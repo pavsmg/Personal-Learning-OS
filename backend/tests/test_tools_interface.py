@@ -18,6 +18,9 @@ EXPECTED_TOOL_NAMES = {
     "get_language_profile",
     "get_curriculum",
     "get_cv_strengths",
+    "list_patterns",
+    "record_pattern",
+    "update_pattern",
 }
 
 

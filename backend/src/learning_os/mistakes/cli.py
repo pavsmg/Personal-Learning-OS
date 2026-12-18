@@ -28,6 +28,10 @@ def run() -> None:
     reviews = store.query_reviews()
     reviews_export = archive.write_reviews_export(reviews, db_path)
     print(f"Exported {len(reviews)} reviews to {reviews_export}")
+    patterns = store.query_patterns()
+    occurrences = store.query_occurrences()
+    patterns_export = archive.write_patterns_export(patterns, occurrences, db_path)
+    print(f"Exported {len(patterns)} patterns ({len(occurrences)} occurrences) to {patterns_export}")
 
     if args.export_only:
         return

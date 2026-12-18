@@ -2,7 +2,15 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from learning_os.mistakes import store
-from learning_os.mistakes.models import Evidence, EvidenceReview, MasteryEstimate, MistakeEntry
+from learning_os.mistakes.models import (
+    Evidence,
+    EvidenceReview,
+    MasteryEstimate,
+    MistakeEntry,
+    Pattern,
+    PatternKind,
+    PatternStatus,
+)
 
 # Mirrors sessions/service.py's DEFAULT_DOMAIN -- not imported, since
 # sessions already depends on mistakes and importing back would cycle.
@@ -91,8 +99,15 @@ def save_mistake(
     confidence: float,
     domain: str,
     related_notes: list[str] | None = None,
+    pattern: str | None = None,
+    pattern_area: str | None = None,
 ) -> MistakeEntry:
-    """corrected=False at save time: this records that the tutor flagged and
+    """`pattern`: the recurring error pattern this mistake is an instance
+    of, if any (decisions.md #81). The mistake is then also recorded as an
+    occurrence of that pattern, in `pattern_area` (default: the mistake's
+    domain), creating the pattern if it's new.
+
+    corrected=False at save time: this records that the tutor flagged and
     explained the mistake, not that the learner has since demonstrated they
     understand it. record_evidence flips it once a later `correct`/
     `correct_with_application` observation is graded for the same concept
@@ -108,8 +123,74 @@ def save_mistake(
         confidence=confidence,
         related_notes=related_notes or [],
     )
-    store.insert_mistake(entry)
+    mistake_id = store.insert_mistake(entry)
+    if pattern:
+        record_pattern(
+            area=pattern_area or domain,
+            name=pattern,
+            example=entry.explanation,
+            related_concepts=[concept],
+            _mistake_id=mistake_id,
+        )
     return entry
+
+
+def record_pattern(
+    area: str,
+    name: str,
+    example: str,
+    correction: str | None = None,
+    kind: PatternKind | None = None,
+    related_concepts: list[str] | None = None,
+    session_id: str | None = None,
+    source: str = "session",
+    _mistake_id: int | None = None,
+) -> Pattern:
+    """Records one occurrence of a recurring error pattern (decisions.md
+    #81), creating the pattern if it's new. `area` is the skill (`english`,
+    `linux`, `python`, or a vault domain), `name` a short label for the
+    pattern, `example` what actually happened this time. `kind` fills an
+    empty kind only; change it with update_pattern. A Resolved pattern that
+    shows up again becomes Active."""
+    now = datetime.now(UTC)
+    pattern_id = store.upsert_pattern(area, name, source, now, kind=kind, related_concepts=related_concepts)
+    store.insert_occurrence(
+        pattern_id,
+        now,
+        example[:MAX_EXPLANATION_CHARS],
+        source,
+        correction=(correction or "")[:MAX_EXPLANATION_CHARS],
+        session_id=session_id,
+        mistake_id=_mistake_id,
+    )
+    return _one_pattern(area, name)
+
+
+def update_pattern(
+    area: str,
+    name: str,
+    status: PatternStatus | None = None,
+    kind: PatternKind | None = None,
+    diagnosis: str | None = None,
+) -> Pattern:
+    """Sets a pattern's status (active / watching / resolved: resolved after
+    2 clean sessions in a row), kind, or diagnosis (decisions.md #81).
+    Raises ValueError for an unknown pattern."""
+    if not store.update_pattern(area, name, datetime.now(UTC), status=status, kind=kind, diagnosis=diagnosis):
+        raise ValueError(f"No pattern {name!r} in area {area!r}; record it first with record_pattern.")
+    return _one_pattern(area, name)
+
+
+def list_patterns(area: str | None = None, status: PatternStatus | None = None) -> list[Pattern]:
+    """Recurring error patterns, most recently seen first, optionally for
+    one area and/or status (decisions.md #81)."""
+    return store.query_patterns(area=area, status=status)
+
+
+def _one_pattern(area: str, name: str) -> Pattern:
+    return next(
+        p for p in store.query_patterns(area=area) if p.name.lower() == name.lower()
+    )
 
 
 def search_mistakes(query: str, limit: int = 10) -> list[MistakeEntry]:
