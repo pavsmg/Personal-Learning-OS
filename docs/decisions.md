@@ -82,6 +82,8 @@ initial build.
 
 **Status:** Decided (2026-08-11) — built as Milestone 11, after the voice
 MVP (Milestones 8–9) as planned. See #24 for the implementation record.
+**Superseded by #77 (2026-12-18):** MCP is now the main interface, and
+voice one client among several.
 
 ---
 
@@ -2055,6 +2057,13 @@ test made real API calls and wrote fabricated evidence into the live
 suite now accept `tool_choice` to match the real signature they stand in
 for.
 
+
+**Update (2026-12-18, #76):** the backend no longer runs the grading
+pass. The rubric is unchanged and now lives in the tutor skill
+(`skills/learning-os-tutor/references/grading.md`); the tutor that ran the
+session grades it (an agent, or the text/voice client's own model via
+`clients/grading.py`) and hands the grades to `finish_session(session_id,
+grades)`, which records them.
 ---
 
 ## 45. `estimate_mastery` reports absence of evidence as absence, not as a score
@@ -4369,7 +4378,8 @@ over an empty conversation. Only `save_mistake` recorded anything.
    `learning_os/clients/` (#77), and a test checks that no backend module
    imports them or the OpenAI SDK.
 
-**Status:** Decided (2026-12-18). Supersedes the backend-side grading call
+**Status:** Decided and built (2026-12-18) on branch `agent-first`. 15
+tools registered. Supersedes the backend-side grading call
 in #44 (the rubric and the evidence it produces are unchanged; who runs
 it moves) and the career module's LLM calls. #64's fix (persist voice
 mistakes inside the turn) still stands, but it now belongs to the voice
@@ -4401,8 +4411,9 @@ of them, with no special standing:
 They all use the same tools and the same tutoring rules; none has logic
 the others lack.
 
-**Status:** Decided (2026-12-18). Supersedes #4: MCP is the main
-interface, not a secondary one. Milestones 8–11 stay as built history.
+**Status:** Decided and built (2026-12-18) on branch `agent-first`.
+Supersedes #4: MCP is the main interface, not a secondary one. Milestones
+8–11 stay as built history.
 
 ---
 
@@ -4424,7 +4435,10 @@ skills (`.agents/skills/` in the vault).
 chat and voice clients build their system prompts and grading pass from
 these same files, so every client tutors the same way.
 
-**Status:** Decided (2026-12-18).
+**Status:** Decided and built (2026-12-18) on branch `agent-first`. The
+rules were lightly reworded to suit any harness (no "spoken-style text
+session"; rule 3 says "the session plan's domain"); not yet confirmed in a
+real session.
 
 ---
 
@@ -4438,4 +4452,4 @@ available tools.
 **Decision** (user decision, 2026-12-18): remove both, with their stubs
 and docs. A tool is registered only once it works.
 
-**Status:** Decided (2026-12-18).
+**Status:** Decided and built (2026-12-18) on branch `agent-first`.

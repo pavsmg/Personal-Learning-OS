@@ -26,8 +26,50 @@ re-deriving scope from `vision.md`/`architecture.md` each time.
 
 ## Where to resume
 
+**Agent-first, 2026-12-18 (decisions.md #76–#79), branch `agent-first`
+(stacked on `study-next-naming`), rebased onto `master` after
+`drop-technicity` merged, not pushed.** Technicity stays dropped (#75):
+the tutor skill's rubric has no technicity score, and `GRADER_VERSION`
+is `session_grading/v4`. The user's decisions:
+the agent is the bridge between the model and this repo; the backend
+never calls a model; voice is one client among several; the tutoring
+rules are an agent skill; broken tools go. Scoped commits:
+- #79: `get_learning_statistics` and `retrieve_vocabulary` (stubs that
+  only raised) removed.
+- #77: `conversation/` and `realtime/` moved to `learning_os/clients/`
+  (`chat.py`, `voice/`), with `llm_client`, `debug_output`,
+  `serialization`; entry points keep their names.
+- #76: `finish_session(session_id, grades)` records the tutor's grades;
+  without grades the session closes ungraded (ledger: `pending` with
+  `finished_at`). The grading model call and backfill moved to
+  `clients/`. Career tools became `get_cv_strengths` (data only);
+  `learning-os-career` removed. 15 tools now.
+- #78: `skills/learning-os-tutor/` (SKILL.md + tutoring, grading, career
+  references) is the only copy of the rules; the clients build their
+  prompts from it. `tests/test_agent_boundary.py` fails if a backend
+  module imports a client or a model SDK.
+- Docs: architecture.md has the role map (Reader / Advisor / Recorder /
+  tutor skill / clients) as a diagram; README, AGENTS.md, CLAUDE.md,
+  tools.md, mcp.md, roadmap.md, vision.md updated.
+
+`uv run pytest`: 322 passed, 1 skipped. **Not yet done:** no real agent
+session has run through MCP with the skill (the first real test: connect
+Claude Code per README, study a topic, check `finish_session` recorded
+grades). The chat and voice prompts now come from the skill, with lightly
+reworded rules: worth one real session each. Open questions: #64's
+mistake persistence is now the voice client's job; Milestone 12 (a second
+provider) now only concerns the clients. The parked
+`language-curriculum-from-vault` branch (#74) will conflict with this one
+in `sessions/service.py` and the docs when either merges.
+
+**"Two kinds of what to study next", 2026-12-18, branch
+`study-next-naming`, not pushed.** Names recorded in `architecture.md`:
+the robots list **notes to write** (vault PR #7, merged); this repo says
+**due for review** and **not practised yet**. Backlog item ticked.
+
 **Technicity dropped, 2026-12-18 (decisions.md #75), branch
-`drop-technicity` off `master`, committed, not pushed.** Robot overlap
+`drop-technicity`, merged into local `master` 2026-12-18, not yet
+pushed.** Robot overlap
 plan, Priority 3, first user decision: `technicity:` is dropped on notes
 and on answers rather than given to a robot (no note carried it, no code
 read it, no session ever recorded the answer grade). Removed

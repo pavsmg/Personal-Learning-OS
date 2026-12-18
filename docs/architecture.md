@@ -1,5 +1,62 @@
 # Architecture
 
+## Agent-first: the agent tutors, this repo remembers
+
+`decisions.md` #76–#78. An AI agent (Claude Code, Codex, Hermes, or any
+harness that speaks MCP) is the bridge between the model and this repo:
+it talks with the learner, decides how to teach, and judges how the
+learner did. This repo is its memory: it reads the vault, plans what to
+study, and records what the learner knows. **The backend never calls a
+model.** Whatever needs judgment comes back through a tool.
+
+```mermaid
+flowchart TB
+    learner([The learner])
+
+    subgraph clients["Clients: the only code that runs a model"]
+        agent["Agent harnesses<br/>Claude Code · Codex · Hermes<br/><i>the main way in</i>"]
+        chat["Text client<br/>learning-os-chat"]
+        voice["Voice client<br/>learning-os-voice"]
+    end
+
+    skill[["Tutor skill<br/>skills/learning-os-tutor/<br/>how to tutor · how to grade · career"]]
+
+    subgraph backend["Backend tools (learning_os): never calls a model"]
+        direction LR
+        reader["1 · Reader<br/>search_notes · get_note · related_notes<br/>get_curriculum · get_language_profile"]
+        advisor["2 · Advisor<br/>create_session · recommend_review<br/>estimate_mastery · get_learning_profile<br/>get_cv_strengths"]
+        recorder["3 · Recorder<br/>save_mistake · finish_session<br/>search_mistakes · get_recent_mistakes"]
+    end
+
+    vault[("Obsidian vault<br/>+ its robots (#70)<br/><i>read-only here</i>")]
+    db[("mistakes.db<br/>mistakes · evidence · sessions")]
+
+    learner <--> agent & chat & voice
+    skill -. read by .-> agent & chat & voice
+    agent -- "MCP (learning-os-mcp)" --> backend
+    chat & voice -- "in-process (tools_interface)" --> backend
+    reader --> vault
+    advisor --> vault & db
+    recorder --> db
+```
+
+How each part contributes to the one goal, **keeping a true record of
+what the learner knows**:
+
+| Part | Job | Where |
+|---|---|---|
+| **Reader** | Finds what to teach from: the vault's notes, its knowledge tree and syllabi, the language curricula. Never writes the vault (#70). | `retrieval/`, `language/` |
+| **Advisor** | Decides what's worth studying: plans a session (concepts, where to start), lists what's **due for review**, estimates mastery, lists CV strengths. | `sessions/` (planning), `mistakes/` (scheduling, mastery), `career/` |
+| **Recorder** | Keeps the record: each mistake as it's corrected, and the tutor's grades when a session closes. Without it nothing is learned about the learner. | `mistakes/` (store, evidence), `sessions/` (`finish_session`) |
+| **Tutor skill** | Tells whoever tutors how: the session workflow, rules 1–11, the grading rubric, career wording. The only copy (#78). | `skills/learning-os-tutor/` |
+| **Clients** | Talk with the learner through a model, and hand results back through the tools. Agents are the main way in; the text and voice loops are two more, with no special standing (#77). | agents over `mcp_server/`; `clients/` |
+
+A study session, whoever runs it: `create_session` → tutor by the skill's
+rules, calling `save_mistake` at every correction → grade each planned
+concept by the skill's rubric → `finish_session(session_id, grades)`.
+The text and voice clients have no agent behind them, so they ask their
+own model for the grades (`clients/grading.py`) before that last call.
+
 ## The backend owns the logic, the model doesn't
 
 The AI model's job is conversation, reasoning, explanation, adapting tone,
@@ -10,7 +67,10 @@ provider-independent logic.
 
 This is the principle that makes provider resilience (below) achievable at
 all: swapping the LLM only ever touches the conversational layer, never the
-business logic underneath it.
+business logic underneath it. Since #76 the line is sharper: the backend
+doesn't call a model at all, so the model and the harness around it can be
+anything that speaks MCP; `tests/test_agent_boundary.py` checks that no
+backend module imports a client or a model SDK.
 
 ## Modular architecture
 
@@ -44,18 +104,19 @@ The list above is the intended decomposition, not a directory listing. What
 | knowledge retrieval | `retrieval/` (search, graph, typed relations) |
 | error/mistake retrieval, memory | `mistakes/` (SQLite store, scheduling, archives) |
 | session planning | `sessions/` (planner, lifecycle) |
-| evaluation | `sessions/grading.py` (end-of-session evidence grading) |
-| real-time conversation | `realtime/` (OpenAI Realtime) and `conversation/` (text) |
+| evaluation | the tutor grades (the skill's `references/grading.md`); `sessions/grading.py` records the grades as evidence; the text and voice clients' grading pass is `clients/grading.py` |
+| real-time conversation | `clients/voice/` (OpenAI Realtime) and `clients/chat.py` (text) |
 | language-lab module | `language/` (adapter + importer) |
 
-Plus packages the original list didn't anticipate: `career/` (CV/job-fit
-coaching), and the two contract/transport layers — `tools_interface/` (the
+Plus packages the original list didn't anticipate: `career/` (CV strengths
+as data), `clients/` (the only code that calls a model), and the two
+contract/transport layers — `tools_interface/` (the
 registry every surface calls through) and `mcp_server/` (stdio MCP
 transport). A `classification/` package (domain inference that wrote into
 the vault) existed from #51 to #69 and was removed by #70.
 
-Still unbuilt from the list: question generation (it lives in the tutoring
-prompt's rules, not a module), sync, transcription as its own module (it's
+Still unbuilt from the list: question generation (it lives in the tutor
+skill's rules, not a module), sync, transcription as its own module (it's
 a Realtime API setting today), and conversation analysis beyond grading.
 
 `AGENTS.md` at the repo root carries the same layout in short form.

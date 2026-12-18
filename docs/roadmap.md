@@ -4,7 +4,18 @@ Status: **Milestone 11 of 12 complete.** This is the intended build order;
 steps 1–11 below have been built, tested, and validated against real data.
 Step 12 is **blocked**, not merely next: it needs a second provider's API
 key, which isn't available yet. Work since step 11 has gone into hardening
-what exists (`decisions.md` #58–#66), not into new steps.
+what exists and settling the boundary with the vault's robots
+(`decisions.md` #58–#73), not into new steps.
+
+**Re-centred on agents (2026-12-18, `decisions.md` #76–#79).** The build
+order below put voice first and MCP late (#4); in hindsight that skipped a
+step. The first thing this project has to be is a tool that reliably keeps
+track of what the learner knows, usable from any agent. So: the agent is
+the tutor and the bridge to the model, and this repo is its memory (#76);
+MCP is the main way in, and the text and voice loops are two clients among
+several (#77); the tutoring rules are an agent skill (#78). Steps 1–11
+stay as built history. What comes next is in `milestones.md`'s "Where to
+resume" and `backlog.md`, not new numbered steps here.
 See `milestones.md` for the detailed, checkable task breakdown of each
 step below, and its "Where to resume" section for exactly what to pick up
 next.

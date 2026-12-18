@@ -1,21 +1,44 @@
 # Exposing the backend via MCP
 
-**Built — `roadmap.md` step 11 / Milestone 11.** `uv run learning-os-mcp`
-starts a stdio MCP server (`mcp_server/server.py`) exposing the backend to
-secondary AI clients (Claude Desktop, Claude Code, Cursor, future local
-models) instead of each needing a bespoke integration — consistent with the
-modular-architecture and provider-resilience principles in
-`architecture.md`.
+**The main way in** (`decisions.md` #77). `uv run learning-os-mcp` starts a
+stdio MCP server (`mcp_server/server.py`) that exposes every backend tool
+to agent harnesses: Claude Code, Codex, Hermes, Claude Desktop, or anything
+else that speaks MCP. Built as Milestone 11.
 
-## Why it exists
+## Why it matters
 
-The value is for *secondary*, non-voice clients ("what did I get wrong on
-graph algorithms last week," asked from Claude Desktop). It adds nothing to
-the voice loop itself: the OpenAI Realtime API's function calling doesn't go
-through MCP, so `realtime/loop.py` talks to `tools_interface` directly.
+The agent is the tutor; this repo is its memory (`decisions.md` #76). An
+agent connected over MCP, with the tutor skill (`skills/learning-os-tutor/`)
+loaded, runs a whole study session: it plans with `create_session`, tutors
+by the skill's rules, records every correction with `save_mistake`, grades
+the session by the skill's rubric, and closes it with
+`finish_session(session_id, grades)`. It can also answer "what did I get
+wrong on graph algorithms last week?" or "what should I review?" from the
+same tools.
 
-That's also why it was built late rather than early — worth having, not
-worth having before the voice loop worked.
+Decision #4 originally treated MCP as a later addition for "secondary,
+non-voice clients". #77 reverses that: the text and voice loops are now
+two clients among several, and they reach the tools in-process
+(`clients/chat.py`, `clients/voice/loop.py`) only because they run inside
+this repo; the Realtime API's function calling doesn't go through MCP.
+
+## Connecting an agent
+
+The server needs to run from `backend/` (it reads `backend/.env` for
+`VAULT_PATH`). For Claude Code:
+
+```sh
+claude mcp add learning-os -- uv --directory /path/to/Personal-Learning-OS/backend run learning-os-mcp
+```
+
+Other harnesses take the same command and arguments in their MCP server
+config. Then make the tutor skill visible to the harness, e.g. by linking
+`skills/learning-os-tutor/` into `~/.claude/skills/` (Claude Code) or
+`~/.agents/skills/` (Codex and others).
+
+Sessions are kept in the server process while it runs, and also in the
+session ledger in `mistakes.db`, so `finish_session` still works if the
+server restarted between planning and closing a session.
 
 ## How it's built
 
@@ -23,14 +46,14 @@ A thin generic transport over the same `tools.md` contract, not a second
 interface:
 
 - It loops over `tools_interface.TOOLS` and registers every entry. There
-  are no per-tool wrappers and no business logic in this module — adding a
+  are no per-tool wrappers and no business logic in this module: adding a
   tool to the registry exposes it over MCP automatically.
 - The one piece of real logic is `_public_wrapper`, which hides
-  leading-underscore parameters (internal test-injection hooks like
-  `career/service.py`'s `_chat_fn`) from MCP's introspection, matching what
-  the registry already does for its own JSON schemas.
+  leading-underscore parameters (internal hooks like `finish_session`'s
+  `_log`) from MCP's introspection, matching what the registry already
+  does for its own JSON schemas.
 
-**MCP sees all 18 registered tools**, which is a wider surface than the
-tutor model gets — the in-session tutor is limited to the 7 tools in
-`TUTORING_TOOLS` (see `tools.md`). That's deliberate: a maintenance client
-asking about past mistakes is not the same actor as a tutor mid-lesson.
+**MCP sees all 15 registered tools**, a wider surface than the text and
+voice clients' tutoring model gets (the 7 in `TUTORING_TOOLS`, see
+`tools.md`): those clients drive the session lifecycle in code, while an
+agent drives it itself.

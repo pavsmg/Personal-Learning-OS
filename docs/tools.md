@@ -6,29 +6,34 @@ rather than a few large ones. Each function does exactly one thing — avoid
 what would make swapping providers (`architecture.md`) hard later.
 
 All of the functions below are registered in
-`tools_interface/__init__.py` (18 today). That registry is the single
-contract; text (`conversation/loop.py`), voice (`realtime/loop.py`) and MCP
-(`mcp_server/server.py`) are three transports over it, not three interfaces.
+`tools_interface/__init__.py` (15 today). That registry is the single
+contract; MCP (`mcp_server/server.py`, for agents), the text client
+(`clients/chat.py`) and the voice client (`clients/voice/loop.py`) are
+transports over it, not separate interfaces. A tool is registered only once
+it works (`decisions.md` #79).
 
-## Not every registered tool is offered to the tutor
+None of these functions calls a model (`decisions.md` #76). Where a job
+needs judgment, the caller does it and hands the result in: the tutor's
+grades go to `finish_session`, and CV wording is written from
+`get_cv_strengths`. How to tutor, grade and word things is the tutor skill
+(`skills/learning-os-tutor/`).
 
-Being in the registry does not mean the tutoring model can call it. Three
-audiences read this list, and they see different subsets:
+## Who sees which tools
 
-- **The in-session tutor (text *and* voice)** sees only the 7 names in
-  `TUTORING_TOOLS` (`conversation/prompt.py`): `search_notes`, `get_note`,
-  `related_notes`, `save_mistake`, `get_recent_mistakes`,
-  `get_language_profile`, `get_curriculum`. Text and voice share one list on
-  purpose, so the two modes can't drift into different tutors.
-- **The backend** calls the rest itself — session lifecycle, mastery
-  estimates, review scheduling, career summaries. The model never triggers
-  those and isn't told they exist.
-- **MCP clients** get all 18, because a maintenance client asking "what did
-  I get wrong last week" is a different actor from a tutor mid-lesson.
+- **Agents over MCP** see all 15. The tutor skill tells them which to use
+  when: the whole session lifecycle (`create_session` → `save_mistake` →
+  `finish_session`) is theirs to drive.
+- **The text and voice clients' tutoring model** sees only the 7 names in
+  `TUTORING_TOOLS` (`clients/tutor_prompt.py`): `search_notes`,
+  `get_note`, `related_notes`, `save_mistake`, `get_recent_mistakes`,
+  `get_language_profile`, `get_curriculum`. The client code drives the
+  session lifecycle itself (planning, grading, closing), so its model
+  never needs those. Text and voice share one list on purpose, so the two
+  can't drift into different tutors.
 
-Adding a function to the registry therefore exposes it over MCP
-immediately, but exposes it to the tutor only if you also add it to
-`TUTORING_TOOLS`.
+Adding a function to the registry therefore exposes it to agents
+immediately, but to the clients' tutoring model only if you also add it
+to `TUTORING_TOOLS`.
 
 ## Knowledge (`retrieval.md`)
 
@@ -58,9 +63,14 @@ immediately, but exposes it to the tutor only if you also add it to
 ## Sessions (`learning-engine.md`)
 
 - `create_session`
-- `finish_session` — also runs the end-of-session evidence-grading pass
-  (`decisions.md` #44), backend-orchestrated, not something the model
-  triggers or is aware of.
+- `finish_session(session_id, grades=None)` — closes the session and
+  records the tutor's grades as evidence (`decisions.md` #44, #76): one
+  grade per planned concept (outcome, quality, a rationale citing the
+  exchange, optional `response_technicity`), judged with the tutor skill's
+  rubric. A planned concept with no grade is recorded `not_reached`.
+  Without grades the session closes ungraded and can be graded by a later
+  call; once graded, later calls record nothing. Works from the session
+  ledger if the process that planned the session has restarted.
 - `summarize_session`
 
 ## Language module (delegates to `Language-Lab`, integrated in Milestone 10
@@ -72,8 +82,10 @@ immediately, but exposes it to the tutor only if you also add it to
 
 ## Career (`domain-model.md`'s learner profile, read-only)
 
-- `summarize_skills_for_cv` — turn current per-domain mastery into CV-ready
-  skill language.
-- `analyze_job_fit` — given a target job description, compare it against the
-  learner profile: which tracked strengths to foreground, which required
-  skills are gaps not yet covered by the profile.
+- `get_cv_strengths` — the concepts the learner has shown solid
+  understanding of (≥ 0.7), with their evidence and vault importance, most
+  foundational first; empty when there's nothing to claim yet. The agent
+  writes the CV lines from these, and judges job fit by comparing a job
+  description with `get_learning_profile` (tutor skill,
+  `references/career.md`). Replaced `summarize_skills_for_cv` and
+  `analyze_job_fit`, which asked a model to write (#76).
