@@ -22,25 +22,27 @@ order.
 
 ## Use it from an agent
 
-1. Register the MCP server with your harness. For Claude Code:
+For Claude Code, one script does the setup (safe to re-run):
 
-   ```sh
-   claude mcp add learning-os -- uv --directory /path/to/Personal-Learning-OS/backend run learning-os-mcp
-   ```
+```sh
+scripts/setup-agent.sh
+```
 
-   Other harnesses take the same command in their MCP config
-   (`docs/mcp.md`).
-2. Install the tutor skill, `skills/learning-os-tutor/`, where your
-   harness looks for skills, e.g. by linking it:
+It registers the `learning-os` MCP server for every directory (`claude mcp
+add --scope user`, running `uv --directory backend run learning-os-mcp`,
+which reads `backend/.env`) and links the tutor skill,
+`skills/learning-os-tutor/`, into `~/.claude/skills/`. Check with `claude
+mcp list` (it should say `learning-os: ... ✔ Connected`), then start a new
+Claude Code session and ask it to quiz you on something, or what you should
+review.
 
-   ```sh
-   ln -s /path/to/Personal-Learning-OS/skills/learning-os-tutor ~/.claude/skills/   # Claude Code
-   ln -s /path/to/Personal-Learning-OS/skills/learning-os-tutor ~/.agents/skills/   # Codex and others
-   ```
-3. Ask the agent to quiz you on something, or what you should review.
+Other harnesses take the same server command in their MCP config
+(`docs/mcp.md`) and the same skill folder wherever they load skills from
+(e.g. `~/.agents/skills/` for Codex).
 
 The skill tells the agent how to tutor, when to save a mistake, and how to
-grade the session before closing it with `finish_session`.
+grade the session before closing it with `finish_session`. Each graded
+session's rationales are written to `backend/logs/<session_id>.log`.
 
 ## Backend dev setup
 
