@@ -88,6 +88,14 @@ history is keyed on the domain string: when the robots move a note to
 another map, its earlier history stays filed under the old domain. That
 is accepted, not guarded against.
 
+Both sides suggest what to do next, so they keep different names. The
+robots' daily summary lists **notes to write**: prerequisites *missing
+from the notes* (its gap finder's "Missing prerequisites"). This backend
+suggests concepts **due for review** (weak or overdue, `recommend_review`)
+and, with no history yet, a foundational note **not practised yet** (the
+planner's blind-spot pick). Neither side calls its list "study next",
+because a gap in the notes is not a gap in what the user knows.
+
 ## Provider resilience across every component, not just conversation
 
 `Language-Lab`'s `CLAUDE.md` already has a "Provider independence"
