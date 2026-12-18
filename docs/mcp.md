@@ -24,17 +24,17 @@ this repo; the Realtime API's function calling doesn't go through MCP.
 
 ## Connecting an agent
 
-The server needs to run from `backend/` (it reads `backend/.env` for
-`VAULT_PATH`). For Claude Code:
+`scripts/setup-agent.sh` registers the server and links the tutor skill
+for Claude Code, OpenCode and Hermes Agent; README's "Use it from an
+agent" has the per-harness table. The server must run from `backend/`
+(it reads `backend/.env` for `VAULT_PATH`), which `uv --directory` does:
 
 ```sh
-claude mcp add learning-os -- uv --directory /path/to/Personal-Learning-OS/backend run learning-os-mcp
+uv --directory /path/to/Personal-Learning-OS/backend run learning-os-mcp
 ```
 
-Other harnesses take the same command and arguments in their MCP server
-config. Then make the tutor skill visible to the harness, e.g. by linking
-`skills/learning-os-tutor/` into `~/.claude/skills/` (Claude Code) or
-`~/.agents/skills/` (Codex and others).
+Any other harness takes that command in its MCP config, and the skill
+folder (`skills/learning-os-tutor/`) wherever it loads skills from.
 
 Sessions are kept in the server process while it runs, and also in the
 session ledger in `mistakes.db`, so `finish_session` still works if the

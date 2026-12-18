@@ -22,23 +22,31 @@ order.
 
 ## Use it from an agent
 
-For Claude Code, one script does the setup (safe to re-run):
+The MCP server and the tutor skill don't depend on any one harness: MCP is
+an open protocol, and the skill is a plain `SKILL.md` folder. One script
+sets them up for Claude Code, OpenCode and Hermes Agent (safe to re-run;
+it backs up any config file it edits):
 
 ```sh
-scripts/setup-agent.sh
+scripts/setup-agent.sh                  # every harness found on PATH
+scripts/setup-agent.sh claude opencode  # only these
 ```
 
-It registers the `learning-os` MCP server for every directory (`claude mcp
-add --scope user`, running `uv --directory backend run learning-os-mcp`,
-which reads `backend/.env`) and links the tutor skill,
-`skills/learning-os-tutor/`, into `~/.claude/skills/`. Check with `claude
-mcp list` (it should say `learning-os: ... ✔ Connected`), then start a new
-Claude Code session and ask it to quiz you on something, or what you should
-review.
+What it does, per harness (the server command is the same everywhere:
+`uv --directory backend run learning-os-mcp`, which reads `backend/.env`):
 
-Other harnesses take the same server command in their MCP config
-(`docs/mcp.md`) and the same skill folder wherever they load skills from
-(e.g. `~/.agents/skills/` for Codex).
+| Harness | MCP server | Tutor skill |
+|---|---|---|
+| Claude Code | `claude mcp add --scope user learning-os` | linked into `~/.claude/skills/` |
+| OpenCode | `opencode mcp add --global learning-os` (in `~/.config/opencode/opencode.json`, under `mcp.servers`) | linked into `~/.config/opencode/skills/` (OpenCode also reads `~/.claude/skills/`) |
+| Hermes Agent | added under `mcp_servers` in `~/.hermes/config.yaml` | linked into `~/.hermes/skills/` |
+
+Then start a new session in any of them and ask it to quiz you on
+something, or what you should review. Check the connection with `claude
+mcp list` or `opencode mcp list` (a running OpenCode service needs a
+restart to see a new server), or `/reload mcp` inside a Hermes session.
+Any other MCP harness takes the same server command in its own config, and
+the same skill folder wherever it loads skills from.
 
 The skill tells the agent how to tutor, when to save a mistake, and how to
 grade the session before closing it with `finish_session`. Each graded
@@ -143,5 +151,6 @@ uv run pytest tests/test_main.py -v    # one file
 - [`docs/backlog.md`](docs/backlog.md) — post-MVP work: pending
   real-conversation validations and unscoped improvement ideas
 - [`docs/decisions.md`](docs/decisions.md) — ADR log
-- [`AGENTS.md`](AGENTS.md) — short working rules for coding agents
+- [`AGENTS.md`](AGENTS.md) — the instructions for any agent working on this
+  repo, whatever the harness (`CLAUDE.md` only imports it)
   (package layout, what to read before changing what)
