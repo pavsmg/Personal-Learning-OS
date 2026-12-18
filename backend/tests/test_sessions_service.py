@@ -285,6 +285,21 @@ def test_finish_session_grades_an_omitted_concept_not_reached(tmp_path, monkeypa
     assert all(outcomes[concept] == "not_reached" for concept in plan.concepts[1:])
 
 
+def test_an_agents_grades_are_written_to_the_sessions_log(tmp_path, monkeypatch):
+    """An agent passes no log; the rationale must still be kept (#44)."""
+    plan = _gradient_descent_session(tmp_path, monkeypatch, max_concepts=1)
+    from learning_os import session_log
+
+    monkeypatch.setattr(session_log, "LOG_DIR", tmp_path / "logs")
+    grades = [{"concept": plan.concepts[0], "outcome": "partial", "quality": 0.7, "rationale": "named it, missed why"}]
+
+    finish_session(plan.session_id, grades=grades)
+
+    text = (tmp_path / "logs" / f"{plan.session_id}.log").read_text(encoding="utf-8")
+    assert "GRADES HANDED IN" in text
+    assert f"GRADE: {plan.concepts[0]} -> partial (named it, missed why)" in text
+
+
 def test_finish_session_works_from_the_ledger_after_a_restart(tmp_path, monkeypatch):
     """An agent's MCP server can restart mid-session; the plan is then read
     back from the session ledger (#63) instead of process memory."""

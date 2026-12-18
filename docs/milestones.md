@@ -26,6 +26,28 @@ re-deriving scope from `vision.md`/`architecture.md` each time.
 
 ## Where to resume
 
+**Agent setup, 2026-12-18, branch `agent-setup`.** Claude Code is
+connected: `scripts/setup-agent.sh` registered the `learning-os` MCP
+server at user scope (`claude mcp list`: ✔ Connected) and linked the tutor
+skill into `~/.claude/skills/`. Checked over the real stdio protocol:
+15 tools listed, `search_notes("TCP")` finds the vault's TCP note,
+`recommend_review` answers "Turkish alphabet". Fixed on the way:
+`finish_session` without a caller log (any agent) now writes the grades
+and rationales to `logs/<session_id>.log`. `uv run pytest`: 323 passed, 1
+skipped. Then extended to every harness (user decision: skills and MCP
+server must not depend on the harness): the script also sets up OpenCode
+(`opencode mcp add --global`; skill in `~/.config/opencode/skills/`) and
+Hermes (entry under `mcp_servers` in `~/.hermes/config.yaml`; skill in
+`~/.hermes/skills/`), done on this machine. Not verified live: OpenCode's
+running `opencode serve` predates the change (restart it, then `opencode
+mcp list`), and the Hermes launcher is broken (`~/.hermes/hermes-agent` is
+missing) until Hermes is reinstalled. `AGENTS.md` is now the only
+instruction file; `CLAUDE.md` just imports it (`@AGENTS.md`), since
+OpenCode and Hermes read `AGENTS.md` first. **Next:** the first real agent
+session, in a fresh Claude Code session: study one topic, then check `get_recent_mistakes`,
+`uv run learning-os-observations list --session <id>` and
+`recommend_review`.
+
 **Agent-first, 2026-12-18 (decisions.md #76–#79), branch `agent-first`
 (stacked on `study-next-naming`), rebased onto `master` after
 `drop-technicity` merged, not pushed.** Technicity stays dropped (#75):

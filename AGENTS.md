@@ -1,5 +1,10 @@
 # AGENTS.md
 
+The instructions for every agent working in this repository, whatever the
+harness: Claude Code reads this file through `CLAUDE.md`'s import, and
+Codex, OpenCode and Hermes read it directly. Keep it the only copy: put
+nothing in `CLAUDE.md` that other harnesses should also know.
+
 ## Project
 
 Personal Learning OS is a local Python backend that is a learning coach's
@@ -11,13 +16,28 @@ tutoring with the tutor skill in `skills/learning-os-tutor/`. The text and
 voice loops in `learning_os/clients/` are two more clients of the same
 tools (ADR #76-#78).
 
-Milestones 1-11 are complete. Milestone 12, evaluating a second realtime
-provider without changing durable data or the tool contract, is blocked until
-a second provider API key is available. Do not work out of the documented
-roadmap order without user approval. Work since Milestone 11 has been
-hardening and settling the boundary with the vault's robots, logged in
-`docs/decisions.md` #58-#79, so the ADR numbers run ahead of the milestone
+See `docs/vision.md` for the full picture.
+
+## Current State
+
+Milestones 1-11 are complete, and the project was re-centred on agents
+(ADR #76-#79, 2026-12-18): MCP is the main way in, the backend plans, reads
+and records but never calls a model, and voice is one client among
+several. Work since Milestone 11 has been hardening, settling the boundary
+with the vault's robots (#58-#73), dropping technicity (#75) and the
+agent-first turn (#76-#79), so the ADR numbers run ahead of the milestone
 numbers.
+
+- Milestone 12, evaluating a second provider without changing durable data
+  or the tool contract, is blocked until a second provider API key is
+  available. It now only concerns the clients.
+- The voice client still can't persist mistakes in practice: ADR #22
+  documents the gap and #64 decides the fix (persist inside the turn, now
+  the voice client's job), not yet built.
+- `docs/roadmap.md` has the build order and `docs/milestones.md` the
+  checkable tasks. Do not work out of the documented order without user
+  approval. Post-MVP work (prompt-rule refinements pending a real session,
+  unscoped planner and architecture ideas) lives in `docs/backlog.md`.
 
 ## Start And Finish Every Session
 
@@ -29,8 +49,10 @@ numbers.
    and `docs/learning-engine.md`; retrieval work requires `docs/retrieval.md`;
    new learning mechanisms require `docs/pedagogy.md`.
 3. Read `docs/decisions.md` for previous rationale. Record every nontrivial
-   design choice there at the time it is made, using Context / Decision /
-   Status. Update a proposal's status rather than leaving it stale.
+   choice there (a library, a provider, a schema shape, a build-order
+   change) at the time it is made, not reconstructed afterward, as a dated
+   entry with Context / Decision / Status. Update an existing entry's
+   status (Proposed → Decided, or superseded) rather than leaving it stale.
 4. Update `docs/milestones.md`'s **Where to resume** at the end of the
    session, including short documentation-only sessions. Keep post-MVP work
    and pending live validation in `docs/backlog.md`, not milestones.
@@ -44,7 +66,13 @@ numbers.
   `finish_session(session_id, grades)`. Code that calls a model lives only
   in `learning_os/clients/`; `tests/test_agent_boundary.py` enforces it.
 - The tutoring rules and grading rubric live only in the tutor skill
-  (ADR #78). Change them there; the clients read the same files.
+  (ADR #78). Change them there; the clients read the same files. They are
+  learning mechanisms: check a change against `docs/pedagogy.md`.
+- Read `docs/architecture.md` before writing backend code: its "backend
+  owns the logic" and provider-resilience principles shape how modules are
+  structured from the start, not retrofitted later. `docs/tools.md` is the
+  contract between the model and the backend; keep each function
+  single-purpose rather than growing "god functions".
 - Keep provider-specific API, auth, and configuration details isolated. The
   stable `tools_interface` contract and durable data must not depend on an LLM,
   voice, transcription, embedding, or search provider.
@@ -112,7 +140,7 @@ numbers.
 Run backend commands from `backend/` with `uv`:
 
 ```sh
-uv run pytest                              # 323 tests (1 skips until the vault has syllabi), offline
+uv run pytest                              # 324 tests (1 skips until the vault has syllabi), offline
 uv run pytest tests/test_some_area.py -v
 uv run learning-os                         # health/status HTTP only, no tools
 uv run learning-os-mcp                     # stdio, exposes all 15 tools to agents
