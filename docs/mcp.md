@@ -53,7 +53,7 @@ interface:
   `_log`) from MCP's introspection, matching what the registry already
   does for its own JSON schemas.
 
-**MCP sees all 15 registered tools**, a wider surface than the text and
+**MCP sees all 18 registered tools**, a wider surface than the text and
 voice clients' tutoring model gets (the 7 in `TUTORING_TOOLS`, see
 `tools.md`): those clients drive the session lifecycle in code, while an
 agent drives it itself.

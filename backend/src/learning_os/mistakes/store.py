@@ -4,7 +4,7 @@ from datetime import datetime
 
 from learning_os.config import get_settings
 from learning_os.mistakes import archive
-from learning_os.mistakes.models import Evidence, EvidenceReview, MistakeEntry
+from learning_os.mistakes.models import Evidence, EvidenceReview, MistakeEntry, Pattern, PatternOccurrence
 
 # decisions.md #63: versioned schema. Fresh databases get the full
 # constraints below; databases created before this entry keep their
@@ -16,7 +16,10 @@ from learning_os.mistakes.models import Evidence, EvidenceReview, MistakeEntry
 # version is now actually *compared* before migrating rather than merely
 # stamped, so raising this number is what makes an existing database pick
 # up the new indexes on its next connection.
-SCHEMA_VERSION = 2
+#
+# decisions.md #81: bumped to 3 for the patterns tables, which an existing
+# database gains on its next connection (every statement is IF NOT EXISTS).
+SCHEMA_VERSION = 3
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS mistakes (
@@ -133,6 +136,47 @@ CREATE TABLE IF NOT EXISTS evidence_reviews (
 );
 """
 
+# decisions.md #81: recurring error patterns and each time one shows up.
+# Times seen / last seen are computed from occurrences, never stored. An
+# occurrence may point at the `mistakes` row it is (save_mistake(pattern=)),
+# which is how patterns link to mistakes without changing that table.
+PATTERNS_SCHEMA = (
+    """
+    CREATE TABLE IF NOT EXISTS patterns (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        area TEXT NOT NULL CHECK (length(area) > 0),
+        name TEXT NOT NULL CHECK (length(name) > 0),
+        kind TEXT CHECK (kind IS NULL OR kind IN ('knowledge', 'habit', 'transfer', 'fluency')),
+        status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'watching', 'resolved')),
+        diagnosis TEXT NOT NULL DEFAULT '',
+        related_concepts TEXT NOT NULL DEFAULT '[]',
+        source TEXT NOT NULL CHECK (length(source) > 0),
+        created_at TEXT NOT NULL CHECK (length(created_at) > 0),
+        updated_at TEXT NOT NULL CHECK (length(updated_at) > 0)
+    );
+    """,
+    """
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_patterns_area_name
+        ON patterns (area COLLATE NOCASE, name COLLATE NOCASE);
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS pattern_occurrences (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        pattern_id INTEGER NOT NULL REFERENCES patterns (id),
+        timestamp TEXT NOT NULL CHECK (length(timestamp) > 0),
+        example TEXT NOT NULL CHECK (length(example) > 0),
+        correction TEXT NOT NULL DEFAULT '',
+        source TEXT NOT NULL CHECK (length(source) > 0),
+        session_id TEXT,
+        mistake_id INTEGER REFERENCES mistakes (id)
+    );
+    """,
+    """
+    CREATE INDEX IF NOT EXISTS idx_pattern_occurrences_pattern
+        ON pattern_occurrences (pattern_id, timestamp DESC);
+    """,
+)
+
 REVIEWED_QUALITY = 1.0  # a human correction carries full certainty by construction
 
 
@@ -158,6 +202,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
     conn.execute(SESSIONS_SCHEMA)
     conn.execute(REVIEWS_SCHEMA)
     for statement in LOOKUP_INDEXES:
+        conn.execute(statement)
+    for statement in PATTERNS_SCHEMA:
         conn.execute(statement)
     conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
@@ -217,9 +263,11 @@ def _row_to_review(row: sqlite3.Row) -> EvidenceReview:
     )
 
 
-def insert_mistake(entry: MistakeEntry) -> None:
+def insert_mistake(entry: MistakeEntry) -> int:
+    """Returns the new row's id (decisions.md #81: a pattern occurrence can
+    point at it)."""
     with _connect() as conn:
-        conn.execute(
+        cursor = conn.execute(
             """
             INSERT INTO mistakes
                 (domain, concept, explanation, category, severity, timestamp, corrected, confidence, related_notes)
@@ -241,6 +289,26 @@ def insert_mistake(entry: MistakeEntry) -> None:
     # Every write path in the system funnels through here, so this is the one
     # place the export and backups can be kept honest (decisions.md #46).
     archive.after_write(query_mistakes(), get_settings().db_path)
+    return int(cursor.lastrowid)
+
+
+def delete_mistakes(domain: str, concepts: list[str]) -> int:
+    """decisions.md #81: removes the rows the old language import wrote
+    as fake concepts. Matches (domain, concept) case-insensitively; returns
+    how many rows went."""
+    if not concepts:
+        return 0
+    placeholders = ", ".join("?" for _ in concepts)
+    with _connect() as conn:
+        cursor = conn.execute(
+            f"DELETE FROM mistakes WHERE domain = ? COLLATE NOCASE "
+            f"AND lower(concept) IN ({placeholders})",
+            (domain, *[c.lower() for c in concepts]),
+        )
+        deleted = cursor.rowcount
+    if deleted:
+        archive.after_write(query_mistakes(), get_settings().db_path)
+    return deleted
 
 
 def query_mistakes(
@@ -592,3 +660,179 @@ def query_sessions(session_id: str | None = None) -> list[dict]:
         else:
             rows = conn.execute("SELECT * FROM sessions ORDER BY started_at DESC").fetchall()
     return [dict(row) | {"concepts": json.loads(row["concepts_json"])} for row in rows]
+
+
+# ---------------------------------------------------------------------------
+# decisions.md #81: error patterns
+
+
+def _pattern_row(conn: sqlite3.Connection, area: str, name: str) -> sqlite3.Row | None:
+    return conn.execute(
+        "SELECT * FROM patterns WHERE area = ? COLLATE NOCASE AND name = ? COLLATE NOCASE", (area, name)
+    ).fetchone()
+
+
+def upsert_pattern(
+    area: str,
+    name: str,
+    source: str,
+    now: datetime,
+    kind: str | None = None,
+    related_concepts: list[str] | None = None,
+) -> int:
+    """The pattern's id, creating it if it's new. On an existing pattern a
+    given kind fills an empty one (never overwrites: update_pattern does
+    that) and related concepts are merged in."""
+    with _connect() as conn:
+        row = _pattern_row(conn, area, name)
+        if row is None:
+            cursor = conn.execute(
+                """
+                INSERT INTO patterns (area, name, kind, related_concepts, source, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (area, name, kind, json.dumps(related_concepts or []), source, now.isoformat(), now.isoformat()),
+            )
+            return int(cursor.lastrowid)
+        merged = list(json.loads(row["related_concepts"]))
+        for concept in related_concepts or []:
+            if concept.lower() not in {c.lower() for c in merged}:
+                merged.append(concept)
+        conn.execute(
+            "UPDATE patterns SET kind = COALESCE(kind, ?), related_concepts = ?, updated_at = ? WHERE id = ?",
+            (kind, json.dumps(merged), now.isoformat(), row["id"]),
+        )
+        return int(row["id"])
+
+
+def insert_occurrence(
+    pattern_id: int,
+    timestamp: datetime,
+    example: str,
+    source: str,
+    correction: str = "",
+    session_id: str | None = None,
+    mistake_id: int | None = None,
+) -> None:
+    """Records one occurrence. A Resolved pattern that shows up again is
+    Active again (decisions.md #81 point 4)."""
+    with _connect() as conn:
+        conn.execute(
+            """
+            INSERT INTO pattern_occurrences
+                (pattern_id, timestamp, example, correction, source, session_id, mistake_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (pattern_id, timestamp.isoformat(), example, correction, source, session_id, mistake_id),
+        )
+        conn.execute(
+            "UPDATE patterns SET status = 'active', updated_at = ? WHERE id = ? AND status = 'resolved'",
+            (timestamp.isoformat(), pattern_id),
+        )
+    archive.after_patterns_write(query_patterns(), query_occurrences(), get_settings().db_path)
+
+
+def update_pattern(
+    area: str,
+    name: str,
+    now: datetime,
+    status: str | None = None,
+    kind: str | None = None,
+    diagnosis: str | None = None,
+    related_concepts: list[str] | None = None,
+) -> bool:
+    """Sets whichever of status, kind and diagnosis are given, and merges
+    in related concepts. False when no such pattern exists."""
+    with _connect() as conn:
+        row = _pattern_row(conn, area, name)
+        if row is None:
+            return False
+        merged = list(json.loads(row["related_concepts"]))
+        for concept in related_concepts or []:
+            if concept.lower() not in {c.lower() for c in merged}:
+                merged.append(concept)
+        conn.execute(
+            """
+            UPDATE patterns SET related_concepts = ?, status = COALESCE(?, status), kind = COALESCE(?, kind),
+                diagnosis = COALESCE(?, diagnosis), updated_at = ?
+            WHERE id = ?
+            """,
+            (json.dumps(merged), status, kind, diagnosis, now.isoformat(), row["id"]),
+        )
+    archive.after_patterns_write(query_patterns(), query_occurrences(), get_settings().db_path)
+    return True
+
+
+RECENT_EXAMPLES = 3
+
+
+def query_patterns(area: str | None = None, status: str | None = None) -> list[Pattern]:
+    clauses, params = [], []
+    if area is not None:
+        clauses.append("p.area = ? COLLATE NOCASE")
+        params.append(area)
+    if status is not None:
+        clauses.append("p.status = ?")
+        params.append(status)
+    where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    with _connect() as conn:
+        rows = conn.execute(
+            f"""
+            SELECT p.*, COUNT(o.id) AS times_seen, MAX(o.timestamp) AS last_seen
+            FROM patterns p LEFT JOIN pattern_occurrences o ON o.pattern_id = p.id
+            {where}
+            GROUP BY p.id
+            ORDER BY last_seen IS NULL, last_seen DESC, p.area, p.name
+            """,
+            params,
+        ).fetchall()
+        examples = {
+            row["id"]: [
+                r["example"]
+                for r in conn.execute(
+                    "SELECT example FROM pattern_occurrences WHERE pattern_id = ? ORDER BY timestamp DESC, id DESC LIMIT ?",
+                    (row["id"], RECENT_EXAMPLES),
+                )
+            ]
+            for row in rows
+        }
+    return [
+        Pattern(
+            area=row["area"],
+            name=row["name"],
+            kind=row["kind"],
+            status=row["status"],
+            diagnosis=row["diagnosis"],
+            related_concepts=json.loads(row["related_concepts"]),
+            source=row["source"],
+            created_at=datetime.fromisoformat(row["created_at"]),
+            updated_at=datetime.fromisoformat(row["updated_at"]),
+            times_seen=row["times_seen"],
+            last_seen=datetime.fromisoformat(row["last_seen"]) if row["last_seen"] else None,
+            recent_examples=examples[row["id"]],
+        )
+        for row in rows
+    ]
+
+
+def query_occurrences() -> list[PatternOccurrence]:
+    with _connect() as conn:
+        rows = conn.execute(
+            """
+            SELECT p.area, p.name, o.* FROM pattern_occurrences o JOIN patterns p ON p.id = o.pattern_id
+            ORDER BY o.timestamp, o.id
+            """
+        ).fetchall()
+    return [
+        PatternOccurrence(
+            area=row["area"],
+            name=row["name"],
+            timestamp=datetime.fromisoformat(row["timestamp"]),
+            example=row["example"],
+            correction=row["correction"],
+            source=row["source"],
+            session_id=row["session_id"],
+            mistake_id=row["mistake_id"],
+        )
+        for row in rows
+    ]

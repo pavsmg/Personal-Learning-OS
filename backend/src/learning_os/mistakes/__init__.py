@@ -1,17 +1,28 @@
-from learning_os.mistakes.models import Evidence, EvidenceOutcome, EvidenceReview, MasteryEstimate, MistakeEntry
+from learning_os.mistakes.models import (
+    Evidence,
+    EvidenceOutcome,
+    EvidenceReview,
+    MasteryEstimate,
+    MistakeEntry,
+    Pattern,
+    PatternOccurrence,
+)
 from learning_os.mistakes.service import (
     MAX_EXPLANATION_CHARS,
     estimate_mastery,
     get_learning_profile,
     get_recent_mistakes,
     list_observations,
+    list_patterns,
     record_evidence,
     record_evidence_review,
+    record_pattern,
     recommend_domain,
     recommend_review,
     recommend_review_scored,
     save_mistake,
     search_mistakes,
+    update_pattern,
 )
 
 __all__ = [
@@ -20,16 +31,21 @@ __all__ = [
     "EvidenceReview",
     "MasteryEstimate",
     "MistakeEntry",
+    "Pattern",
+    "PatternOccurrence",
     "MAX_EXPLANATION_CHARS",
     "estimate_mastery",
     "get_learning_profile",
     "get_recent_mistakes",
     "list_observations",
+    "list_patterns",
     "record_evidence",
     "record_evidence_review",
+    "record_pattern",
     "recommend_domain",
     "recommend_review",
     "recommend_review_scored",
     "save_mistake",
     "search_mistakes",
+    "update_pattern",
 ]

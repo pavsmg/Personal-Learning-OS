@@ -21,20 +21,47 @@ in the repo's `backend/`). Your harness may prefix their names, e.g.
 1. **Plan.** Call `create_session(topic)`, or `create_session()` with no
    topic to let the backend pick what's due for review. Keep the returned
    `session_id`, `domain`, `concepts` (the anchor first) and
-   `target_difficulty`.
+   `target_difficulty`. Then `list_patterns` for that domain: the
+   learner's recurring error patterns (rule 12).
 2. **Tutor**, following `references/tutoring.md`: ground each concept in
    the vault before quizzing on it, make the learner produce the answer,
    correct every mistake explicitly, and follow up a correct definition
    with an application question.
 3. **Record mistakes as they happen.** Every correction gets a
    `save_mistake` call in the same turn (rule 3), with the plan's `domain`
-   exactly.
+   exactly. If the slip is a known or recurring pattern, name it in
+   `pattern`; a slip that isn't about one concept goes to
+   `record_pattern` instead.
 4. **Grade at the end**, following `references/grading.md`: one grade per
    planned concept, with a rationale that cites the exchange.
 5. **Close** with `finish_session(session_id, grades)`. It returns what it
    recorded. If you can't grade (the session was cut short), call it
    without grades: the session closes ungraded, and you can grade it later
-   with the same call.
+   with the same call. Then update the patterns you watched
+   (`update_pattern`): see "Error patterns" below.
+
+## Error patterns
+
+Patterns (`docs/decisions.md` #81) are the learner's recurring slips,
+kept next to mistakes: an area (`english`, `linux`, `python`, or a vault
+domain), a name, a kind, a status and a diagnosis. Some came from the
+practice labs' `MISTAKES.md` files; from now on you record them.
+
+- **Kind** says why it recurs, and so how to respond (rule 12):
+  `knowledge`, `habit`, `transfer`, `fluency`. Leave it empty until the
+  evidence shows it; when it does (a drill answered right while the slip
+  persists means `habit`, not `knowledge`), set it with `update_pattern`
+  and say why in `diagnosis`.
+- **Status:** `active` (recurring now), `watching` (improving, still
+  being checked), `resolved` (2 clean sessions in a row where it could
+  have shown up). At the end of a session, move a pattern that came up
+  cleanly one step: active → watching, or watching → resolved once it was
+  also clean last time (check its last occurrence). Don't change a pattern
+  the session never tested. A new occurrence makes a resolved pattern
+  active again by itself.
+- **Practice outside a study session** (a Linux or Python exercise, a
+  language conversation) counts too: `list_patterns(area)` at the start,
+  `record_pattern(area, ...)` when one recurs.
 
 ## Finding notes: the tools and the files
 
@@ -69,6 +96,8 @@ both, for different jobs (`docs/decisions.md` #80):
   `get_learning_profile` for everything. `null` means no evidence yet, not
   understood: say so rather than guess.
 - **Past mistakes:** `search_mistakes`, `get_recent_mistakes`.
+- **What do I keep getting wrong?** `list_patterns` (optionally per area
+  or status).
 - **CV lines or job fit:** follow `references/career.md`.
 
 ## Boundaries

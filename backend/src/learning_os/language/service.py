@@ -1,7 +1,7 @@
 from typing import Any
 
 from learning_os.language.loader import language_dir, parse_practice_log, parse_roadmap
-from learning_os.mistakes import get_learning_profile
+from learning_os.mistakes import get_learning_profile, list_patterns
 
 LANGUAGES = ("english", "german", "japanese", "turkish")
 
@@ -22,6 +22,8 @@ def get_language_profile(language: str) -> dict[str, Any]:
     return {
         "language": domain,
         "mastery": [estimate.model_dump() for estimate in get_learning_profile(domain=domain)],
+        # decisions.md #81: the recurring patterns from Language-Lab and sessions.
+        "patterns": [p.model_dump(mode="json") for p in list_patterns(area=domain)],
         "recent_practice": recent_practice,
         "roadmap_status": get_curriculum(language),
     }

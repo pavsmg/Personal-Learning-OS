@@ -86,6 +86,34 @@ a one-line misconception summary for personalizing future questions, not
 a transcript fragment. Longer text is truncated on write; older rows are
 never rewritten by migration.
 
+## Error patterns (decisions.md #81)
+
+A recurring slip, distinct from a mistake on one concept: it can cut
+across topics ("assuming flag meaning transfers across commands") or not
+be a knowledge gap at all. Two tables:
+
+- `patterns`: `area` (the skill: `english`, `linux`, `python`, or a vault
+  domain; not the lab's name), `name` (unique per area, case-insensitive),
+  `kind` (`knowledge` / `habit` / `transfer` / `fluency`, or null until
+  clear), `status` (`active` / `watching` / `resolved`), `diagnosis`
+  (free text), `related_concepts` (optional note titles), `source`,
+  created/updated timestamps.
+- `pattern_occurrences`: each time it showed up: timestamp, `example`,
+  `correction`, `source`, optional `session_id`, and optional
+  `mistake_id` pointing at the `mistakes` row it is (via
+  `save_mistake(pattern=...)`). This is the link to mistakes; the
+  `mistakes` table is unchanged.
+
+Times seen, last seen and recent examples are computed from occurrences,
+never stored. A new occurrence of a resolved pattern makes it active;
+other status and kind changes are the tutor's (`update_pattern`).
+Patterns never feed mastery, review scheduling or the planner. They have
+their own export, `mistakes_patterns_export.json` (patterns without the
+computed fields, plus every occurrence). Imported from the labs'
+`MISTAKES.md` files once (`learning-os-language-import`,
+`learning-os-pattern-import`): "seen Nx" became N occurrences stamped with
+the import time, since the files keep no dates.
+
 ## Learner profile / mastery
 
 On a request like "quiz me on algorithms," the assistant retrieves the

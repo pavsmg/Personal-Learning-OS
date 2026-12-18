@@ -26,6 +26,18 @@ re-deriving scope from `vision.md`/`architecture.md` each time.
 
 ## Where to resume
 
+**Error patterns, 2026-12-18 (decisions.md #81), branch
+`error-patterns`.** Recurring slips now have their own record next to
+mistakes: tables `patterns` and `pattern_occurrences` (schema v3), tools
+`list_patterns`, `record_pattern`, `update_pattern` (18 tools now),
+`save_mistake(pattern=)` linking a mistake to a pattern, a patterns export,
+tutoring rule 12 and "Error patterns" in `SKILL.md`. The labs'
+`MISTAKES.md` files were imported into the live store (6 english, 8
+linux, 3 python, kinds empty) and the 8 old English fake-concept rows
+deleted. `uv run pytest`: 338 passed, 1 skipped. **Next**: the first real
+agent session, now also checking that patterns get listed, recorded and
+moved (`list_patterns`).
+
 **Files and tools, 2026-12-18 (decisions.md #80), branch
 `skill-files-and-tools`.** Skill-only change: agents may read the vault's
 files for content and as a fallback search, but every recorded concept is
