@@ -1,4 +1,4 @@
-from learning_os.career import analyze_job_fit, summarize_skills_for_cv
+from learning_os.career import get_cv_strengths
 from learning_os.language import get_curriculum, get_language_profile
 from learning_os.mistakes import (
     estimate_mastery,
@@ -64,14 +64,11 @@ register(
 register("get_curriculum", "Fetch the curriculum/roadmap for a specific language.", get_curriculum)
 
 register(
-    "summarize_skills_for_cv",
-    "Turn current per-domain mastery into CV-ready skill language.",
-    summarize_skills_for_cv,
-)
-register(
-    "analyze_job_fit",
-    "Compare a target job description against the learner profile: strengths to foreground, gaps to close.",
-    analyze_job_fit,
+    "get_cv_strengths",
+    "Concepts the learner has demonstrated solid understanding of in tracked sessions, most foundational "
+    "first, as data for CV lines. Empty means nothing to claim yet. For job fit, compare the job's "
+    "requirements against get_learning_profile (see the tutor skill's career guidance).",
+    get_cv_strengths,
 )
 
 __all__ = ["TOOLS", "Tool", "call_tool"]

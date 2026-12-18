@@ -1,4 +1,4 @@
-from learning_os.career.models import JobFitAnalysis
-from learning_os.career.service import analyze_job_fit, summarize_skills_for_cv
+from learning_os.career.models import CvStrength
+from learning_os.career.service import STRENGTH_THRESHOLD, get_cv_strengths
 
-__all__ = ["JobFitAnalysis", "analyze_job_fit", "summarize_skills_for_cv"]
+__all__ = ["STRENGTH_THRESHOLD", "CvStrength", "get_cv_strengths"]
