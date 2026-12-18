@@ -4489,3 +4489,62 @@ already takes the domain from the plan.
 
 **Status:** Decided and written into the skill (2026-12-18). Not yet seen
 in a real agent session.
+
+---
+
+## 81. Error patterns get their own record, next to mistakes
+
+**Context:** The user's practice labs keep error *patterns*, not single
+mistakes: Language-Lab's `languages/<lang>/MISTAKES.md` and the Linux lab's
+(`pavsmg/linux-practice-lab`) `MISTAKES.md` and `PYTHON_MISTAKES.md`, each
+entry `**pattern** (seen Nx) — description. Status: Active/Watching/
+Resolved`, maintained in place. Many cut across topics ("assuming flag
+meaning transfers across commands", "invented phrasal verbs by blending
+real ones"), some are not knowledge gaps at all (the lab diagnosed
+"relative vs absolute paths" as a habit under load: 4/4 on a drill, still
+slipping mid-command), and each has a history and a life cycle. This repo
+had nowhere to put them: `learning-os-language-import` flattened each
+English pattern into one fake `mistakes` row with the pattern as its
+`concept`, losing count and status and polluting mastery, review and the
+planner with "concepts" that are no vault note; the Linux lab wasn't
+imported at all.
+
+**Decision** (user decisions, 2026-12-18):
+
+1. **Patterns live in this repo**, in `mistakes.db` next to mistakes: they
+   describe the learner, not the material (#70). The labs' `MISTAKES.md`
+   files are imported once and become history; from now on agents record
+   patterns through the tools.
+2. **Two tables.** `patterns`: area (the skill: `english`, `linux`,
+   `python`, ...; not the lab's name), name, kind, status, diagnosis,
+   related concepts (optional note titles), source. `pattern_occurrences`:
+   each time it shows up, with example, correction, source, and optionally
+   the session and the mistake it belongs to. Times seen and last seen are
+   computed from occurrences, never hand-edited.
+3. **Four kinds**, by why the mistake keeps happening, because each calls
+   for a different response: `knowledge` (doesn't know the rule: explain
+   and retest), `habit` (knows it, slips under load: build a check into
+   the routine, watch it under load; don't re-teach), `transfer` (carries
+   a rule over from elsewhere, another command or language: contrast the
+   two contexts), `fluency` (nothing wrong, just effortful: practice
+   volume, never counted against mastery). The kind may be empty until
+   the evidence shows it, and may change as the diagnosis does.
+4. **Status** is Active / Watching / Resolved, set by the agent with the
+   labs' rule (Resolved after 2 clean sessions in a row). A new occurrence
+   of a Resolved pattern makes it Active again.
+5. **Linked to mistakes through the occurrence:** `save_mistake(...,
+   pattern=...)` saves the mistake and records an occurrence pointing at
+   it, so the `mistakes` table keeps its schema.
+6. **Tools:** `list_patterns(area, status)`, `record_pattern(...)` (creates
+   or adds an occurrence), `update_pattern(...)` (status, kind, diagnosis),
+   and `save_mistake`'s optional `pattern`. Patterns never feed mastery
+   scores; the tutor skill uses them to watch for and respond to slips.
+7. **The old English rows go:** the fake concept rows the language import
+   wrote into `mistakes` are deleted once their patterns are imported (no
+   backup, user decision).
+
+The Linux lab tests Linux, shell and programming skills by raw practice;
+the user plans to rename it (e.g. `hands-on-cs-lab`). Pattern areas name
+the skill, so the rename changes only the occurrences' source text.
+
+**Status:** Decided (2026-12-18); building on branch `error-patterns`.
