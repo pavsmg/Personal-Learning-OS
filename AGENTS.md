@@ -28,9 +28,9 @@ with the vault's robots (#58-#73), dropping technicity (#75) and the
 agent-first turn (#76-#79), so the ADR numbers run ahead of the milestone
 numbers.
 
-- Milestone 12, evaluating a second provider without changing durable data
-  or the tool contract, is blocked until a second provider API key is
-  available. It now only concerns the clients.
+- Milestone 12 (a second provider) is superseded (ADR #83): the model is
+  the harness's choice and the backend calls none. Moving the text and
+  voice clients off OpenAI is an optional backlog item.
 - The voice client still can't persist mistakes in practice: ADR #22
   documents the gap and #64 decides the fix (persist inside the turn, now
   the voice client's job), not yet built.

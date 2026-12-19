@@ -7,9 +7,9 @@ agent (Claude Code, Codex, Hermes or any harness that speaks MCP) using
 these tools and the tutor skill; this repo's own text and voice loops are
 two more clients of the same tools (`docs/decisions.md` #76–#78).
 
-**Status: build in progress — Milestones 1–11 complete; Milestone 12
-(additional AI providers) is blocked on not having a second provider's API
-key.** Work since Milestone 11 has been hardening and settling the
+**Status: Milestones 1–11 complete; Milestone 12 (additional AI
+providers) superseded, since the model is now the harness's choice
+(`docs/decisions.md` #83).** Work since Milestone 11 has been hardening and settling the
 boundary with the vault's own maintenance robots rather than new
 milestones (`docs/decisions.md` #58–#79). The vault's robots own its
 structure; this project only reads the vault (#70). Since #76 the backend

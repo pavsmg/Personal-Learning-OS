@@ -26,6 +26,12 @@ re-deriving scope from `vision.md`/`architecture.md` each time.
 
 ## Where to resume
 
+**Milestone 12 superseded, 2026-12-18 (decisions.md #83), on `master`,
+docs only.** The model is the harness's choice; the backend calls none
+(#76), so the milestone's question holds by construction. Another
+provider for the text and voice clients is parked in `backlog.md`.
+**Next**: the first real agent session.
+
 **Search plurals, 2026-12-18 (decisions.md #82), branch
 `search-plurals`.** `search_notes` now treats a plural as its singular
 (`_singular` in `retrieval/index.py`, applied to notes and queries):
@@ -109,7 +115,7 @@ Claude Code per README, study a topic, check `finish_session` recorded
 grades). The chat and voice prompts now come from the skill, with lightly
 reworded rules: worth one real session each. Open questions: #64's
 mistake persistence is now the voice client's job; Milestone 12 (a second
-provider) now only concerns the clients. The parked
+provider) now only concerns the clients (later superseded, #83). The parked
 `language-curriculum-from-vault` branch (#74) will conflict with this one
 in `sessions/service.py` and the docs when either merges.
 
@@ -1214,6 +1220,14 @@ after editing its MCP config for the change to take effect):
 ---
 
 ## Milestone 12 — Additional AI providers (`roadmap.md` step 12)
+
+**Superseded (2026-12-18, `decisions.md` #83).** Written when this repo
+was the LLM app. Under the agent-first design the model is chosen in the
+harness, the backend calls none (#76), and the tools and data hold
+nothing provider-specific, so the definition of done below holds by
+construction. Moving the text and voice clients off OpenAI is an
+optional backlog item, not a milestone. The original tasks, kept for
+history:
 
 - [ ] Evaluate at least one alternative realtime voice provider, per the
   provider-resilience decision (`decisions.md` #2/#5).

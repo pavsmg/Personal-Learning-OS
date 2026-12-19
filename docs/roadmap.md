@@ -1,9 +1,9 @@
 # Roadmap
 
-Status: **Milestone 11 of 12 complete.** This is the intended build order;
-steps 1–11 below have been built, tested, and validated against real data.
-Step 12 is **blocked**, not merely next: it needs a second provider's API
-key, which isn't available yet. Work since step 11 has gone into hardening
+Status: **steps 1–11 complete; step 12 superseded** (`decisions.md` #83:
+under the agent-first design the model is the harness's choice, and the
+backend calls none). This was the intended build order; steps 1–11 below
+have been built, tested, and validated against real data. Work since step 11 has gone into hardening
 what exists and settling the boundary with the vault's robots
 (`decisions.md` #58–#73), not into new steps.
 
@@ -39,7 +39,7 @@ starts:
 10. Language coaching — once the Language-Lab integration below is actually
     figured out
 11. MCP server (`mcp.md`)
-12. Additional AI providers
+12. ~~Additional AI providers~~ (superseded by `decisions.md` #83)
 
 Text-first is deliberate: validate the learning engine and tool-calling
 loop over text before adding the complexity of realtime audio. Step 7 fits

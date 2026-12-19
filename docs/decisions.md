@@ -47,7 +47,9 @@ behind the tool contract with no durable-data coupling. Search-engine and
 embedding-engine swappability is unexercised so far (`search_notes` has
 only ever had one implementation, #12) — the principle stands as a
 constraint on new code, not yet validated by an actual swap for those two.
-Milestone 12 (a second realtime voice provider) is the next real test.
+Milestone 12 (a second realtime voice provider) was to be the next real
+test; superseded by #83: the model is now the harness's choice, and the
+backend calls none (#76).
 
 ---
 
@@ -100,8 +102,8 @@ experimentation, not a permanent commitment (see decision #2).
 
 **Status:** Decided (2026-08-11) — built as Milestones 8–9, confirmed
 working for real voice conversations. Still the only provider integrated;
-evaluating a second one is Milestone 12, currently blocked on the user
-not having a second provider's API key.
+evaluating a second one was Milestone 12, superseded by #83 (now an
+optional backlog item for the voice client).
 
 ---
 
@@ -4595,4 +4597,37 @@ complement, kernel modules, activation functions, docker containers,
 pipe, neural network), was unchanged for the rest (tcp, class, analysis,
 bus, status, series, linux, redirection, ...), and got worse for none;
 some 2nd/3rd places shuffled.
+
+---
+
+## 83. Milestone 12 is superseded: the provider is the harness's choice
+
+**Context:** Milestone 12 ("Additional AI providers", `roadmap.md` step
+12) was to evaluate a second realtime voice provider and confirm that
+switching providers needs no change to durable data or the `tools.md`
+contract: the proof of the provider-resilience rule (#2, #5). It was
+written when this repo *was* the LLM app, and had been blocked since
+2026-08-11 on a second provider's API key. Under the agent-first design
+(#76, #77) the user pointed out it no longer fits: the model is chosen
+in the harness (Claude Code, OpenCode, Hermes), which is harness
+configuration, outside this project's scope.
+
+**Decision** (user decision, 2026-12-18): Milestone 12 is closed as
+superseded, not done and not blocked.
+
+- Its real question is answered by construction: the backend never calls
+  a model (#76, enforced by `tests/test_agent_boundary.py`), and the
+  tools and the database hold nothing provider-specific. Every harness
+  connected over MCP already runs its own model against the same tools
+  and data, which is the swap the milestone wanted to demonstrate.
+- What's left is narrower: the text and voice clients in
+  `learning_os/clients/` still call OpenAI directly (Chat Completions,
+  Realtime). Moving them to another provider would be code in this repo,
+  but it's an optional feature for two secondary clients (#77), parked in
+  `backlog.md` ("Another provider for the text and voice clients"), not a
+  milestone.
+
+**Status:** Decided (2026-12-18). #2 stays as a constraint on new code
+(provider details isolated in `clients/`); #5 stays the voice client's
+provider.
 

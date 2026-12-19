@@ -1,7 +1,7 @@
 # Post-MVP Backlog
 
-`roadmap.md`'s 12-step build is done except for the blocked Milestone 12
-(`milestones.md` tracks that one). Everything here is work that doesn't
+`roadmap.md`'s 12-step build is done (Milestone 12 superseded,
+`decisions.md` #83). Everything here is work that doesn't
 fit either of the project's other trackers: things already implemented
 and tested but whose real claim is about live model behavior, not yet
 confirmed against an actual conversation; and enhancement ideas that
@@ -184,7 +184,8 @@ gets a real `decisions.md` entry and its box here is ticked.
 - [ ] **Run real text and voice sessions.** Only 13 sessions exist (all
   2026-08-17 and 08-24; 20 mistakes, 38 evidence rows). The "Pending
   real-session validation" items below wait on them.
-- [ ] Milestone 12 stays blocked until a second provider's API key exists.
+- [x] ~~Milestone 12 stays blocked until a second provider's API key
+  exists.~~ Superseded (#83); see "Parked on purpose".
 - [ ] Add `*.db-shm` to `.gitignore` (`backend/data/mistakes.db-shm` shows
   as untracked).
 
@@ -543,6 +544,14 @@ quotes 102 notes or 4/10, #65's numbers are the right ones.
   leaf `domain:` values altogether is still the vault's call (#70).
 
 ## Parked on purpose
+
+### Another provider for the text and voice clients (`decisions.md` #83)
+
+The text client (`clients/llm_client.py`, Chat Completions) and the voice
+client (`clients/voice/`, Realtime) call OpenAI directly. Moving either
+to another provider is code in `clients/` only (#2), never the tools or
+the data. Optional, and only if the user wants those clients off OpenAI:
+agents already choose their model in the harness. Was Milestone 12.
 
 ### Technicity: how technical a note, and an answer, is (`decisions.md` #68 → #75)
 

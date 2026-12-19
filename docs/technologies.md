@@ -61,8 +61,9 @@ added.
 **AI / agents**
 - Multi-agent orchestration (specialized sub-agents per domain/module,
   vs. current single conversational loop)
-- Additional LLM providers (Milestone 12, currently blocked — no
-  second-provider API key yet)
+- Additional LLM providers for the text and voice clients (optional;
+  Milestone 12 was superseded by `decisions.md` #83: for agents the model
+  is the harness's choice)
 - Alternative voice-agent providers (e.g. ElevenLabs, already
   Language-Lab's choice)
 - Local/offline embedding or LLM inference
