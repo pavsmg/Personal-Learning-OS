@@ -23,6 +23,13 @@ class Settings(BaseSettings):
     openai_realtime_noise_reduction: str = "far_field"
     db_path: Path = Path("data/mistakes.db")
     language_lab_path: Path = Path.home() / "Projects" / "Language-Lab"
+    # decisions.md #87: `learning-os-mcp --http`. The token is required
+    # (the server refuses to start without one); the public hosts are the
+    # tunnel's host names, comma-separated, e.g. "box.example.ts.net".
+    mcp_token: str | None = None
+    mcp_host: str = "127.0.0.1"
+    mcp_port: int = 8765
+    mcp_public_hosts: str = ""
 
 
 @lru_cache

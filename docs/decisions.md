@@ -4744,3 +4744,50 @@ word pairs), the first result changed for 4, each to a note matching both
 words; every exact title still finds itself. `create_session("quiz me on
 redirections in Linux")` now anchors on the redirection note.
 
+
+## 87. The MCP server can also serve HTTP, behind a token, for claude.ai and other machines
+
+**Context:** The user wants to study from the Claude phone app and from
+claude.ai in a browser, with the same tools, mistakes database and vault.
+claude.ai only reaches *remote* MCP servers (custom connectors), calling
+them from Anthropic's cloud over public HTTPS; a stdio server on the
+laptop is invisible to it. The user has an always-on home server (reached
+over SSH) and a Pro plan, which allows custom connectors. A server on the
+network can be called by anyone who finds its URL, and the tools write
+durable learning data, so it needs authentication. claude.ai's connector
+dialog takes OAuth, or fixed request headers; the request headers are a
+beta that only some organizations have, so a personal account may not see
+them.
+
+**Decision** (user decision, 2026-12-19: build the transport first, on its
+own branch):
+
+1. **`learning-os-mcp --http`** serves the same `build_server()` registry
+   over streamable HTTP (`mcp_server/http.py`); plain `learning-os-mcp`
+   stays stdio. No tool or data change: transport only, like stdio.
+2. **A required secret token**, `MCP_TOKEN` (32+ characters; the server
+   refuses to start without it), accepted two ways: an
+   `Authorization: Bearer` header, or as the first URL segment
+   (`https://host/<token>/mcp`), for clients that can't send headers.
+   Compared in constant time. The access log is off, because in the path
+   form the URL is the secret. OAuth was not chosen: it means running an
+   authorization server for one user, and a long random token in an HTTPS
+   URL is the same strength for this use.
+3. **Stateless HTTP**, so restarting the server doesn't strand a client's
+   MCP session; nothing in the tools is per-connection (study sessions are
+   in the ledger, #56).
+4. **Bound to `127.0.0.1:8765` by default** (`MCP_HOST`, `MCP_PORT`), for a
+   tunnel on the same machine to forward to. The SDK's DNS-rebinding
+   check stays on, widened to the tunnel's host names (`MCP_PUBLIC_HOSTS`).
+5. **One database:** the HTTP server runs where `mistakes.db` lives, and
+   every client (phone, browser, the laptop's harnesses) uses that one
+   server, so the record is never split across copies. Hosting it on the
+   home server, the vault clone there and the tunnel are deployment, done
+   next, not code.
+
+**Status:** Decided and built (2026-12-19, branch `remote-mcp`). Tested
+offline through the real HTTP app (token refused/accepted in both forms,
+tools listed and called, host check), and live on a local port with the
+SDK's own streamable-HTTP client (18 tools, a search, 401 without the
+token, token absent from the log). Not yet tried from claude.ai: that
+needs the deployment.
