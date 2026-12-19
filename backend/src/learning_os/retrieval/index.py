@@ -1,5 +1,6 @@
 import math
 import re
+import unicodedata
 from collections import Counter, defaultdict
 from functools import lru_cache
 from pathlib import Path
@@ -41,8 +42,17 @@ def _singular(token: str) -> str:
     return token
 
 
+def _fold(text: str) -> str:
+    """decisions.md #84: lowercase and strip accents ("Dirección" ->
+    "direccion", "ñ" -> "n"), so accented words stay whole instead of
+    splitting at the accent ("direcci" + "n"), and an unaccented query
+    still finds an accented note and the reverse."""
+    decomposed = unicodedata.normalize("NFKD", text.lower())
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+
+
 def _tokenize(text: str) -> list[str]:
-    return [_singular(token) for token in TOKEN_RE.findall(text.lower())]
+    return [_singular(token) for token in TOKEN_RE.findall(_fold(text))]
 
 
 class _SearchEntry:
@@ -148,7 +158,7 @@ class VaultIndex:
         one). EXACT_TITLE_BONUS is now true equality, not a substring
         check — the substring version gave "TCP-IP" the same bonus as
         "TCP" for query "tcp"."""
-        query_lower = query.strip().lower()
+        query_lower = _fold(query.strip())
         query_tokens = _tokenize(query_lower)
         if not query_tokens:
             return []
@@ -162,7 +172,7 @@ class VaultIndex:
                 query_tokens, entry, "body_tokens", entry.body_len, self._avg_body_len, self._body_df
             )
             tag_score = sum(TAG_WEIGHT for token in query_tokens if token in entry.tag_set)
-            exact_bonus = EXACT_TITLE_BONUS if entry.note.title.strip().lower() == query_lower else 0
+            exact_bonus = EXACT_TITLE_BONUS if _fold(entry.note.title.strip()) == query_lower else 0
 
             score = TITLE_WEIGHT * title_score + BODY_WEIGHT * body_score + tag_score + exact_bonus
             if score > 0:

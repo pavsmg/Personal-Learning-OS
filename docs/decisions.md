@@ -4631,3 +4631,40 @@ superseded, not done and not blocked.
 (provider details isolated in `clients/`); #5 stays the voice client's
 provider.
 
+---
+
+## 84. Search folds accents instead of splitting on them; embeddings stay deferred
+
+**Context:** The user asked for local embedding search working in Spanish
+and English, suspecting `search_notes` was tuned for English. Measuring
+the vault (2,097 notes: about 1,600 mostly English, 15 mostly Spanish,
+the rest too short to tell) and the search turned up a plain bug: the
+tokenizer kept only `a-z`, so an accented word split at the accent
+("dirección" → `direcci` + `n`), and the lone `n` matched noise.
+"dirección", "canción" and "función de activación" all returned
+*N-grams*; "energía" returned *Reformatting a data drive*. Embeddings
+were scoped (a multilingual model on ONNX Runtime, about 200 MB on a
+nearly full disk, a #76 question about a model in the backend) and then
+dropped by the user for now: BM25 with plurals (#82) covers queries that
+use a note's words, and agents cover the rest by translating a Spanish
+question before searching and by reading files (#80).
+
+**Decision** (user decisions, 2026-12-18):
+
+- Text is folded before tokenizing (`_fold` in `retrieval/index.py`):
+  lowercased, Unicode NFKD, combining marks removed ("Dirección" →
+  "direccion", "ñ" → "n"), in notes and queries alike, and in the exact
+  title bonus. An accented query finds an unaccented note and the
+  reverse. `get_note`'s exact title lookup is unchanged.
+- Embedding search stays in the backlog ("Embedding search"), with the
+  facts found here: the model it would take, the disk it needs, and
+  #76's question still open.
+
+**Status:** Decided and built (2026-12-18, branch `search-accents`).
+Real vault, 15 queries: the four accent-broken ones no longer return
+*N-grams* noise ("dirección" → a note that says "dirección"; "energía"
+→ *diabetes*, which does; "canción", in no note, → nothing); the
+English and unaccented Spanish queries are unchanged. Still out of
+reach, by design: a Spanish question about an English note ("función de
+activación" for *Activation function*).
+

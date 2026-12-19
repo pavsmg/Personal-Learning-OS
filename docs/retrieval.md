@@ -90,9 +90,10 @@ first use, no external search service):
 - `search_notes` — Okapi BM25 scored separately over title and body, then
   combined. Textbook `k1`/`b` constants, not tuned against this vault.
   Started as naive keyword scoring (`decisions.md` #12) and was replaced by
-  real BM25 in `decisions.md` #36. Words are lowercased and plurals count
-  as their singular ("python module" finds *Python Modules*,
-  `decisions.md` #82); there is no further stemming and no synonyms.
+  real BM25 in `decisions.md` #36. Words are lowercased, accents are
+  folded ("dirección" = "direccion", #84) and plurals count as their
+  singular ("python module" finds *Python Modules*, #82); there is no
+  further stemming, no synonyms and no cross-language matching.
 - `get_note` — direct title lookup, case-insensitive.
 - `related_notes` — 1-hop wikilink traversal, returned in tiers rather than
   flat: mutually-linked notes first, then this note's own outgoing links,

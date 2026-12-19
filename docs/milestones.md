@@ -26,6 +26,12 @@ re-deriving scope from `vision.md`/`architecture.md` each time.
 
 ## Where to resume
 
+**Search accents, 2026-12-18 (decisions.md #84), branch
+`search-accents`.** `search_notes` folds accents instead of splitting on
+them ("dirección" no longer returns *N-grams*). Embedding search was
+scoped and dropped for now; its facts are in the backlog entry. `uv run
+pytest`: 346 passed, 1 skipped. **Next**: the first real agent session.
+
 **Milestone 12 superseded, 2026-12-18 (decisions.md #83), on `master`,
 docs only.** The model is the harness's choice; the backend calls none
 (#76), so the milestone's question holds by construction. Another

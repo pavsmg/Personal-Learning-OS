@@ -485,7 +485,12 @@ quotes 102 notes or 4/10, #65's numbers are the right ones.
   isolated from the tool contract and durable data; (3) agents that can
   read files already search the vault their own way (#80), so measure
   how often lexical search misses in real sessions (the "Report misses"
-  lines) before building it. (2026-12-18)
+  lines) before building it. (2026-12-18) Scoped once and dropped for
+  now (#84): the candidate was `multilingual-e5-small` (118 MB int8 ONNX,
+  about 100 languages, Spanish questions finding English notes) on ONNX
+  Runtime (no PyTorch), blended with BM25; about 200 MB on disk, an
+  estimated 10-20 min to embed the vault once on this machine's 2-core
+  Celeron, then incremental.
 - [ ] **Replace raw in-degree in `most_important()` with transitive
   `requires` depth** (`decisions.md` #62). The tradeoff #37 logged — raw
   in-degree conflating "foundational" with "generic and overused" — is now
