@@ -1,0 +1,9 @@
+# The image needs only the backend and, for the test stage, the skill.
+*
+!backend/pyproject.toml
+!backend/uv.lock
+!backend/src
+!backend/tests
+!skills
+**/__pycache__
+**/.pytest_cache

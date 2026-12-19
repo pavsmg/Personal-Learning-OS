@@ -180,3 +180,14 @@ so when the robots move a note, its old history stays under the old
 domain. Inheritance logic lives only in the vault; this project never
 re-derives the tree.
 
+
+## When the vault changes
+
+The vault index, the knowledge tree and the syllabus index are built on
+first use and cached, keyed by the vault's path and its git HEAD commit
+(`retrieval/freshness.py`, `decisions.md` #88). When the vault moves to a
+new commit (a pull on the home server, a robot's commit on the laptop),
+the next tool call rebuilds them; between commits they're reused. A vault
+that isn't a git checkout is cached for the life of the process.
+Uncommitted edits don't change the commit, so a long-running server sees
+them only after a commit or a restart.

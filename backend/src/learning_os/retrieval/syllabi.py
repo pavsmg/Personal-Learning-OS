@@ -25,9 +25,9 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from functools import lru_cache
 from pathlib import Path
 
+from learning_os.retrieval.freshness import per_vault_version
 from learning_os.retrieval.loader import parse_frontmatter
 from learning_os.retrieval.vault_rules import load_vault_rules
 
@@ -185,7 +185,7 @@ class SyllabusIndex:
 EMPTY_INDEX = SyllabusIndex(syllabi={}, by_path={}, by_stem={})
 
 
-@lru_cache
+@per_vault_version  # decisions.md #88
 def get_syllabus_index(vault_path: Path) -> SyllabusIndex:
     directory = vault_path / load_vault_rules(vault_path).syllabus_dir
     if not directory.is_dir():

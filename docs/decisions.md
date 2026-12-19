@@ -4791,3 +4791,57 @@ tools listed and called, host check), and live on a local port with the
 SDK's own streamable-HTTP client (18 tools, a search, 401 without the
 token, token absent from the log). Not yet tried from claude.ai: that
 needs the deployment.
+
+## 88. The home-server deployment: Docker, Tailscale Funnel, and a vault index that follows the vault
+
+**Context:** #87 made the server reachable over HTTP; this is where it
+runs. The user's home server (Ubuntu 26.04, a 2-core Celeron, 3 GB RAM)
+already runs Docker CE for other services, including personal data
+(Immich), and the user asked for the learning-os services to be isolated
+so that someone getting in through the MCP endpoint can't reach the rest
+of the machine. claude.ai calls connectors from Anthropic's cloud, so the
+server needs a public HTTPS address. Building it showed one more gap: the
+vault index, knowledge tree and syllabus index are cached for the life of
+the process, keyed only by the vault path. A harness's stdio server lives
+for one session, so that never mattered; the HTTP server lives for weeks
+while its vault clone is pulled, and would keep serving the vault as it
+was at startup.
+
+**Decision** (user decisions, 2026-12-19: Docker for isolation, Tailscale
+over Cloudflare):
+
+1. **Three containers in one Compose project** (`deploy/compose.yml`):
+   `tailscale` (Funnel, the only way in), `mcp` (the server) and
+   `vault-sync` (clones the vault and fast-forwards it every 15 minutes).
+   All read-only filesystems, all capabilities dropped, no privilege
+   escalation, memory and process limits; `mcp` and `vault-sync` as a
+   non-root user. `mcp` sits on an internal network with **no internet
+   access**: the backend calls no model (#76), so it needs none, and a
+   compromised server can't download tools or send data out. The vault is
+   mounted read-only in `mcp`; the GitHub deploy key (read-only on GitHub,
+   host keys pinned) lives only in `vault-sync`. No port is opened on the
+   host.
+2. **Tailscale Funnel**, not Cloudflare Tunnel: no domain to buy, and
+   TLS ends on the server rather than at a provider that could read the
+   token and the notes. Userspace networking, so the container needs no
+   tun device or NET_ADMIN.
+3. **The image runs the offline suite** (`deploy/Dockerfile`, a `test`
+   stage the runtime stage depends on), so a failing test stops a deploy.
+4. **The vault caches follow the vault's git commit**
+   (`retrieval/freshness.py`): `get_vault_index`, `get_knowledge_tree`
+   and `get_syllabus_index` are keyed by the vault path *and* its HEAD
+   commit, read from `.git` without a git binary, and keep one entry. A
+   vault that isn't a git checkout behaves as before.
+5. **The database moves to the server once** (a SQLite backup copy, then
+   the laptop's file is renamed), and the laptop's Claude Code connects to
+   the server over HTTP. Its JSON exports and rotating backup stay in the
+   server's data volume rather than being committed; copying them out is
+   a documented command.
+
+**Status:** Decided and built (2026-12-19, branch `docker-deploy`); steps
+in `docs/deploy.md`. The vault-cache change is tested (373 passed, 1
+skipped). The images and the compose file were *not* built or run here
+(Docker on the laptop needs sudo); `docker compose config` validates the
+file. To be confirmed on the server: the build, the Tailscale container
+under these restrictions, and a session from claude.ai. Language-Lab
+isn't deployed yet.

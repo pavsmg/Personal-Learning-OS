@@ -2,9 +2,9 @@ import math
 import re
 import unicodedata
 from collections import Counter, defaultdict
-from functools import lru_cache
 from pathlib import Path
 
+from learning_os.retrieval.freshness import per_vault_version
 from learning_os.retrieval.loader import load_vault
 from learning_os.retrieval.models import Note, NoteSummary
 
@@ -250,6 +250,6 @@ class VaultIndex:
         return NoteSummary(title=note.title, snippet=snippet, tags=note.tags)
 
 
-@lru_cache
+@per_vault_version  # decisions.md #88
 def get_vault_index(vault_path: Path) -> VaultIndex:
     return VaultIndex(load_vault(vault_path))

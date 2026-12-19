@@ -134,6 +134,8 @@ numbers.
 - `skills/learning-os-tutor/`: the tutor skill (session workflow, tutoring
   rules, grading rubric, career guidance) for agents and clients.
 - `backend/src/learning_os/language/`: Language-Lab adapter/importer.
+- `deploy/`: the home-server deployment (Dockerfile, Compose with
+  Tailscale Funnel and vault sync; `docs/deploy.md`, ADR #88).
 - `backend/tests/`: offline test suite; real-vault tests skip when the vault
   is unavailable.
 
@@ -142,7 +144,7 @@ numbers.
 Run backend commands from `backend/` with `uv`:
 
 ```sh
-uv run pytest                              # 367 tests (1 skips until the vault has syllabi), offline
+uv run pytest                              # 374 tests (1 skips until the vault has syllabi), offline
 uv run pytest tests/test_some_area.py -v
 uv run learning-os                         # health/status HTTP only, no tools
 uv run learning-os-mcp                     # stdio, exposes all 18 tools to agents

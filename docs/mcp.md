@@ -67,6 +67,8 @@ Every request carries the token, one of two ways:
 
 Run the HTTP server where `mistakes.db` lives, and point every client at
 it: two servers would mean two databases and a split record.
+`docs/deploy.md` is the full setup on a home server: Docker, Tailscale
+Funnel, the vault kept in sync, the claude.ai connector.
 
 ## How it's built
 
