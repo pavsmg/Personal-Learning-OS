@@ -340,5 +340,50 @@
     "session_id": "07545e25-69f3-468e-ae74-e5b4fe565bc7",
     "source": "session_grading",
     "timestamp": "2026-08-18T04:58:46.664939Z"
+  },
+  {
+    "concept": "Input Output Redirection and Pipes",
+    "domain": "linux",
+    "outcome": "partial",
+    "quality": 0.8,
+    "session_id": "3dbe59b0-7f42-4049-bf99-e48810033a09",
+    "source": "session_grading",
+    "timestamp": "2026-12-19T01:58:24.215251Z"
+  },
+  {
+    "concept": "Linux Shell Basics",
+    "domain": "linux",
+    "outcome": "not_reached",
+    "quality": 0.95,
+    "session_id": "3dbe59b0-7f42-4049-bf99-e48810033a09",
+    "source": "session_grading",
+    "timestamp": "2026-12-19T01:58:24.215251Z"
+  },
+  {
+    "concept": "Navigation Basics",
+    "domain": "linux",
+    "outcome": "not_reached",
+    "quality": 0.95,
+    "session_id": "3dbe59b0-7f42-4049-bf99-e48810033a09",
+    "source": "session_grading",
+    "timestamp": "2026-12-19T01:58:24.215251Z"
+  },
+  {
+    "concept": "Shell Pipeline",
+    "domain": "linux",
+    "outcome": "not_reached",
+    "quality": 0.95,
+    "session_id": "3dbe59b0-7f42-4049-bf99-e48810033a09",
+    "source": "session_grading",
+    "timestamp": "2026-12-19T01:58:24.215251Z"
+  },
+  {
+    "concept": "sudo",
+    "domain": "linux",
+    "outcome": "not_reached",
+    "quality": 0.95,
+    "session_id": "3dbe59b0-7f42-4049-bf99-e48810033a09",
+    "source": "session_grading",
+    "timestamp": "2026-12-19T01:58:24.215251Z"
   }
 ]

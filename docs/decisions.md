@@ -4668,3 +4668,37 @@ English and unaccented Spanish queries are unchanged. Still out of
 reach, by design: a Spanish question about an English note ("función de
 activación" for *Activation function*).
 
+---
+
+## 85. Mistake explanations: 400 characters, and the agent is told
+
+**Context:** #63 set the user's rule that mistake descriptions stay short
+(never a transcript fragment) and implemented it as
+`MAX_EXPLANATION_CHARS = 280`, a number chosen while building, not by the
+user. The first real agent session (2026-12-19) showed the cost: the
+agent wrote good explanations of about 400 characters (what the learner
+wrote, why it's wrong, the right command), and the backend cut them
+silently mid-word ("…only appears on th"). Nothing told the agent the
+limit: not the tool description, not the skill. The rule was set when
+this repo's own model wrote explanations from prompts written here; now
+an agent writes them.
+
+**Decision** (user decision, 2026-12-19): keep the rule, raise the number,
+and tell the agent.
+
+- The limit is 400 characters, for mistake explanations and pattern
+  occurrences' examples and corrections alike.
+- It is stated in the tool schema: the `explanation`, `example` and
+  `correction` parameters carry a description with the limit, so every
+  harness shows it. Not as a hard `maxLength`: the MCP server validates
+  arguments against the schema, so that would reject long text instead
+  of storing it (the stricter option, not chosen).
+- Text over the limit is still cut, as a backstop, at the last word
+  boundary that fits, with an ellipsis (`shorten` in
+  `mistakes/service.py`); never mid-word.
+- The skill's step 3 says the same in one line.
+
+Old rows are not rewritten.
+
+**Status:** Decided and built (2026-12-19, branch `explanation-limit`).
+

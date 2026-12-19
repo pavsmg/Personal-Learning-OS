@@ -183,6 +183,16 @@
     {
       "area": "linux",
       "correction": "",
+      "example": "Asked to append stdout and discard stderr, wrote `ls /etc >> out.txt, &2 > /dev/null`. Put a comma between the two redirections (they are just space-separated, with no operator). Also wrote `&2 >` instead of `2>`: the fd number goes directly before `>`, and `&` only appears on th",
+      "mistake_id": 21,
+      "name": "combining multiple redirections on one command",
+      "session_id": null,
+      "source": "session",
+      "timestamp": "2026-12-19T01:54:53.389988Z"
+    },
+    {
+      "area": "linux",
+      "correction": "",
       "example": "passes unquoted wildcards (`*.log`) and lets the shell expand them before the command sees them, instead of quoting or letting the tool's own pattern matching handle it.",
       "mistake_id": null,
       "name": "quoting/glob patterns",
@@ -438,7 +448,7 @@
       ],
       "source": "linux-practice-lab",
       "status": "active",
-      "updated_at": "2026-12-18T23:21:00.117654Z"
+      "updated_at": "2026-12-19T01:54:53.389988Z"
     },
     {
       "area": "linux",

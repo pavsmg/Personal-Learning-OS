@@ -29,7 +29,9 @@ in the repo's `backend/`). Your harness may prefix their names, e.g.
    with an application question.
 3. **Record mistakes as they happen.** Every correction gets a
    `save_mistake` call in the same turn (rule 3), with the plan's `domain`
-   exactly. If the slip is a known or recurring pattern, name it in
+   exactly. Keep `explanation` to one or two short sentences, under 400
+   characters: what the learner did, why it's wrong, the right form. If
+   the slip is a known or recurring pattern, name it in
    `pattern`; a slip that isn't about one concept goes to
    `record_pattern` instead.
 4. **Grade at the end**, following `references/grading.md`: one grade per

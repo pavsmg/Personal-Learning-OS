@@ -81,10 +81,13 @@ ledger row plus one evidence row per planned concept, regardless of how
 long the conversation ran. The ledger is observability, not scoring
 input — scoring reads only mistakes, evidence, and reviews.
 
-Mistake explanations are capped at 280 characters (`MAX_EXPLANATION_CHARS`) —
+Mistake explanations are capped at 400 characters (`MAX_EXPLANATION_CHARS`,
+#85; 280 before) —
 a one-line misconception summary for personalizing future questions, not
-a transcript fragment. Longer text is truncated on write; older rows are
-never rewritten by migration.
+a transcript fragment. The limit is stated to the agent in the tool
+schema; longer text is cut on write at a word boundary, with an ellipsis,
+never mid-word. Older rows are never rewritten by migration. The same
+limit applies to a pattern occurrence's example and correction.
 
 ## Error patterns (decisions.md #81)
 

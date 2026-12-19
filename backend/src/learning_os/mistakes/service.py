@@ -1,5 +1,8 @@
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from typing import Annotated
+
+from pydantic import Field
 
 from learning_os.mistakes import store
 from learning_os.mistakes.models import (
@@ -19,8 +22,36 @@ UNTRACKED_DOMAIN = "general"
 # decisions.md #63: mistake explanations stay short by construction -- a
 # one-line misconception summary for personalizing future questions, not
 # a transcript fragment. Longer text is truncated on write (old rows are
-# grandfathered, never rewritten by migration).
-MAX_EXPLANATION_CHARS = 280
+# grandfathered, never rewritten by migration). decisions.md #85: the
+# number is 400 (was 280), stated to the agent in the tool schema, with a
+# word-boundary cut only as a backstop.
+MAX_EXPLANATION_CHARS = 400
+
+ShortText = Annotated[
+    str,
+    Field(
+        description=(
+            f"One or two short sentences, at most {MAX_EXPLANATION_CHARS} characters: what the learner did, "
+            "why it's wrong, the right form. Longer text is cut."
+        )
+    ),
+]
+OptionalShortText = Annotated[
+    str | None,
+    Field(description=f"Optional; at most {MAX_EXPLANATION_CHARS} characters. Longer text is cut."),
+]
+
+
+def shorten(text: str, limit: int = MAX_EXPLANATION_CHARS) -> str:
+    """decisions.md #85: the backstop for text over the limit -- cut at
+    the last word boundary that fits and mark it with an ellipsis, never
+    mid-word."""
+    if len(text) <= limit:
+        return text
+    cut = text[: limit - 1]
+    if " " in cut:
+        cut = cut[: cut.rindex(" ")]
+    return cut.rstrip(" ,;:") + "…"
 
 # --- decisions.md #44: fixed, documented scheduling constants ---
 #
@@ -93,7 +124,7 @@ def _merge_observations(mistakes: list[MistakeEntry], evidence: list[Evidence]) 
 
 def save_mistake(
     concept: str,
-    explanation: str,
+    explanation: ShortText,
     category: str,
     severity: str,
     confidence: float,
@@ -115,7 +146,7 @@ def save_mistake(
     entry = MistakeEntry(
         domain=domain,
         concept=concept,
-        explanation=explanation[:MAX_EXPLANATION_CHARS],
+        explanation=shorten(explanation),
         category=category,
         severity=severity,
         timestamp=datetime.now(UTC),
@@ -138,8 +169,8 @@ def save_mistake(
 def record_pattern(
     area: str,
     name: str,
-    example: str,
-    correction: str | None = None,
+    example: ShortText,
+    correction: OptionalShortText = None,
     kind: PatternKind | None = None,
     related_concepts: list[str] | None = None,
     session_id: str | None = None,
@@ -157,9 +188,9 @@ def record_pattern(
     store.insert_occurrence(
         pattern_id,
         now,
-        example[:MAX_EXPLANATION_CHARS],
+        shorten(example),
         source,
-        correction=(correction or "")[:MAX_EXPLANATION_CHARS],
+        correction=shorten(correction or ""),
         session_id=session_id,
         mistake_id=_mistake_id,
     )
