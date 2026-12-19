@@ -92,8 +92,11 @@ first use, no external search service):
   Started as naive keyword scoring (`decisions.md` #12) and was replaced by
   real BM25 in `decisions.md` #36. Words are lowercased, accents are
   folded ("dirección" = "direccion", #84) and plurals count as their
-  singular ("python module" finds *Python Modules*, #82); there is no
-  further stemming, no synonyms and no cross-language matching.
+  singular ("python module" finds *Python Modules*, #82). A note's score
+  is scaled by how many of the query's content words (stopwords aside) it
+  contains, so "redirections in Linux" anchors on the redirection note,
+  not the one-word *Linux* (#86). There is no further stemming, no
+  synonyms and no cross-language matching.
 - `get_note` — direct title lookup, case-insensitive.
 - `related_notes` — 1-hop wikilink traversal, returned in tiers rather than
   flat: mutually-linked notes first, then this note's own outgoing links,

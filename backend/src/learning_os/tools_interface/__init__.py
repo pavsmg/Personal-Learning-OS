@@ -46,7 +46,8 @@ register(
     "save_mistake",
     "Record a mistake the learner just made and you corrected. If it is an instance of a recurring error "
     "pattern, name it in `pattern` (and `pattern_area` if the pattern's area differs from the domain): the "
-    "mistake is then also recorded as an occurrence of that pattern.",
+    "mistake is then also recorded as an occurrence of that pattern. Pass the session's `session_id` "
+    "when you have one.",
     save_mistake,
 )
 register(

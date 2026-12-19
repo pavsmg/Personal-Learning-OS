@@ -95,6 +95,14 @@ def test_save_mistake_with_pattern_links_the_occurrence(db):
     assert pattern.related_concepts == ["find"]
     [occurrence] = store.query_occurrences()
     assert occurrence.mistake_id is not None
+    assert occurrence.session_id is None
+
+
+def test_save_mistake_passes_the_session_to_the_occurrence(db):
+    save_mistake("find", "x", "syntax", "minor", 0.5, "linux", pattern="p", session_id="s-1")
+
+    [occurrence] = store.query_occurrences()
+    assert occurrence.session_id == "s-1"
     assert len(get_learning_profile(domain="linux")) == 1
 
 
@@ -138,3 +146,42 @@ def test_delete_mistakes_removes_only_matching_rows(db):
 def test_pattern_tools_hide_internal_parameters():
     assert "_mistake_id" not in TOOLS["record_pattern"].parameters_schema["properties"]
     assert "pattern" in TOOLS["save_mistake"].parameters_schema["properties"]
+
+
+
+# decisions.md #85: the explanation limit is stated to the agent and cuts
+# at a word boundary.
+
+
+def test_shorten_cuts_at_a_word_boundary_with_an_ellipsis():
+    from learning_os.mistakes.service import MAX_EXPLANATION_CHARS, shorten
+
+    text = "word " * 100
+    short = shorten(text)
+    assert len(short) <= MAX_EXPLANATION_CHARS
+    assert short.endswith("word…")
+    assert shorten("fits") == "fits"
+
+
+def test_save_mistake_schema_states_the_limit():
+    from learning_os.mistakes.service import MAX_EXPLANATION_CHARS
+
+    for tool, field in (("save_mistake", "explanation"), ("record_pattern", "example"), ("record_pattern", "correction")):
+        description = TOOLS[tool].parameters_schema["properties"][field]["description"]
+        assert str(MAX_EXPLANATION_CHARS) in description
+
+
+def test_mcp_accepts_text_over_the_limit_and_cuts_it(db):
+    import asyncio
+
+    from learning_os.mcp_server.server import build_server
+
+    asyncio.run(
+        build_server().call_tool(
+            "save_mistake",
+            {"concept": "c", "explanation": "long " * 200, "category": "x", "severity": "minor",
+             "confidence": 0.5, "domain": "linux"},
+        )
+    )
+    [entry] = store.query_mistakes()
+    assert entry.explanation.endswith("long…")

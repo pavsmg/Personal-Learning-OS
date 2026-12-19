@@ -26,6 +26,22 @@ re-deriving scope from `vision.md`/`architecture.md` each time.
 
 ## Where to resume
 
+**First real agent session, then the explanation limit, 2026-12-19
+(decisions.md #85), branch `explanation-limit`.** The first real agent
+session (Claude Code, linux, redirections) ran the whole loop: plan,
+`list_patterns`, quiz, two mistakes saved in-turn (one linked to the
+redirection pattern), grades, `finish_session`; the transcript showed the
+tutoring rules followed. Fixed here: explanations were cut silently at
+280 characters mid-word; now 400, stated in the tool schema, cut at a
+word boundary as a backstop. Also fixed on this branch (#86): search
+now rewards notes matching more of the query, so "redirections in Linux"
+anchors on the redirection note (31/32 test queries, was 29); and
+`save_mistake(session_id=)` puts the session on the pattern occurrence.
+Considered and kept as is (user, 2026-12-19): the
+tutor announcing a pattern check ("this tests something you've slipped on
+before") stays; rule 12 is unchanged. `uv run pytest`: 352 passed, 1
+skipped.
+
 **Search accents, 2026-12-18 (decisions.md #84), branch
 `search-accents`.** `search_notes` folds accents instead of splitting on
 them ("dirección" no longer returns *N-grams*). Embedding search was

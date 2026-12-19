@@ -278,3 +278,28 @@ def test_exact_title_bonus_ignores_accents():
     index = build_index(exact, other)
 
     assert index.search("maestria")[0].title == "Maestría"
+
+
+# decisions.md #86: a note matching more of the query's words wins over a
+# short title matching only one.
+
+
+def test_note_matching_every_word_beats_short_title_matching_the_qualifier():
+    general = make_note("Linux", body="Linux is a kernel. Linux distributions.", tags=["linux"])
+    specific = make_note(
+        "Input Output Redirection and Pipes",
+        body="Every Linux command has stdin, stdout and stderr. Redirection sends them elsewhere.",
+        tags=["linux"],
+    )
+    index = build_index(general, specific)
+
+    assert index.search("redirections in Linux")[0].title == "Input Output Redirection and Pipes"
+    assert index.search("linux")[0].title == "Linux"
+
+
+def test_stopwords_do_not_count_toward_coverage():
+    a = make_note("Gradient descent", body="optimization")
+    b = make_note("In the of", body="in the of and")
+    index = build_index(a, b)
+
+    assert index.search("gradient descent in the")[0].title == "Gradient descent"

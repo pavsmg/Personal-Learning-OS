@@ -16,7 +16,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from learning_os.mistakes import store
-from learning_os.mistakes.service import MAX_EXPLANATION_CHARS
+from learning_os.mistakes.service import shorten
 
 ENTRY_RE = re.compile(
     r"^- \*\*(?P<name>.+?)\*\* \(seen (?P<count>\d+)x\) — (?P<description>.+?)\s*"
@@ -53,7 +53,7 @@ def import_patterns(text: str, area: str, source: str) -> list[str]:
             continue
         pattern_id = store.upsert_pattern(area, entry["name"], source, now)
         for _ in range(entry["count"]):
-            store.insert_occurrence(pattern_id, now, entry["description"][:MAX_EXPLANATION_CHARS], source)
+            store.insert_occurrence(pattern_id, now, shorten(entry["description"]), source)
         store.update_pattern(area, entry["name"], now, status=entry["status"], diagnosis=entry["remark"] or None)
         existing.add(entry["name"].lower())
         created.append(entry["name"])

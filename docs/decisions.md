@@ -4668,3 +4668,79 @@ English and unaccented Spanish queries are unchanged. Still out of
 reach, by design: a Spanish question about an English note ("función de
 activación" for *Activation function*).
 
+---
+
+## 85. Mistake explanations: 400 characters, and the agent is told
+
+**Context:** #63 set the user's rule that mistake descriptions stay short
+(never a transcript fragment) and implemented it as
+`MAX_EXPLANATION_CHARS = 280`, a number chosen while building, not by the
+user. The first real agent session (2026-12-19) showed the cost: the
+agent wrote good explanations of about 400 characters (what the learner
+wrote, why it's wrong, the right command), and the backend cut them
+silently mid-word ("…only appears on th"). Nothing told the agent the
+limit: not the tool description, not the skill. The rule was set when
+this repo's own model wrote explanations from prompts written here; now
+an agent writes them.
+
+**Decision** (user decision, 2026-12-19): keep the rule, raise the number,
+and tell the agent.
+
+- The limit is 400 characters, for mistake explanations and pattern
+  occurrences' examples and corrections alike.
+- It is stated in the tool schema: the `explanation`, `example` and
+  `correction` parameters carry a description with the limit, so every
+  harness shows it. Not as a hard `maxLength`: the MCP server validates
+  arguments against the schema, so that would reject long text instead
+  of storing it (the stricter option, not chosen).
+- Text over the limit is still cut, as a backstop, at the last word
+  boundary that fits, with an ellipsis (`shorten` in
+  `mistakes/service.py`); never mid-word.
+- The skill's step 3 says the same in one line.
+
+Old rows are not rewritten.
+
+**Status:** Decided and built (2026-12-19, branch `explanation-limit`).
+
+---
+
+## 86. Search rewards matching more of the query; pattern occurrences keep their session
+
+**Context:** Two problems from the first real agent session (2026-12-19).
+(1) Asked "quiz me in redirecions in Linux", the agent called
+`create_session("redirections in Linux")` and got a plan anchored on the
+general *Linux* note; it noticed, closed that plan and re-planned on the
+exact title, but the backend should have got it right. The scores showed
+why: *Linux* matched only "linux", but its one-word title earned so much
+from BM25's length normalization (34.3) that it beat *Input Output
+Redirection and Pipes*, which matched every word (33.3). "Linux
+redirection" and "pipes in bash" failed the same way. (2) The mistake
+the agent linked to the redirection pattern produced an occurrence with
+no `session_id`, because `save_mistake` had no way to take one, so the
+"resolved after 2 clean sessions" rule (#81) couldn't count sessions.
+
+**Decision** (user decisions, 2026-12-19):
+
+1. **Coverage factor in `search_notes`:** each note's score is scaled by
+   `(1 - w) + w * coverage`, with `w = 0.5` (`COVERAGE_WEIGHT`) and
+   coverage the share of the query's content words found anywhere in the
+   note (title, body, tags). A short English and Spanish stopword list
+   (`in`, `the`, `de`, `en`, ...) is left out of coverage, not out of
+   scoring. Chosen over a weaker title-length normalization (title `b`
+   0.5), which scored the same on the test set but changes every title
+   score; the coverage factor only acts when a query has several words.
+2. **`save_mistake` takes an optional `session_id`**, passed to the
+   pattern occurrence it creates; the skill tells the agent to pass the
+   plan's `session_id` to `save_mistake` and `record_pattern`. The
+   `mistakes` table is unchanged (no session column).
+
+**Status:** Decided and built (2026-12-19, branch `explanation-limit`).
+Measured on the real vault with 32 queries, each with the note(s) it
+should find first: 29 → 31 correct ("redirections in Linux" and "Linux
+redirection" fixed; "processes in linux", "python module", "tcp",
+"dirección" and the rest unchanged). Still wrong: "pipes in bash" →
+*Bash Scripting*. Over 250 other queries (150 exact titles, 100 random
+word pairs), the first result changed for 4, each to a note matching both
+words; every exact title still finds itself. `create_session("quiz me on
+redirections in Linux")` now anchors on the redirection note.
+
