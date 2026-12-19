@@ -37,8 +37,9 @@ word boundary as a backstop. Also fixed on this branch (#86): search
 now rewards notes matching more of the query, so "redirections in Linux"
 anchors on the redirection note (31/32 test queries, was 29); and
 `save_mistake(session_id=)` puts the session on the pattern occurrence.
-**Still open:** rule 12 could say a pattern check shouldn't announce
-itself (pedagogy, the user's call). `uv run pytest`: 352 passed, 1
+Considered and kept as is (user, 2026-12-19): the
+tutor announcing a pattern check ("this tests something you've slipped on
+before") stays; rule 12 is unchanged. `uv run pytest`: 352 passed, 1
 skipped.
 
 **Search accents, 2026-12-18 (decisions.md #84), branch
