@@ -467,6 +467,24 @@ quotes 102 notes or 4/10, #65's numbers are the right ones.
   `summarize_skills_for_cv` only, not `analyze_job_fit` (job relevance,
   not vault centrality, is the right signal there). All four named
   applications of the centrality primitive are now built.
+- [ ] **Embedding search (semantic retrieval).** Lexical search (BM25 +
+  plurals, `decisions.md` #36, #82) can't find a note whose words the
+  query doesn't use: "adjective adverb" won't find *Object Complements*,
+  "how a program finds a file" won't find *Absolute and relative paths*.
+  Embeddings (a vector per note, nearest neighbours to the query's
+  vector) would, as a second signal blended with BM25 rather than a
+  replacement. Named as future work in #12 and deferred in #36. Open
+  questions before scoping it: (1) **#76** says the backend never calls a
+  model, and embedding is a model call; either a local embedding model
+  counts as computation rather than judgment (needs its own decision),
+  or the embeddings are computed outside the backend (a client, or a
+  vault robot writing an index this repo reads) and the backend only
+  does the vector math; (2) #70 deleted the last embedding code
+  (`embed_texts`, the classifier), so any provider choice must stay
+  isolated from the tool contract and durable data; (3) agents that can
+  read files already search the vault their own way (#80), so measure
+  how often lexical search misses in real sessions (the "Report misses"
+  lines) before building it. (2026-12-18)
 - [ ] **Replace raw in-degree in `most_important()` with transitive
   `requires` depth** (`decisions.md` #62). The tradeoff #37 logged — raw
   in-degree conflating "foundational" with "generic and overused" — is now
