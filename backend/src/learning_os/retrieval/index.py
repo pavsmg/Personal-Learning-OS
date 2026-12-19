@@ -17,6 +17,17 @@ SNIPPET_LENGTH = 160
 # formula instead of more hand-picked magic numbers is the point.
 BM25_K1 = 1.5
 BM25_B = 0.75
+# decisions.md #86: how much matching *more of the query's words* counts.
+# A note's score is scaled by (1 - w) + w * coverage, where coverage is the
+# share of the query's content words found anywhere in the note. Stops a
+# one-word title matching only the qualifier ("Linux" for "redirections
+# in Linux") from beating the note that matches every word.
+COVERAGE_WEIGHT = 0.5
+# Left out of coverage, so filler doesn't decide it. English and Spanish.
+STOPWORDS = frozenset(
+    "a an and at by for in of on the to with "
+    "con de del el en la las los para por un una y".split()
+)
 
 
 # decisions.md #82: words a plural rule must leave alone -- endings where a
@@ -163,6 +174,7 @@ class VaultIndex:
         if not query_tokens:
             return []
 
+        content_tokens = {t for t in query_tokens if t not in STOPWORDS} or set(query_tokens)
         scored = []
         for entry in self._entries.values():
             title_score = self._bm25_field_score(
@@ -176,6 +188,12 @@ class VaultIndex:
 
             score = TITLE_WEIGHT * title_score + BODY_WEIGHT * body_score + tag_score + exact_bonus
             if score > 0:
+                found = sum(
+                    1
+                    for t in content_tokens
+                    if t in entry.title_tokens or t in entry.body_tokens or t in entry.tag_set
+                )
+                score *= (1 - COVERAGE_WEIGHT) + COVERAGE_WEIGHT * found / len(content_tokens)
                 scored.append((score, entry.note.title.lower(), entry.note))
 
         scored.sort(key=lambda item: (-item[0], item[1]))

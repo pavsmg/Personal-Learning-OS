@@ -95,6 +95,14 @@ def test_save_mistake_with_pattern_links_the_occurrence(db):
     assert pattern.related_concepts == ["find"]
     [occurrence] = store.query_occurrences()
     assert occurrence.mistake_id is not None
+    assert occurrence.session_id is None
+
+
+def test_save_mistake_passes_the_session_to_the_occurrence(db):
+    save_mistake("find", "x", "syntax", "minor", 0.5, "linux", pattern="p", session_id="s-1")
+
+    [occurrence] = store.query_occurrences()
+    assert occurrence.session_id == "s-1"
     assert len(get_learning_profile(domain="linux")) == 1
 
 

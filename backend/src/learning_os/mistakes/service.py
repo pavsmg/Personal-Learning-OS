@@ -132,11 +132,14 @@ def save_mistake(
     related_notes: list[str] | None = None,
     pattern: str | None = None,
     pattern_area: str | None = None,
+    session_id: str | None = None,
 ) -> MistakeEntry:
     """`pattern`: the recurring error pattern this mistake is an instance
     of, if any (decisions.md #81). The mistake is then also recorded as an
     occurrence of that pattern, in `pattern_area` (default: the mistake's
-    domain), creating the pattern if it's new.
+    domain), creating the pattern if it's new. `session_id`: the session
+    it happened in, kept on that occurrence (decisions.md #86), so the
+    "resolved after 2 clean sessions" rule can count sessions.
 
     corrected=False at save time: this records that the tutor flagged and
     explained the mistake, not that the learner has since demonstrated they
@@ -161,6 +164,7 @@ def save_mistake(
             name=pattern,
             example=entry.explanation,
             related_concepts=[concept],
+            session_id=session_id,
             _mistake_id=mistake_id,
         )
     return entry

@@ -33,12 +33,13 @@ session (Claude Code, linux, redirections) ran the whole loop: plan,
 redirection pattern), grades, `finish_session`; the transcript showed the
 tutoring rules followed. Fixed here: explanations were cut silently at
 280 characters mid-word; now 400, stated in the tool schema, cut at a
-word boundary as a backstop. **Still open from that session:** (1)
-"redirections in Linux" anchors on the general *Linux* note, because the
-one-word title wins in search; (2) `save_mistake(pattern=)` leaves the
-occurrence without a `session_id`; (3) rule 12 could say a pattern check
-shouldn't announce itself (pedagogy, the user's call). `uv run pytest`:
-349 passed, 1 skipped.
+word boundary as a backstop. Also fixed on this branch (#86): search
+now rewards notes matching more of the query, so "redirections in Linux"
+anchors on the redirection note (31/32 test queries, was 29); and
+`save_mistake(session_id=)` puts the session on the pattern occurrence.
+**Still open:** rule 12 could say a pattern check shouldn't announce
+itself (pedagogy, the user's call). `uv run pytest`: 352 passed, 1
+skipped.
 
 **Search accents, 2026-12-18 (decisions.md #84), branch
 `search-accents`.** `search_notes` folds accents instead of splitting on

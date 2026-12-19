@@ -61,7 +61,7 @@ to `TUTORING_TOOLS`.
   model is never asked to call a "success" counterpart to this.
   Optional `pattern` (and `pattern_area`, default the domain): the
   mistake is also recorded as an occurrence of that error pattern
-  (`decisions.md` #81).
+  (`decisions.md` #81), carrying the optional `session_id` (#86).
 - `get_recent_mistakes`
 
 ## Error patterns (`domain-model.md`, `decisions.md` #81)

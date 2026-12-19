@@ -4702,3 +4702,45 @@ Old rows are not rewritten.
 
 **Status:** Decided and built (2026-12-19, branch `explanation-limit`).
 
+---
+
+## 86. Search rewards matching more of the query; pattern occurrences keep their session
+
+**Context:** Two problems from the first real agent session (2026-12-19).
+(1) Asked "quiz me in redirecions in Linux", the agent called
+`create_session("redirections in Linux")` and got a plan anchored on the
+general *Linux* note; it noticed, closed that plan and re-planned on the
+exact title, but the backend should have got it right. The scores showed
+why: *Linux* matched only "linux", but its one-word title earned so much
+from BM25's length normalization (34.3) that it beat *Input Output
+Redirection and Pipes*, which matched every word (33.3). "Linux
+redirection" and "pipes in bash" failed the same way. (2) The mistake
+the agent linked to the redirection pattern produced an occurrence with
+no `session_id`, because `save_mistake` had no way to take one, so the
+"resolved after 2 clean sessions" rule (#81) couldn't count sessions.
+
+**Decision** (user decisions, 2026-12-19):
+
+1. **Coverage factor in `search_notes`:** each note's score is scaled by
+   `(1 - w) + w * coverage`, with `w = 0.5` (`COVERAGE_WEIGHT`) and
+   coverage the share of the query's content words found anywhere in the
+   note (title, body, tags). A short English and Spanish stopword list
+   (`in`, `the`, `de`, `en`, ...) is left out of coverage, not out of
+   scoring. Chosen over a weaker title-length normalization (title `b`
+   0.5), which scored the same on the test set but changes every title
+   score; the coverage factor only acts when a query has several words.
+2. **`save_mistake` takes an optional `session_id`**, passed to the
+   pattern occurrence it creates; the skill tells the agent to pass the
+   plan's `session_id` to `save_mistake` and `record_pattern`. The
+   `mistakes` table is unchanged (no session column).
+
+**Status:** Decided and built (2026-12-19, branch `explanation-limit`).
+Measured on the real vault with 32 queries, each with the note(s) it
+should find first: 29 → 31 correct ("redirections in Linux" and "Linux
+redirection" fixed; "processes in linux", "python module", "tcp",
+"dirección" and the rest unchanged). Still wrong: "pipes in bash" →
+*Bash Scripting*. Over 250 other queries (150 exact titles, 100 random
+word pairs), the first result changed for 4, each to a note matching both
+words; every exact title still finds itself. `create_session("quiz me on
+redirections in Linux")` now anchors on the redirection note.
+

@@ -33,7 +33,8 @@ in the repo's `backend/`). Your harness may prefix their names, e.g.
    characters: what the learner did, why it's wrong, the right form. If
    the slip is a known or recurring pattern, name it in
    `pattern`; a slip that isn't about one concept goes to
-   `record_pattern` instead.
+   `record_pattern` instead. Pass the plan's `session_id` to both, so the
+   pattern's history knows which session it came from.
 4. **Grade at the end**, following `references/grading.md`: one grade per
    planned concept, with a rationale that cites the exchange.
 5. **Close** with `finish_session(session_id, grades)`. It returns what it
