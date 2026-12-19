@@ -48,6 +48,11 @@ restart to see a new server), or `/reload mcp` inside a Hermes session.
 Any other MCP harness takes the same server command in its own config, and
 the same skill folder wherever it loads skills from.
 
+To use it from claude.ai (browser or phone app) or another machine, run
+`learning-os-mcp --http` on the machine that holds the database, behind a
+secret token and an HTTPS tunnel; `docs/mcp.md` "Serving over the
+network" has the settings.
+
 The skill tells the agent how to tutor, when to save a mistake, and how to
 grade the session before closing it with `finish_session`. Each graded
 session's rationales are written to `backend/logs/<session_id>.log`.
@@ -72,7 +77,7 @@ call `tools_interface` in-process.
 | Command | What it does |
 |---|---|
 | `learning-os` | FastAPI health/status service |
-| `learning-os-mcp` | stdio MCP server: all 18 tools, for agents (`docs/mcp.md`) |
+| `learning-os-mcp` | stdio MCP server: all 18 tools, for agents (`docs/mcp.md`); `--http` serves them over the network behind a token |
 | `learning-os-chat [topic]` | Text tutoring client (calls OpenAI) |
 | `learning-os-voice [topic]` | Voice tutoring client (OpenAI Realtime) |
 | `learning-os-language-import` | Import Language-Lab's `MISTAKES.md` files as error patterns |

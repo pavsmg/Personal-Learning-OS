@@ -123,8 +123,9 @@ numbers.
   the grades a session's tutor hands in.
 - `backend/src/learning_os/tools_interface/`: provider-independent registry
   and dispatch contract.
-- `backend/src/learning_os/mcp_server/`: stdio MCP transport, the main way
-  in for agents.
+- `backend/src/learning_os/mcp_server/`: the MCP transport, the main way
+  in for agents: stdio, or streamable HTTP behind a token (`http.py`,
+  ADR #87).
 - `backend/src/learning_os/career/`: CV strengths as data.
 - `backend/src/learning_os/clients/`: the clients that run a model, and the
   only code allowed to: `chat.py` (text), `voice/` (OpenAI Realtime),
@@ -141,10 +142,11 @@ numbers.
 Run backend commands from `backend/` with `uv`:
 
 ```sh
-uv run pytest                              # 353 tests (1 skips until the vault has syllabi), offline
+uv run pytest                              # 367 tests (1 skips until the vault has syllabi), offline
 uv run pytest tests/test_some_area.py -v
 uv run learning-os                         # health/status HTTP only, no tools
 uv run learning-os-mcp                     # stdio, exposes all 18 tools to agents
+uv run learning-os-mcp --http              # the same over HTTP; needs MCP_TOKEN in .env
 uv run learning-os-chat --debug [topic]    # text client (needs OPENAI_API_KEY)
 uv run learning-os-voice --debug [topic]   # voice client (needs OPENAI_API_KEY)
 ```

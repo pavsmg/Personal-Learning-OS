@@ -34,8 +34,25 @@ def build_server() -> MCPServer:
     return server
 
 
-def run() -> None:
-    build_server().run(transport="stdio")
+def run(argv: list[str] | None = None) -> None:
+    """`learning-os-mcp` serves stdio, for a harness on this machine;
+    `learning-os-mcp --http` serves the network, behind a token
+    (decisions.md #87; settings MCP_TOKEN, MCP_HOST, MCP_PORT,
+    MCP_PUBLIC_HOSTS)."""
+    import argparse
+
+    parser = argparse.ArgumentParser(prog="learning-os-mcp", description="Personal Learning OS MCP server.")
+    parser.add_argument("--http", action="store_true", help="serve streamable HTTP instead of stdio")
+    args = parser.parse_args(argv)
+    if not args.http:
+        build_server().run(transport="stdio")
+        return
+
+    from learning_os.config import get_settings
+    from learning_os.mcp_server.http import serve
+
+    settings = get_settings()
+    serve(settings.mcp_host, settings.mcp_port, settings.mcp_token, settings.mcp_public_hosts.split(","))
 
 
 if __name__ == "__main__":
