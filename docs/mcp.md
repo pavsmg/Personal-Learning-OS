@@ -1,7 +1,8 @@
 # Exposing the backend via MCP
 
 **The main way in** (`decisions.md` #77). `uv run learning-os-mcp` starts a
-stdio MCP server (`mcp_server/server.py`) that exposes every backend tool
+stdio MCP server (or, with `--http`, a network one: see "Serving over the
+network") (`mcp_server/server.py`) that exposes every backend tool
 to agent harnesses: Claude Code, Codex, Hermes, Claude Desktop, or anything
 else that speaks MCP. Built as Milestone 11.
 
@@ -40,6 +41,33 @@ Sessions are kept in the server process while it runs, and also in the
 session ledger in `mistakes.db`, so `finish_session` still works if the
 server restarted between planning and closing a session.
 
+## Serving over the network (claude.ai, phone, other machines)
+
+`uv --directory backend run learning-os-mcp --http` serves the same tools
+over streamable HTTP at `/mcp` (`mcp_server/http.py`, `decisions.md` #87),
+for clients that can't start a local process: claude.ai on the web and in
+the phone app (as a custom connector), or a harness on another machine.
+
+Settings, in `backend/.env`:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `MCP_TOKEN` | none | Required secret, 32+ characters. Make one with `python -c "import secrets; print(secrets.token_urlsafe(32))"`. |
+| `MCP_HOST` / `MCP_PORT` | `127.0.0.1` / `8765` | Where it listens; a tunnel on the same machine forwards here. |
+| `MCP_PUBLIC_HOSTS` | empty | The tunnel's public host name(s), comma-separated; other `Host` headers are refused. |
+
+Every request carries the token, one of two ways:
+
+- a header, `Authorization: Bearer <token>`: Claude Code
+  (`claude mcp add --transport http learning-os https://host/mcp --header "Authorization: Bearer <token>"`),
+  or claude.ai where its connector dialog shows request headers;
+- the URL, `https://host/<token>/mcp`, for clients that can't send a
+  header, such as a claude.ai account without that beta. Treat that URL
+  as the password.
+
+Run the HTTP server where `mistakes.db` lives, and point every client at
+it: two servers would mean two databases and a split record.
+
 ## How it's built
 
 A thin generic transport over the same `tools.md` contract, not a second
@@ -52,6 +80,9 @@ interface:
   leading-underscore parameters (internal hooks like `finish_session`'s
   `_log`) from MCP's introspection, matching what the registry already
   does for its own JSON schemas.
+- The HTTP transport (`http.py`) adds only a token gate (plain ASGI, so
+  streamed responses aren't buffered) in front of the SDK's streamable-HTTP
+  app; the tools are the same `build_server()`.
 
 **MCP sees all 18 registered tools**, a wider surface than the text and
 voice clients' tutoring model gets (the 7 in `TUTORING_TOOLS`, see

@@ -26,6 +26,18 @@ re-deriving scope from `vision.md`/`architecture.md` each time.
 
 ## Where to resume
 
+**Remote MCP, 2026-12-19 (decisions.md #87), branch `remote-mcp`.**
+`learning-os-mcp --http` serves the 18 tools over streamable HTTP behind a
+required token (bearer header or `/<token>/mcp`), stateless, on
+`127.0.0.1:8765` by default, with the DNS-rebinding check widened to
+`MCP_PUBLIC_HOSTS`. Tested offline and live on a local port. `uv run
+pytest`: 366 passed, 1 skipped. **Next** (deployment, not code): on the
+user's home server, install uv, clone this repo and the vault
+(`pavsmg/Knowledge`, pulled on a schedule), move `mistakes.db` there once
+with a backup, run the HTTP server as a systemd service, open an HTTPS
+tunnel, then add the claude.ai custom connector, upload the tutor skill,
+and point the laptop's Claude Code at the same server.
+
 **First real agent session, then the explanation limit, 2026-12-19
 (decisions.md #85), branch `explanation-limit`.** The first real agent
 session (Claude Code, linux, redirections) ran the whole loop: plan,
