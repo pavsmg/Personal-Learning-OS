@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from learning_os.retrieval.index import VaultIndex, _singular
+from learning_os.retrieval.index import VaultIndex, _fold, _singular
 from learning_os.retrieval.models import Note
 
 
@@ -249,3 +249,32 @@ def test_singular_rules_and_protected_words():
     assert _singular("switches") == "switch"
     for word in ("class", "status", "analysis", "kudos", "bus", "tcp", "1990"):
         assert _singular(word) == word
+
+
+# decisions.md #84: accents are folded, not split on.
+
+
+def test_fold_strips_accents_and_lowercases():
+    assert _fold("Dirección") == "direccion"
+    assert _fold("Ñandú energía") == "nandu energia"
+
+
+def test_accented_query_finds_accented_note_not_single_letter_noise():
+    index = build_index(make_note("Dirección IP", body="red"), make_note("N-grams", body="n n n"))
+
+    assert index.search("dirección")[0].title == "Dirección IP"
+
+
+def test_unaccented_query_finds_accented_title_and_reverse():
+    index = build_index(make_note("Función de activación", body="relu"), make_note("Energia", body="joule"))
+
+    assert index.search("funcion de activacion")[0].title == "Función de activación"
+    assert index.search("energía")[0].title == "Energia"
+
+
+def test_exact_title_bonus_ignores_accents():
+    exact = make_note("Maestría", body="x")
+    other = make_note("Maestria avanzada y maestria", body="maestria maestria")
+    index = build_index(exact, other)
+
+    assert index.search("maestria")[0].title == "Maestría"
