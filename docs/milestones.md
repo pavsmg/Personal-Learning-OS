@@ -27,7 +27,11 @@ re-deriving scope from `vision.md`/`architecture.md` each time.
 ## Where to resume
 
 **Home-server deployment, 2026-12-19 (decisions.md #88), branch
-`docker-deploy`.** `deploy/` has the Dockerfile (tests run in the build),
+`docker-deploy`.** Deployed and reached from claude.ai: the first session
+there found that `record_pattern` and `update_pattern` always failed
+(their `name` parameter collided with `call_tool`'s own `name`, over MCP
+and the text client alike); `call_tool`'s `name` is now positional-only,
+with tests through the MCP protocol. 375 passed, 1 skipped. `deploy/` has the Dockerfile (tests run in the build),
 a Compose project with three locked-down containers (Tailscale Funnel,
 the MCP server with no internet, vault sync with the only GitHub key) and
 `docs/deploy.md` with the steps. Also: the vault caches now follow the

@@ -38,7 +38,12 @@ def register(name: str, description: str, handler: Callable[..., Any]) -> None:
     )
 
 
-def call_tool(name: str, **kwargs: Any) -> Any:
+def call_tool(name: str, /, **kwargs: Any) -> Any:
+    """Dispatch a tool by name. `name` is positional-only so a tool can
+    have its own `name` parameter (`record_pattern`, `update_pattern`):
+    without the `/`, `call_tool("record_pattern", name=...)` raised
+    "got multiple values for argument 'name'" (found in the first
+    claude.ai session, 2026-12-19)."""
     if name not in TOOLS:
         raise KeyError(f"Unknown tool: {name}")
     return TOOLS[name].handler(**kwargs)
