@@ -26,6 +26,17 @@ re-deriving scope from `vision.md`/`architecture.md` each time.
 
 ## Where to resume
 
+**Pattern recurrence, 2026-12-20 (decisions.md #89), branch
+`pattern-recurrence`.** The home-server deployment (PR #11) is merged and
+in use from claude.ai; `mistakes.db` lives on the server now (the laptop
+keeps `data/mistakes.db.moved-to-server` as a backup). Changed here: a new
+occurrence sends a *watching* pattern back to active, not only a resolved
+one; imports keep their file's status. Also untracked
+`backend/data/mistakes.db-shm`, a SQLite temp file committed by mistake,
+and ignored `*.db-shm`. `uv run pytest`: 378 passed, 1 skipped. **Next:**
+deploy it (`git pull && sudo docker compose up -d --build` on the
+server), a session from the phone.
+
 **Home-server deployment, 2026-12-19 (decisions.md #88), branch
 `docker-deploy`.** Deployed and reached from claude.ai: the first session
 there found that `record_pattern` and `update_pattern` always failed

@@ -714,8 +714,8 @@ def insert_occurrence(
     session_id: str | None = None,
     mistake_id: int | None = None,
 ) -> None:
-    """Records one occurrence. A Resolved pattern that shows up again is
-    Active again (decisions.md #81 point 4)."""
+    """Records one occurrence. A Watching or Resolved pattern that shows up
+    again is Active again (decisions.md #81 point 4, #89)."""
     with _connect() as conn:
         conn.execute(
             """
@@ -726,7 +726,7 @@ def insert_occurrence(
             (pattern_id, timestamp.isoformat(), example, correction, source, session_id, mistake_id),
         )
         conn.execute(
-            "UPDATE patterns SET status = 'active', updated_at = ? WHERE id = ? AND status = 'resolved'",
+            "UPDATE patterns SET status = 'active', updated_at = ? WHERE id = ? AND status IN ('watching', 'resolved')",
             (timestamp.isoformat(), pattern_id),
         )
     archive.after_patterns_write(query_patterns(), query_occurrences(), get_settings().db_path)

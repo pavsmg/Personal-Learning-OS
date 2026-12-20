@@ -60,8 +60,8 @@ practice labs' `MISTAKES.md` files; from now on you record them.
   have shown up). At the end of a session, move a pattern that came up
   cleanly one step: active → watching, or watching → resolved once it was
   also clean last time (check its last occurrence). Don't change a pattern
-  the session never tested. A new occurrence makes a resolved pattern
-  active again by itself.
+  the session never tested. A new occurrence makes a watching or
+  resolved pattern active again by itself.
 - **Practice outside a study session** (a Linux or Python exercise, a
   language conversation) counts too: `list_patterns(area)` at the start,
   `record_pattern(area, ...)` when one recurs.

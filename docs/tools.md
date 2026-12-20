@@ -72,8 +72,8 @@ Recurring slips, not single mistakes; never scored into mastery.
   diagnosis, times seen, last seen and recent examples, most recent first.
 - `record_pattern(area, name, example, correction=None, kind=None,
   related_concepts=None, session_id=None)` — one occurrence, creating the
-  pattern if it's new. `kind` only fills an empty kind. A resolved
-  pattern becomes active again.
+  pattern if it's new. `kind` only fills an empty kind. A watching or
+  resolved pattern becomes active again.
 - `update_pattern(area, name, status=None, kind=None, diagnosis=None,
   related_concepts=None)` — sets any of the first three and merges in
   related note titles; unknown pattern → error.

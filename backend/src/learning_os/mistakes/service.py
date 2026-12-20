@@ -185,8 +185,8 @@ def record_pattern(
     #81), creating the pattern if it's new. `area` is the skill (`english`,
     `linux`, `python`, or a vault domain), `name` a short label for the
     pattern, `example` what actually happened this time. `kind` fills an
-    empty kind only; change it with update_pattern. A Resolved pattern that
-    shows up again becomes Active."""
+    empty kind only; change it with update_pattern. A Watching or Resolved
+    pattern that shows up again becomes Active (decisions.md #89)."""
     now = datetime.now(UTC)
     pattern_id = store.upsert_pattern(area, name, source, now, kind=kind, related_concepts=related_concepts)
     store.insert_occurrence(

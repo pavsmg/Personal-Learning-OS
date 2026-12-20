@@ -64,6 +64,34 @@ def test_new_occurrence_reactivates_a_resolved_pattern(db):
     assert record_pattern("english", "a/an", "an university").status == "active"
 
 
+def test_new_occurrence_reactivates_a_watching_pattern(db):
+    """decisions.md #89: watching means "looks fixed, keep an eye on it", so a
+    recurrence sends it back to active instead of leaving it on watch."""
+    record_pattern("english", "hesitation", "restarts when explaining")
+    update_pattern("english", "hesitation", status="watching")
+
+    assert record_pattern("english", "hesitation", "restarts again").status == "active"
+
+
+def test_save_mistake_with_a_pattern_reactivates_it_too(db):
+    record_pattern("linux", "flag order", "ls file -l")
+    update_pattern("linux", "flag order", status="watching")
+
+    save_mistake("ls", "Put the flag after the file.", "procedural", "minor", 0.5, "linux", pattern="flag order")
+
+    assert list_patterns(area="linux")[0].status == "active"
+
+
+def test_importer_status_wins_over_its_own_occurrences(db, tmp_path):
+    """The importer records occurrences first and sets the file's status last,
+    so an imported Watching pattern stays watching."""
+    from learning_os.mistakes.pattern_import import import_patterns
+
+    import_patterns("- **a/an** (seen 2x) — an university. Status: Watching\n", area="english", source="lab")
+
+    assert list_patterns(area="english")[0].status == "watching"
+
+
 def test_list_patterns_filters_by_area_and_status(db):
     record_pattern("linux", "p1", "x")
     record_pattern("python", "p2", "y")

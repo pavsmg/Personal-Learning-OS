@@ -4533,7 +4533,8 @@ imported at all.
    the evidence shows it, and may change as the diagnosis does.
 4. **Status** is Active / Watching / Resolved, set by the agent with the
    labs' rule (Resolved after 2 clean sessions in a row). A new occurrence
-   of a Resolved pattern makes it Active again.
+   of a Resolved pattern makes it Active again (and, since #89, of a
+   Watching one).
 5. **Linked to mistakes through the occurrence:** `save_mistake(...,
    pattern=...)` saves the mistake and records an occurrence pointing at
    it, so the `mistakes` table keeps its schema.
@@ -4845,3 +4846,23 @@ skipped). The images and the compose file were *not* built or run here
 file. To be confirmed on the server: the build, the Tailscale container
 under these restrictions, and a session from claude.ai. Language-Lab
 isn't deployed yet.
+
+## 89. A recurrence sends a watching pattern back to active
+
+**Context:** #81 made a new occurrence reactivate only a *Resolved*
+pattern. The first English session from claude.ai (2026-12-19) recorded a
+new occurrence of "heavier hesitation when explaining complex or abstract
+ideas", which was *Watching*, and it stayed Watching. But Watching means
+"looks fixed, keep an eye on it": a recurrence is the evidence that it
+isn't fixed, and leaving it on watch would let the "resolved after 2 clean
+sessions" rule count from a session in which it recurred.
+
+**Decision** (user decision, 2026-12-20): a new occurrence makes a Watching
+or a Resolved pattern Active (`store.insert_occurrence`), whether it comes
+from `record_pattern` or from `save_mistake(pattern=...)`. Imports are
+unaffected: the importer records occurrences first and sets the file's
+status last, so an imported Watching pattern stays Watching (tested).
+The pattern recorded on 2026-12-19 is not changed retroactively; the tutor
+can set it with `update_pattern` if wanted.
+
+**Status:** Decided and built (2026-12-20, branch `pattern-recurrence`).

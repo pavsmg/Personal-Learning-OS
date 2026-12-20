@@ -108,7 +108,8 @@ be a knowledge gap at all. Two tables:
   `mistakes` table is unchanged.
 
 Times seen, last seen and recent examples are computed from occurrences,
-never stored. A new occurrence of a resolved pattern makes it active;
+never stored. A new occurrence of a watching or resolved pattern makes it
+active (`decisions.md` #89);
 other status and kind changes are the tutor's (`update_pattern`).
 Patterns never feed mastery, review scheduling or the planner. They have
 their own export, `mistakes_patterns_export.json` (patterns without the
