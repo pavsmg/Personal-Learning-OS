@@ -1,0 +1,99 @@
+# Personal Learning OS on a home server, reachable from claude.ai (web and
+# phone) through Tailscale Funnel (decisions.md #87, #88; docs/deploy.md).
+#
+#   cd deploy && cp .env.example .env   # then fill it in
+#   sudo docker compose up -d --build
+#
+#            internet (claude.ai)
+#                   │ HTTPS, Funnel
+#   ┌───────────────▼──────────────┐
+#   │ tailscale   (egress + internal)│──► Tailscale
+#   └───────────────┬──────────────┘
+#                   │ http://mcp:8765   (internal network: no internet)
+#   ┌───────────────▼──────────────┐
+#   │ mcp          vault (ro), data │
+#   └──────────────────────────────┘
+#   ┌──────────────────────────────┐
+#   │ vault-sync  (egress)  vault   │──► GitHub (deploy key, read-only)
+#   └──────────────────────────────┘
+
+name: learning-os
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: "5m", max-file: "3" }
+
+services:
+  mcp:
+    <<: *hardening
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: learning-os-mcp:local
+    environment:
+      MCP_TOKEN: ${MCP_TOKEN:?set MCP_TOKEN in deploy/.env}
+      # The tunnel forwards the public Host header; "mcp" covers a proxy
+      # that rewrites it to the service name.
+      MCP_PUBLIC_HOSTS: learning-os.${TS_TAILNET:?set TS_TAILNET in deploy/.env},mcp
+    volumes:
+      - vault:/vault:ro
+      - data:/app/backend/data
+      - logs:/app/backend/logs
+    tmpfs: [/tmp]
+    networks: [internal]
+    depends_on: [vault-sync]
+    mem_limit: 768m
+    pids_limit: 128
+
+  vault-sync:
+    <<: *hardening
+    build: ./vault-sync
+    image: learning-os-vault-sync:local
+    environment:
+      VAULT_REPO: ${VAULT_REPO:?set VAULT_REPO in deploy/.env}
+      SYNC_INTERVAL: ${SYNC_INTERVAL:-900}
+    volumes:
+      - vault:/vault
+      - ./secrets/deploy_key:/run/secrets/deploy_key:ro
+    tmpfs: [/tmp]
+    networks: [egress]
+    mem_limit: 128m
+    pids_limit: 64
+
+  tailscale:
+    <<: *hardening
+    image: tailscale/tailscale:stable
+    hostname: learning-os
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY:-}
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_SERVE_CONFIG: /config/serve.json
+      # Userspace networking: no /dev/net/tun and no NET_ADMIN needed.
+      TS_USERSPACE: "true"
+      TS_SOCKET: /tmp/tailscaled.sock
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+      - ./serve.json:/config/serve.json:ro
+    tmpfs: [/tmp]
+    networks: [internal, egress]
+    depends_on: [mcp]
+    mem_limit: 256m
+    pids_limit: 128
+
+networks:
+  # No route to the internet: the MCP server can be reached by the tunnel
+  # and can reach nothing else.
+  internal:
+    internal: true
+  egress: {}
+
+volumes:
+  vault:
+  data:
+  logs:
+  tailscale-state:

@@ -26,6 +26,21 @@ re-deriving scope from `vision.md`/`architecture.md` each time.
 
 ## Where to resume
 
+**Home-server deployment, 2026-12-19 (decisions.md #88), branch
+`docker-deploy`.** Deployed and reached from claude.ai: the first session
+there found that `record_pattern` and `update_pattern` always failed
+(their `name` parameter collided with `call_tool`'s own `name`, over MCP
+and the text client alike); `call_tool`'s `name` is now positional-only,
+with tests through the MCP protocol. 375 passed, 1 skipped. `deploy/` has the Dockerfile (tests run in the build),
+a Compose project with three locked-down containers (Tailscale Funnel,
+the MCP server with no internet, vault sync with the only GitHub key) and
+`docs/deploy.md` with the steps. Also: the vault caches now follow the
+vault's git commit, so a long-running server sees pulled notes. `uv run
+pytest`: 373 passed, 1 skipped. Not yet run: the images were never built
+here (Docker needs sudo on the laptop). **Next:** the user runs
+`docs/deploy.md` on the server (Docker CE is already there, for Immich:
+don't install Docker), then a session from the phone.
+
 **Remote MCP, 2026-12-19 (decisions.md #87), branch `remote-mcp`.**
 `learning-os-mcp --http` serves the 18 tools over streamable HTTP behind a
 required token (bearer header or `/<token>/mcp`), stateless, on

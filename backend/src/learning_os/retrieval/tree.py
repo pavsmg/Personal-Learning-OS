@@ -16,9 +16,9 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from functools import lru_cache
 from pathlib import Path
 
+from learning_os.retrieval.freshness import per_vault_version
 from learning_os.retrieval.vault_rules import load_vault_rules
 
 MAPS_FILE = "maps.json"
@@ -55,7 +55,7 @@ class KnowledgeTree:
 EMPTY_TREE = KnowledgeTree(by_path={}, by_stem={})
 
 
-@lru_cache
+@per_vault_version  # decisions.md #88
 def get_knowledge_tree(vault_path: Path) -> KnowledgeTree:
     rules = load_vault_rules(vault_path)
     try:

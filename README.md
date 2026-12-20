@@ -51,7 +51,8 @@ the same skill folder wherever it loads skills from.
 To use it from claude.ai (browser or phone app) or another machine, run
 `learning-os-mcp --http` on the machine that holds the database, behind a
 secret token and an HTTPS tunnel; `docs/mcp.md` "Serving over the
-network" has the settings.
+network" has the settings, and `docs/deploy.md` the full home-server setup
+(Docker, Tailscale Funnel).
 
 The skill tells the agent how to tutor, when to save a mistake, and how to
 grade the session before closing it with `finish_session`. Each graded

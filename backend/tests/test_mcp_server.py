@@ -1,4 +1,5 @@
 import asyncio
+import pytest
 
 from mcp.client._memory import InMemoryTransport
 from mcp.client.session import ClientSession
@@ -47,3 +48,48 @@ def test_real_protocol_call_through_surfaces_a_tool_error(tmp_path, monkeypatch)
 
     assert result.is_error is True
     assert "No vault notes found" in result.content[0].text
+
+
+async def _call_many(server, calls):
+    transport = InMemoryTransport(server)
+    async with transport as (read_stream, write_stream):
+        async with ClientSession(read_stream, write_stream) as session:
+            await session.initialize()
+            return [await session.call_tool(tool, arguments) for tool, arguments in calls]
+
+
+def test_tools_with_their_own_name_parameter_dispatch(tmp_path, monkeypatch):
+    """record_pattern and update_pattern take `name`, which once collided with
+    call_tool's own first argument ("got multiple values for argument 'name'"),
+    so every such call failed over MCP."""
+    monkeypatch.setenv("VAULT_PATH", str(tmp_path))
+    pattern = {"area": "english", "name": "crush vs crash"}
+
+    recorded, updated, listed = asyncio.run(
+        _call_many(
+            build_server(),
+            [
+                ("record_pattern", {**pattern, "example": "Said crush for crash", "kind": "knowledge"}),
+                ("update_pattern", {**pattern, "status": "watching"}),
+                ("list_patterns", {"area": "english"}),
+            ],
+        )
+    )
+
+    for result in (recorded, updated, listed):
+        assert result.is_error is not True, result.content[0].text
+    assert "crush vs crash" in listed.content[0].text
+    assert "watching" in listed.content[0].text
+
+
+def test_call_tool_takes_a_name_argument_for_the_tool():
+    from learning_os.tools_interface import call_tool
+
+    params = {
+        tool_name
+        for tool_name, tool in TOOLS.items()
+        if "name" in tool.parameters_schema.get("properties", {})
+    }
+    assert {"record_pattern", "update_pattern"} <= params
+    with pytest.raises(ValueError):  # reaches the tool (unknown pattern), not a TypeError
+        call_tool("update_pattern", area="nowhere", name="nothing", status="resolved")
