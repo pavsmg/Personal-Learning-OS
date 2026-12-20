@@ -11,6 +11,7 @@ TUTORING_TOOLS = [
     "get_recent_mistakes",
     "list_patterns",
     "record_pattern",
+    "check_pattern",
     "get_language_profile",
     "get_curriculum",
 ]

@@ -4,7 +4,14 @@ from datetime import datetime
 
 from learning_os.config import get_settings
 from learning_os.mistakes import archive
-from learning_os.mistakes.models import Evidence, EvidenceReview, MistakeEntry, Pattern, PatternOccurrence
+from learning_os.mistakes.models import (
+    Evidence,
+    EvidenceReview,
+    MistakeEntry,
+    Pattern,
+    PatternCheck,
+    PatternOccurrence,
+)
 
 # decisions.md #63: versioned schema. Fresh databases get the full
 # constraints below; databases created before this entry keep their
@@ -19,7 +26,9 @@ from learning_os.mistakes.models import Evidence, EvidenceReview, MistakeEntry, 
 #
 # decisions.md #81: bumped to 3 for the patterns tables, which an existing
 # database gains on its next connection (every statement is IF NOT EXISTS).
-SCHEMA_VERSION = 3
+#
+# decisions.md #90: bumped to 4 for pattern_checks, the same way.
+SCHEMA_VERSION = 4
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS mistakes (
@@ -174,6 +183,23 @@ PATTERNS_SCHEMA = (
     """
     CREATE INDEX IF NOT EXISTS idx_pattern_occurrences_pattern
         ON pattern_occurrences (pattern_id, timestamp DESC);
+    """,
+    # decisions.md #90: deliberate checks that came out clean. With the
+    # occurrences (the slips) they are the pattern's review history, which
+    # its memory model is computed from on read.
+    """
+    CREATE TABLE IF NOT EXISTS pattern_checks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        pattern_id INTEGER NOT NULL REFERENCES patterns (id),
+        timestamp TEXT NOT NULL CHECK (length(timestamp) > 0),
+        note TEXT NOT NULL DEFAULT '',
+        source TEXT NOT NULL CHECK (length(source) > 0),
+        session_id TEXT
+    );
+    """,
+    """
+    CREATE INDEX IF NOT EXISTS idx_pattern_checks_pattern
+        ON pattern_checks (pattern_id, timestamp DESC);
     """,
 )
 
@@ -729,7 +755,29 @@ def insert_occurrence(
             "UPDATE patterns SET status = 'active', updated_at = ? WHERE id = ? AND status IN ('watching', 'resolved')",
             (timestamp.isoformat(), pattern_id),
         )
-    archive.after_patterns_write(query_patterns(), query_occurrences(), get_settings().db_path)
+    _after_patterns_write()
+
+
+def insert_check(
+    pattern_id: int, timestamp: datetime, source: str, note: str = "", session_id: str | None = None
+) -> None:
+    """Records one clean check of a pattern (decisions.md #90)."""
+    with _connect() as conn:
+        conn.execute(
+            "INSERT INTO pattern_checks (pattern_id, timestamp, note, source, session_id) VALUES (?, ?, ?, ?, ?)",
+            (pattern_id, timestamp.isoformat(), note, source, session_id),
+        )
+    _after_patterns_write()
+
+
+def pattern_id(area: str, name: str) -> int | None:
+    with _connect() as conn:
+        row = _pattern_row(conn, area, name)
+    return None if row is None else int(row["id"])
+
+
+def _after_patterns_write() -> None:
+    archive.after_patterns_write(query_patterns(), query_occurrences(), query_checks(), get_settings().db_path)
 
 
 def update_pattern(
@@ -742,7 +790,10 @@ def update_pattern(
     related_concepts: list[str] | None = None,
 ) -> bool:
     """Sets whichever of status, kind and diagnosis are given, and merges
-    in related concepts. False when no such pattern exists."""
+    in related concepts. False when no such pattern exists. The stored
+    status only stands until the pattern's first clean check; from then on
+    its memory model decides (decisions.md #90), so only the importer sets
+    it."""
     with _connect() as conn:
         row = _pattern_row(conn, area, name)
         if row is None:
@@ -759,7 +810,7 @@ def update_pattern(
             """,
             (json.dumps(merged), status, kind, diagnosis, now.isoformat(), row["id"]),
         )
-    archive.after_patterns_write(query_patterns(), query_occurrences(), get_settings().db_path)
+    _after_patterns_write()
     return True
 
 
@@ -833,6 +884,27 @@ def query_occurrences() -> list[PatternOccurrence]:
             source=row["source"],
             session_id=row["session_id"],
             mistake_id=row["mistake_id"],
+        )
+        for row in rows
+    ]
+
+
+def query_checks() -> list[PatternCheck]:
+    with _connect() as conn:
+        rows = conn.execute(
+            """
+            SELECT p.area, p.name, c.* FROM pattern_checks c JOIN patterns p ON p.id = c.pattern_id
+            ORDER BY c.timestamp, c.id
+            """
+        ).fetchall()
+    return [
+        PatternCheck(
+            area=row["area"],
+            name=row["name"],
+            timestamp=datetime.fromisoformat(row["timestamp"]),
+            note=row["note"],
+            source=row["source"],
+            session_id=row["session_id"],
         )
         for row in rows
     ]

@@ -1,6 +1,7 @@
 from learning_os.career import get_cv_strengths
 from learning_os.language import get_curriculum, get_language_profile
 from learning_os.mistakes import (
+    check_pattern,
     estimate_mastery,
     get_learning_profile,
     get_recent_mistakes,
@@ -59,22 +60,34 @@ register(
 register(
     "list_patterns",
     "Recurring error patterns the learner has (not single mistakes): name, kind (knowledge / habit / "
-    "transfer / fluency, or empty), status (active / watching / resolved), diagnosis, times seen and recent "
-    "examples, most recent first. Check the area's active patterns at the start of a session.",
+    "transfer / fluency, or empty), status (active / watching / resolved), diagnosis, times seen, recent "
+    "examples, and its memory model: clean checks, stability_days, next_check, `due` (check it this "
+    "session) and `needs_new_approach` (keeps relapsing; change how you work on it). Most recent first. "
+    "At the start of a session, list the area's patterns; `due_only=true` gives the ones to check, most "
+    "overdue first.",
     list_patterns,
 )
 register(
     "record_pattern",
     "Record one occurrence of a recurring error pattern, creating the pattern if it's new. Use it for slips "
     "that recur across topics or aren't about one concept (a habit, a rule carried over from another "
-    "command or language, effortful fluency). For a mistake on a concept, use save_mistake with `pattern`.",
+    "command or language, effortful fluency). For a mistake on a concept, use save_mistake with `pattern`. "
+    "A slip on a check you set up for the pattern is recorded here too.",
     record_pattern,
 )
 register(
+    "check_pattern",
+    "Record a clean check of a pattern: you set up a task where the slip could happen (the learner "
+    "produces it from scratch, not recognises it) and it didn't. Only deliberate checks count, not a "
+    "session where the pattern simply didn't come up. The pattern's status and next check follow from "
+    "its slips and clean checks; there is no setting them by hand.",
+    check_pattern,
+)
+register(
     "update_pattern",
-    "Change a pattern's status (resolved after 2 clean sessions in a row; watching in between), its kind "
-    "once the evidence shows why it recurs, or its diagnosis; or link it to vault notes (`related_concepts`, "
-    "titles the backend returned).",
+    "Change a pattern's kind once the evidence shows why it recurs, or its diagnosis; or link it to vault "
+    "notes (`related_concepts`, titles the backend returned). Its status isn't set here: it follows from "
+    "record_pattern and check_pattern.",
     update_pattern,
 )
 register("create_session", "Plan a new learning session for a topic.", create_session)

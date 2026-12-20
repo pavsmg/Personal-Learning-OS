@@ -59,27 +59,29 @@ async def _call_many(server, calls):
 
 
 def test_tools_with_their_own_name_parameter_dispatch(tmp_path, monkeypatch):
-    """record_pattern and update_pattern take `name`, which once collided with
-    call_tool's own first argument ("got multiple values for argument 'name'"),
-    so every such call failed over MCP."""
+    """record_pattern, update_pattern and check_pattern take `name`, which once
+    collided with call_tool's own first argument ("got multiple values for
+    argument 'name'"), so every such call failed over MCP."""
     monkeypatch.setenv("VAULT_PATH", str(tmp_path))
     pattern = {"area": "english", "name": "crush vs crash"}
 
-    recorded, updated, listed = asyncio.run(
+    recorded, updated, checked, listed = asyncio.run(
         _call_many(
             build_server(),
             [
                 ("record_pattern", {**pattern, "example": "Said crush for crash", "kind": "knowledge"}),
-                ("update_pattern", {**pattern, "status": "watching"}),
+                ("update_pattern", {**pattern, "diagnosis": "confuses the two vowels"}),
+                ("check_pattern", {**pattern, "note": "said crash in a sentence"}),
                 ("list_patterns", {"area": "english"}),
             ],
         )
     )
 
-    for result in (recorded, updated, listed):
+    for result in (recorded, updated, checked, listed):
         assert result.is_error is not True, result.content[0].text
     assert "crush vs crash" in listed.content[0].text
     assert "watching" in listed.content[0].text
+    assert "confuses the two vowels" in listed.content[0].text
 
 
 def test_call_tool_takes_a_name_argument_for_the_tool():
@@ -90,6 +92,6 @@ def test_call_tool_takes_a_name_argument_for_the_tool():
         for tool_name, tool in TOOLS.items()
         if "name" in tool.parameters_schema.get("properties", {})
     }
-    assert {"record_pattern", "update_pattern"} <= params
+    assert {"record_pattern", "update_pattern", "check_pattern"} <= params
     with pytest.raises(ValueError):  # reaches the tool (unknown pattern), not a TypeError
-        call_tool("update_pattern", area="nowhere", name="nothing", status="resolved")
+        call_tool("update_pattern", area="nowhere", name="nothing", kind="habit")

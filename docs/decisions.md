@@ -4534,7 +4534,8 @@ imported at all.
 4. **Status** is Active / Watching / Resolved, set by the agent with the
    labs' rule (Resolved after 2 clean sessions in a row). A new occurrence
    of a Resolved pattern makes it Active again (and, since #89, of a
-   Watching one).
+   Watching one). *Superseded by #90:* the status now comes from a memory
+   model over slips and deliberate clean checks, not set by the agent.
 5. **Linked to mistakes through the occurrence:** `save_mistake(...,
    pattern=...)` saves the mistake and records an occurrence pointing at
    it, so the `mistakes` table keeps its schema.
@@ -4866,3 +4867,76 @@ The pattern recorded on 2026-12-19 is not changed retroactively; the tutor
 can set it with `update_pattern` if wanted.
 
 **Status:** Decided and built (2026-12-20, branch `pattern-recurrence`).
+Still holds under #90 for patterns with no clean check yet; once a
+pattern has one, any slip makes it active through the memory model.
+
+## 90. A pattern's status comes from a memory model, not a count of clean sessions
+
+**Context:** #81 took the labs' rule, "Resolved after 2 clean sessions in
+a row", set by hand by the agent. The user rejected it (2026-12-20) as
+arbitrary: twice isn't enough for patterns, which are mostly about exact
+recall (vocabulary, commands), and it ignored forgetting. Checking the
+code confirmed worse: "clean" meant only that the slip wasn't recorded,
+with nothing showing the session could have caused it; two sessions in
+one afternoon counted as two in a row; a resolved pattern was never
+looked at again unless it happened to recur; and clean sessions weren't
+stored at all. The research (`pedagogy.md`, "When is a pattern fixed?")
+backs no fixed count: retention keeps improving with more spaced
+relearning sessions and its authors say "how much is enough" is open; a
+clean recall right after practice is weak evidence and one after a long
+gap strong (Bjork); the best gap grows with the retention horizon
+(Cepeda et al. 2008); relearning after a lapse is fast; items that keep
+failing need a different approach (Anki's leeches).
+
+**Decision** (user decision, 2026-12-20, after asking for the research):
+
+1. **Deliberate clean checks are recorded**, in a new table
+   `pattern_checks` (schema v4), through a new tool `check_pattern(area,
+   name, note, session_id)`. A check is a task the tutor set up where the
+   slip could happen, answered from scratch (not recognised). A slip on a
+   check is an ordinary occurrence. A session where the pattern just
+   didn't come up records nothing.
+2. **The pattern's memory model is FSRS** (`fsrs` on PyPI, the official
+   Python implementation, pure Python), with its default parameters,
+   which were fitted on large collections of Anki reviews: occurrences are
+   "Again", clean checks "Good", replayed in order on read
+   (`mistakes/pattern_memory.py`), never stored. Day-scale only: no
+   learning steps, no fuzz, 90% desired retention. It gives
+   `stability_days`, `difficulty` (learned per pattern from its
+   history), `next_check` and `due`. A clean check counts for more after
+   a long gap and for almost nothing the same afternoon (offline check:
+   1.89 → 1.90 days); a slip cuts stability without zeroing it; intervals
+   have no ceiling, so a resolved pattern still comes back. With one slip
+   and checks on time, resolving takes about 5 clean checks over about 10
+   weeks; a pattern that slipped more takes longer.
+3. **Status is computed** once a pattern has a clean check: `active` if
+   the last event was a slip, `resolved` at stability of 90 days or more,
+   `watching` in between. Before the first clean check the stored status
+   stands (the labs' import, or active after a slip, #89), and the
+   pattern is due a day after its last slip, so imported watching or
+   resolved patterns get verified. `update_pattern` no longer takes
+   `status`; only the importer sets it.
+4. **`needs_new_approach`** when a pattern slipped 4 or more times after
+   a clean check and isn't resolved (Anki's leech default is 8, common
+   advice 4 to 8; patterns get at most one check a session). The skill
+   tells the tutor to change approach then, not repeat it.
+5. **The numbers that are this project's own** (90 days for resolved, 4
+   lapses) only name states for display; they don't decide when checks
+   happen. FSRS's own parameters do.
+6. **Two or three checks a session**, most overdue first
+   (`list_patterns(area, due_only=True)` sorts by `next_check`): every
+   existing pattern starts due, since none has a check, and checking all
+   of them at once would take over the session.
+7. Also: `check_pattern` joins `TUTORING_TOOLS`, so the text and voice
+   clients' tutor can follow rule 12 too; the patterns export carries the
+   checks.
+
+**Not done:** fitting FSRS's parameters to the learner's own checks (the
+optimizer needs PyTorch, too heavy for the server image, and there are
+no checks yet; backlog). Concepts keep their own hand-picked scheduler
+(#44) for now; moving them to FSRS is the next PR, by the user's choice.
+
+**Status:** Decided and built (2026-12-20, branch `pattern-recurrence`,
+with #89). Not yet seen in a real session: whether agents set up real
+checks, rather than recording "clean" for patterns that never came up,
+needs a look at the first sessions' `pattern_checks` rows.

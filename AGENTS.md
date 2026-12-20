@@ -144,10 +144,10 @@ numbers.
 Run backend commands from `backend/` with `uv`:
 
 ```sh
-uv run pytest                              # 379 tests (1 skips until the vault has syllabi), offline
+uv run pytest                              # 398 tests (1 skips until the vault has syllabi), offline
 uv run pytest tests/test_some_area.py -v
 uv run learning-os                         # health/status HTTP only, no tools
-uv run learning-os-mcp                     # stdio, exposes all 18 tools to agents
+uv run learning-os-mcp                     # stdio, exposes all 19 tools to agents
 uv run learning-os-mcp --http              # the same over HTTP; needs MCP_TOKEN in .env
 uv run learning-os-chat --debug [topic]    # text client (needs OPENAI_API_KEY)
 uv run learning-os-voice --debug [topic]   # voice client (needs OPENAI_API_KEY)

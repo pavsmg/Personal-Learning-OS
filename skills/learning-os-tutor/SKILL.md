@@ -22,7 +22,8 @@ in the repo's `backend/`). Your harness may prefix their names, e.g.
    topic to let the backend pick what's due for review. Keep the returned
    `session_id`, `domain`, `concepts` (the anchor first) and
    `target_difficulty`. Then `list_patterns` for that domain: the
-   learner's recurring error patterns (rule 12).
+   learner's recurring error patterns, and which are `due` for a check
+   (rule 12).
 2. **Tutor**, following `references/tutoring.md`: ground each concept in
    the vault before quizzing on it, make the learner produce the answer,
    correct every mistake explicitly, and follow up a correct definition
@@ -40,8 +41,9 @@ in the repo's `backend/`). Your harness may prefix their names, e.g.
 5. **Close** with `finish_session(session_id, grades)`. It returns what it
    recorded. If you can't grade (the session was cut short), call it
    without grades: the session closes ungraded, and you can grade it later
-   with the same call. Then update the patterns you watched
-   (`update_pattern`): see "Error patterns" below.
+   with the same call. Every pattern you checked should by now have a
+   `check_pattern` (clean) or an occurrence (slipped): see "Error
+   patterns" below.
 
 ## Error patterns
 
@@ -55,13 +57,22 @@ practice labs' `MISTAKES.md` files; from now on you record them.
   evidence shows it; when it does (a drill answered right while the slip
   persists means `habit`, not `knowledge`), set it with `update_pattern`
   and say why in `diagnosis`.
-- **Status:** `active` (recurring now), `watching` (improving, still
-  being checked), `resolved` (2 clean sessions in a row where it could
-  have shown up). At the end of a session, move a pattern that came up
-  cleanly one step: active → watching, or watching → resolved once it was
-  also clean last time (check its last occurrence). Don't change a pattern
-  the session never tested. A new occurrence makes a watching or
-  resolved pattern active again by itself.
+- **Checks** (`docs/decisions.md` #90): for a pattern that is `due`,
+  set up one task where the slip could happen, and make the learner
+  produce the answer from scratch (type the command, say the sentence),
+  not pick it out. If it comes out clean, `check_pattern` with a short
+  `note` of what you asked; if it slips, that's an occurrence
+  (`record_pattern`, or `save_mistake` with `pattern`). A session where a
+  pattern just didn't come up is not a check: record nothing. Two or
+  three checks fit in a session, most overdue first
+  (`list_patterns(area, due_only=true)`); the rest stay due for the next.
+- **Status** follows from the slips and clean checks; you don't set it.
+  The backend replays them through a memory model (FSRS): `active` (last
+  event a slip), `watching` (checked clean, not yet lasting), `resolved`
+  (predicted to hold for 90 days or more). Checks come back further apart
+  each time, and a resolved pattern still comes back now and then.
+  `needs_new_approach` means it keeps relapsing after clean checks: stop
+  repeating the same practice and change how you work on it (rule 12).
 - **Practice outside a study session** (a Linux or Python exercise, a
   language conversation) counts too: `list_patterns(area)` at the start,
   `record_pattern(area, ...)` when one recurs.

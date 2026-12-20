@@ -20,14 +20,14 @@ grades go to `finish_session`, and CV wording is written from
 
 ## Who sees which tools
 
-- **Agents over MCP** see all 18. The tutor skill tells them which to use
+- **Agents over MCP** see all 19. The tutor skill tells them which to use
   when: the whole session lifecycle (`create_session` → `save_mistake` →
   `finish_session`) is theirs to drive.
-- **The text and voice clients' tutoring model** sees only the 9 names in
+- **The text and voice clients' tutoring model** sees only the 10 names in
   `TUTORING_TOOLS` (`clients/tutor_prompt.py`): `search_notes`,
   `get_note`, `related_notes`, `save_mistake`, `get_recent_mistakes`,
-  `list_patterns`, `record_pattern`, `get_language_profile`,
-  `get_curriculum`. The client code drives the
+  `list_patterns`, `record_pattern`, `check_pattern`,
+  `get_language_profile`, `get_curriculum`. The client code drives the
   session lifecycle itself (planning, grading, closing), so its model
   never needs those. Text and voice share one list on purpose, so the two
   can't drift into different tutors.
@@ -68,15 +68,25 @@ to `TUTORING_TOOLS`.
 
 Recurring slips, not single mistakes; never scored into mastery.
 
-- `list_patterns(area=None, status=None)` — patterns with kind, status,
-  diagnosis, times seen, last seen and recent examples, most recent first.
+- `list_patterns(area=None, status=None, due_only=False)` — patterns with
+  kind, status, diagnosis, times seen, last seen and recent examples, most
+  recent first, plus each one's memory model (`decisions.md` #90):
+  `clean_checks`, `last_checked`, `lapses`, `stability_days`,
+  `difficulty`, `next_check`, `due`, `needs_new_approach`. `due_only`
+  keeps the ones to check now, most overdue first.
 - `record_pattern(area, name, example, correction=None, kind=None,
-  related_concepts=None, session_id=None)` — one occurrence, creating the
-  pattern if it's new. `kind` only fills an empty kind. A watching or
-  resolved pattern becomes active again.
-- `update_pattern(area, name, status=None, kind=None, diagnosis=None,
-  related_concepts=None)` — sets any of the first three and merges in
-  related note titles; unknown pattern → error.
+  related_concepts=None, session_id=None)` — one occurrence (a slip),
+  creating the pattern if it's new. `kind` only fills an empty kind. The
+  pattern becomes active and its next check comes close. A slip on a
+  deliberate check is recorded here too.
+- `check_pattern(area, name, note=None, session_id=None)` — a deliberate
+  check that came out clean: the tutor set up a task where the slip could
+  happen and it didn't. A session where the pattern just didn't come up
+  is not a check. Unknown pattern → error.
+- `update_pattern(area, name, kind=None, diagnosis=None,
+  related_concepts=None)` — sets kind or diagnosis and merges in related
+  note titles; unknown pattern → error. The status is not set by hand: it
+  follows from the slips and clean checks (#90).
 
 ## Sessions (`learning-engine.md`)
 
