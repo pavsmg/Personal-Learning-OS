@@ -34,9 +34,12 @@ gone: concepts replay their mistakes and graded evidence through FSRS
 Hard / Good / Easy, grades under 0.5 certainty counted as Hard. The
 profile gains `stability_days`, `recall_now` and `next_review`.
 `uv run pytest`: 406 passed, 1 skipped. **Next:** PR after `pattern-recurrence` merges
-(rebase onto master), then the "questions reveal gaps" idea the user
-raised (asking "what is X?" queues X for a later check; options discussed
-in the session, not yet decided).
+(rebase onto master). The "questions reveal gaps" idea grew into a
+design, `decisions.md` #92 (Proposed, branch `topic-lifecycle`): fields
+(vault domains and maps, with priority tiers), topics with a stage (new /
+learning / review / relearning) and an origin (vault / asked /
+study-desk), and items (exact facts, own FSRS card, created after asking).
+**Next:** merge PR #12, then `concepts-fsrs`, then build #92 step 1.
 
 **Pattern memory model, 2026-12-20 (decisions.md #90), same branch
 `pattern-recurrence`.** The user rejected "resolved after 2 clean

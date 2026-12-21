@@ -4998,3 +4998,116 @@ patterns); whether CV strengths should require a minimum `recall_now`
 **Status:** Decided and built (2026-12-20, branch `concepts-fsrs`, on top
 of `pattern-recurrence`). Not yet checked against real recall: whether
 `recall_now` predicts what the learner actually remembers.
+
+## 92. Topics have a life cycle: fields, topics, items, stages
+
+**Context:** The vault holds notes, but a note says only that something
+was written once, not that it was studied or is remembered. The system
+already scores a concept with no evidence as untracked (`null`, #43, #45),
+but that is all it can say: "in the vault, never tested" and "never heard
+of it" look the same, a topic that came up in questions but has no note
+has no identity anywhere, and the planner collapses its per-concept
+classes (untracked / shaky / settled) into one `target_difficulty` for the
+whole session, so the tutor never gets a per-topic plan. The user wants
+every topic to go through one life cycle, whether it starts in the vault,
+in a question or in a Study Desk draft, and the tutor to treat a
+never-studied topic differently from a tracked one. Designed with the user
+over several messages (2026-12-20); this entry records it before any code.
+
+**Decision** (user decisions, 2026-12-20):
+
+1. **Three levels.**
+   - **Field**: the vault's domains and maps (`maps.json`'s
+     `expected_domain` and the map notes; read-only, the robots own them,
+     #70). Each field has a **tier**: `priority`, `normal` (the default for
+     a field never set) or `ignore`. A new tool sets it (e.g.
+     `set_priority(field, tier)`, "make vim a priority", "ignore
+     politics"); tiers are stored in `mistakes.db`, not the vault. A tier
+     covers every topic under the field.
+   - **Topic**: a vault note title; or, for something that came up in
+     questions with no note, a name kept in a new table, linked to the note
+     by title once one exists (e.g. after `/study-notes`).
+   - **Item**: one exact fact under a topic, as cue → answer (Vim: "delete
+     from the cursor to the end of the line" → `D`; a `tar` flag; a word's
+     meaning). Each item has its own FSRS card (#90, #91), how often it was
+     asked and its slips. Tiny questions are item events: a first exposure
+     if the item is new, a lapse if it had been learned. **The agent creates
+     an item only after asking the user**, and checks the topic's existing
+     items for a duplicate first ("vim D", "D key in vim" and "delete to
+     end of line" are one item). A slip on an item can also be an
+     occurrence of a pattern; patterns stay the cross-cutting *why*
+     (#81, #90), items the *what to remember*.
+2. **Stage, per topic**, computed on read from its evidence, never stored
+   or set by hand: `new` (never tested), `learning` (first gradings,
+   short stability), `review` (holds over longer gaps), `relearning` (a
+   miss after being in review). These are FSRS's own card states, on the
+   concept model of #91. There is no terminal "mastered": anything can
+   lapse (a label for very long stability can come later, as "resolved"
+   did for patterns).
+3. **Origin, per topic** (one or several): `vault`, `asked`,
+   `study-desk`. Origin changes the material and the priority, not the
+   tracking: a vault topic never studied and a topic first met in a
+   question both start `new`.
+4. **Signals that a topic needs study:**
+   - questions: "what is X?", "how does X work?", "what's the difference
+     between X and Y?", each recorded (a short form of the question, not the
+     conversation);
+   - Study Desk drafts and unticked items in `Study Desk/_Study log.md`,
+     read from the vault (read-only). Answering a draft's prompts is
+     self-study the system can't verify, so the topic stays `new` until
+     tested;
+   - slips and times asked, which raise a topic's or item's priority.
+5. **Off-interest questions** (an `ignore` field, or no field) are
+   recorded quietly and kept out of the queue; when they recur, the agent
+   suggests adding the field. Recording costs little and catches
+   interests the user didn't know about.
+6. **The queue:** the tier decides what enters; FSRS due-ness orders what
+   is in it (most overdue first); times asked, slips and Study Desk raise
+   priority. New material is limited per session so reviews aren't
+   crowded out: starting values **2 new topics and 5 new items** per
+   session, hand-picked (not fitted) and changeable through the same
+   priorities tool.
+7. **The tutor teaches by stage, per topic.** The session plan gives each
+   concept its stage, replacing the single session-level difficulty:
+   - `new`: one quick guess first (attempting an answer before being taught
+     helps even when wrong, the pretesting effect; one question, not a
+     grind), then teach (from the note if there is one, with an example),
+     then immediate recall and one application. A correct answer right
+     after being taught only starts `learning`: retrieval strength is high
+     then and proves little (Bjork, #90). The next-day check is the first
+     real evidence;
+   - `learning`: recall first, basics, short gaps;
+   - `review`: skip definitions, go to application and transfer (rule 11);
+   - `relearning`: a quick refresh on what slipped; relearning is faster
+     than first learning.
+8. **Web checks, selectively.** The agent checks the web (the backend never
+   calls a model or the web, #76) only when: there is no note; the note
+   looks thin or doubtful, or disagrees with what the agent knows; the fact
+   varies by version or changes over time (command flags across tools and
+   distros, software versions, anything recent); or the learner doubts the
+   answer or the agent isn't sure. Not for clear, established basics a good
+   note covers. The user's own notes can be wrong too: where a note and the
+   sources differ, the tutor says so and suggests fixing the note with
+   `/study-notes`, and never edits the vault. A topic with no note gets the
+   same suggestion. Clients that can't search (the voice client) say so.
+9. **Honest limits:** the system sees what is asked, practised and
+   missed, not real use ("the keybindings I use most" needs a source such
+   as the practice labs' history); item duplicates and the names of asked
+   topics depend on the agent's matching; questions only reach the
+   backend where the connector is on.
+
+**Build order** (each step with its skill rules and tests):
+1. Stages and origins for topics (on #91's concept FSRS model); the plan
+   gives a stage per concept; the skill's per-stage tutoring.
+2. Items: table, FSRS card per item, the ask-first creation tool with the
+   duplicate check, item events from questions and slips.
+3. Fields and tiers: the priorities tool, the queue, per-session limits,
+   quiet recording of off-interest questions; the skill's selective
+   web-check rule.
+4. Study Desk as a source.
+
+Not in scope: drills (a quick run over due items only); the user may
+connect this to Anki instead, later.
+
+**Status:** Proposed (2026-12-20). Depends on #91 (branch `concepts-fsrs`).
+Nothing built.
