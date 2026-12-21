@@ -30,3 +30,30 @@ class Topic(BaseModel):
     stability_days: float | None = None
     recall_now: float | None = None
     next_review: datetime | None = None
+    #: decisions.md #92 step 2: how many items the topic has, and how many are due.
+    items: int = 0
+    items_due: int = 0
+
+
+class TrackedItem(BaseModel):
+    """An item (one exact fact under a topic, decisions.md #92 step 2) with
+    its memory model, computed on read from its reviews."""
+
+    model_config = ConfigDict(frozen=True)
+
+    topic: str
+    cue: str
+    answer: str
+    domain: str | None = None
+    created_at: datetime
+    stage: Stage = "new"
+    times_asked: int = 0
+    #: Asked or missed after it had once been recalled: it had been learned.
+    lapses: int = 0
+    last_reviewed: datetime | None = None
+    stability_days: float | None = None
+    recall_now: float | None = None
+    next_review: datetime | None = None
+    due: bool = True
+    #: It keeps lapsing: more of the same practice won't fix it.
+    needs_new_approach: bool = False

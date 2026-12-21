@@ -14,7 +14,7 @@ from learning_os.mistakes import (
 )
 from learning_os.retrieval import get_note, related_notes, search_notes
 from learning_os.sessions import create_session, finish_session, summarize_session
-from learning_os.topics import get_topic, list_topics, record_question
+from learning_os.topics import add_item, get_topic, list_items, list_topics, record_question, review_item
 from learning_os.tools_interface.registry import TOOLS, Tool, call_tool, register
 
 register("search_notes", "Keyword/full-text search over vault notes.", search_notes)
@@ -111,6 +111,26 @@ register(
     "Topics the learner was tested on or asked about, most recently active first, with stage and origins. "
     "Filter by stage and/or origin, e.g. stage=new, origin=asked: asked about, never studied.",
     list_topics,
+)
+register(
+    "add_item",
+    "Start tracking one exact fact under a topic (cue -> answer: a keybinding, a command flag, a word), with its "
+    "own review schedule. Only after asking the learner and hearing yes (confirmed_by_learner=true). Refuses a "
+    "near-duplicate of one of the topic's items and names it: review that one instead.",
+    add_item,
+)
+register(
+    "review_item",
+    "Record what happened when a tracked item came up: asked (the learner asked for it), missed, hard (right "
+    "with effort) or recalled (right, from scratch). Use the item's cue as list_items gives it.",
+    review_item,
+)
+register(
+    "list_items",
+    "Tracked items (exact facts) with their memory model: stage, times asked, lapses, recall_now, next_review, "
+    "`due`, `needs_new_approach`. Optionally for one topic; `due_only=true` gives the ones to ask, most overdue "
+    "first.",
+    list_items,
 )
 register(
     "create_session",

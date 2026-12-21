@@ -13,6 +13,9 @@ TUTORING_TOOLS = [
     "record_pattern",
     "check_pattern",
     "record_question",
+    "add_item",
+    "review_item",
+    "list_items",
     "get_language_profile",
     "get_curriculum",
 ]

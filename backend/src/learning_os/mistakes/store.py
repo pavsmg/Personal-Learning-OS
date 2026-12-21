@@ -11,6 +11,8 @@ from learning_os.mistakes.models import (
     Pattern,
     PatternCheck,
     PatternOccurrence,
+    Item,
+    ItemReview,
     Question,
 )
 
@@ -30,8 +32,9 @@ from learning_os.mistakes.models import (
 #
 # decisions.md #90: bumped to 4 for pattern_checks, the same way.
 #
-# decisions.md #92: bumped to 5 for questions, the same way.
-SCHEMA_VERSION = 5
+# decisions.md #92: bumped to 5 for questions, and to 6 for items and
+# item_reviews (step 2), the same way.
+SCHEMA_VERSION = 6
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS mistakes (
@@ -226,6 +229,41 @@ QUESTIONS_SCHEMA = (
     """,
 )
 
+# decisions.md #92 step 2: exact facts under a topic, and each time one
+# came up. An item's memory model is computed from its reviews on read.
+ITEMS_SCHEMA = (
+    """
+    CREATE TABLE IF NOT EXISTS items (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        topic TEXT NOT NULL CHECK (length(topic) > 0),
+        cue TEXT NOT NULL CHECK (length(cue) > 0),
+        answer TEXT NOT NULL CHECK (length(answer) > 0),
+        domain TEXT,
+        source TEXT NOT NULL CHECK (length(source) > 0),
+        created_at TEXT NOT NULL CHECK (length(created_at) > 0)
+    );
+    """,
+    """
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_items_topic_cue
+        ON items (topic COLLATE NOCASE, cue COLLATE NOCASE);
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS item_reviews (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        item_id INTEGER NOT NULL REFERENCES items (id),
+        timestamp TEXT NOT NULL CHECK (length(timestamp) > 0),
+        outcome TEXT NOT NULL CHECK (outcome IN ('asked', 'missed', 'hard', 'recalled')),
+        note TEXT NOT NULL DEFAULT '',
+        source TEXT NOT NULL CHECK (length(source) > 0),
+        session_id TEXT
+    );
+    """,
+    """
+    CREATE INDEX IF NOT EXISTS idx_item_reviews_item
+        ON item_reviews (item_id, timestamp DESC);
+    """,
+)
+
 REVIEWED_QUALITY = 1.0  # a human correction carries full certainty by construction
 
 
@@ -255,6 +293,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
     for statement in PATTERNS_SCHEMA:
         conn.execute(statement)
     for statement in QUESTIONS_SCHEMA:
+        conn.execute(statement)
+    for statement in ITEMS_SCHEMA:
         conn.execute(statement)
     conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
@@ -963,6 +1003,84 @@ def query_questions(topic: str | None = None) -> list[Question]:
             question=row["question"],
             timestamp=datetime.fromisoformat(row["timestamp"]),
             domain=row["domain"],
+            source=row["source"],
+            session_id=row["session_id"],
+        )
+        for row in rows
+    ]
+
+
+# ---------------------------------------------------------------------------
+# decisions.md #92 step 2: items
+
+
+def insert_item(item: Item) -> None:
+    with _connect() as conn:
+        conn.execute(
+            "INSERT INTO items (topic, cue, answer, domain, source, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+            (item.topic, item.cue, item.answer, item.domain, item.source, item.created_at.isoformat()),
+        )
+    _after_items_write()
+
+
+def insert_item_review(review: ItemReview) -> bool:
+    """False when the item (topic + cue, case-insensitive) doesn't exist."""
+    with _connect() as conn:
+        row = conn.execute(
+            "SELECT id FROM items WHERE topic = ? COLLATE NOCASE AND cue = ? COLLATE NOCASE",
+            (review.topic, review.cue),
+        ).fetchone()
+        if row is None:
+            return False
+        conn.execute(
+            "INSERT INTO item_reviews (item_id, timestamp, outcome, note, source, session_id) VALUES (?, ?, ?, ?, ?, ?)",
+            (row["id"], review.timestamp.isoformat(), review.outcome, review.note, review.source, review.session_id),
+        )
+    _after_items_write()
+    return True
+
+
+def _after_items_write() -> None:
+    archive.after_items_write(query_items(), query_item_reviews(), get_settings().db_path)
+
+
+def query_items(topic: str | None = None) -> list[Item]:
+    """Oldest first; `topic` matches case-insensitively."""
+    with _connect() as conn:
+        if topic is None:
+            rows = conn.execute("SELECT * FROM items ORDER BY created_at, id").fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT * FROM items WHERE topic = ? COLLATE NOCASE ORDER BY created_at, id", (topic,)
+            ).fetchall()
+    return [
+        Item(
+            topic=row["topic"],
+            cue=row["cue"],
+            answer=row["answer"],
+            domain=row["domain"],
+            source=row["source"],
+            created_at=datetime.fromisoformat(row["created_at"]),
+        )
+        for row in rows
+    ]
+
+
+def query_item_reviews() -> list[ItemReview]:
+    with _connect() as conn:
+        rows = conn.execute(
+            """
+            SELECT i.topic, i.cue, r.* FROM item_reviews r JOIN items i ON i.id = r.item_id
+            ORDER BY r.timestamp, r.id
+            """
+        ).fetchall()
+    return [
+        ItemReview(
+            topic=row["topic"],
+            cue=row["cue"],
+            timestamp=datetime.fromisoformat(row["timestamp"]),
+            outcome=row["outcome"],
+            note=row["note"],
             source=row["source"],
             session_id=row["session_id"],
         )

@@ -5117,5 +5117,13 @@ connect this to Anki instead, later.
 and in the profile, and skill rules 13 (questions), 14 (teach by stage)
 and 15 (selective web checks, moved up from step 3 because topics with no
 note now arrive in step 1). Questions don't yet change a topic's schedule
-or priority; that comes with the queue (step 3). Steps 2 to 4 not built.
+or priority; that comes with the queue (step 3). **Step 2 built** (same
+branch): `items` and `item_reviews` (schema v6), tools `add_item` (needs
+`confirmed_by_learner=true`; refuses a near-duplicate, same answer or a
+cue inside the other or cues sharing half their non-filler words, unless
+`distinct_from_similar`), `review_item` (asked / missed → Again, hard,
+recalled → Good; a miss can record a pattern occurrence) and `list_items`
+(stage, lapses, `due`, `needs_new_approach` at 4 lapses as for patterns),
+topics counting their items, skill rule 16. The similarity line (half the
+words) is a stated starting point, not fitted. Steps 3 and 4 not built.
 Depends on #91 (branch `concepts-fsrs`).

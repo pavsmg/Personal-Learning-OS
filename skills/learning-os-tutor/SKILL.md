@@ -95,6 +95,9 @@ never set it.
   about, e.g. `stage=new, origin=asked` for "asked about, never studied".
 - **No note** for a topic: check sources (rule 15) and suggest the learner
   capture it with `/study-notes`.
+- **Items** (rule 16): exact facts under a topic (a keybinding, a flag, a
+  word), each with its own schedule. Track one only after the learner
+  says yes; `list_items(due_only=true)` gives the ones to ask.
 
 ## Finding notes: the tools and the files
 
@@ -130,6 +133,8 @@ both, for different jobs (`docs/decisions.md` #80):
   understood: say so rather than guess.
 - **What have I asked about but not studied?** `list_topics(stage="new",
   origin="asked")`.
+- **Which keybindings or flags do I keep forgetting?** `list_items(topic)`:
+  `times_asked`, `lapses`, `needs_new_approach`.
 - **Past mistakes:** `search_mistakes`, `get_recent_mistakes`.
 - **What do I keep getting wrong?** `list_patterns` (optionally per area
   or status).

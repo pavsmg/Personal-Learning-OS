@@ -25,6 +25,9 @@ EXPECTED_TOOL_NAMES = {
     "record_question",
     "get_topic",
     "list_topics",
+    "add_item",
+    "review_item",
+    "list_items",
 }
 
 

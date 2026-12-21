@@ -26,6 +26,15 @@ re-deriving scope from `vision.md`/`architecture.md` each time.
 
 ## Where to resume
 
+**Topic life cycle step 2, 2026-12-20 (decisions.md #92), same branch
+`topic-lifecycle`.** Items: exact facts under a topic (cue → answer),
+each with its own FSRS card; tables `items` and `item_reviews` (schema
+v6); tools `add_item` (only after the learner's yes, refuses
+near-duplicates), `review_item`, `list_items` (25 tools); skill rule 16.
+`uv run pytest`: 439 passed, 1 skipped. **Next:** step 3 (fields and
+tiers, the priorities tool, the queue and per-session limits), and the
+pushes/PRs waiting on the user.
+
 **Topic life cycle step 1, 2026-12-20 (decisions.md #92), branch
 `topic-lifecycle` (on top of `concepts-fsrs`; nothing pushed).** Each
 topic has a stage (new / learning / review / relearning, from its FSRS

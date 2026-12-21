@@ -124,6 +124,38 @@ class Question(BaseModel):
     session_id: str | None = None
 
 
+#: decisions.md #92 step 2: what happened when an item came up. "asked":
+#: the learner asked for it (didn't know it); "missed": tried and got it
+#: wrong; "hard": got it, with effort; "recalled": got it.
+ItemOutcome = Literal["asked", "missed", "hard", "recalled"]
+
+
+class Item(BaseModel):
+    """One exact fact under a topic, as cue -> answer (decisions.md #92):
+    Vim, "delete from the cursor to the end of the line" -> `D`."""
+
+    model_config = ConfigDict(frozen=True)
+
+    topic: str = Field(min_length=1)
+    cue: str = Field(min_length=1)
+    answer: str = Field(min_length=1)
+    domain: str | None = None
+    source: str = Field(min_length=1)
+    created_at: datetime
+
+
+class ItemReview(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    topic: str = Field(min_length=1)
+    cue: str = Field(min_length=1)
+    timestamp: datetime
+    outcome: ItemOutcome
+    note: str = ""
+    source: str = Field(min_length=1)
+    session_id: str | None = None
+
+
 class PatternCheck(BaseModel):
     """decisions.md #90: a deliberate check of a pattern that came out
     clean: the tutor set up a task where the slip could happen, and it

@@ -20,13 +20,14 @@ grades go to `finish_session`, and CV wording is written from
 
 ## Who sees which tools
 
-- **Agents over MCP** see all 22. The tutor skill tells them which to use
+- **Agents over MCP** see all 25. The tutor skill tells them which to use
   when: the whole session lifecycle (`create_session` → `save_mistake` →
   `finish_session`) is theirs to drive.
-- **The text and voice clients' tutoring model** sees only the 11 names in
+- **The text and voice clients' tutoring model** sees only the 14 names in
   `TUTORING_TOOLS` (`clients/tutor_prompt.py`): `search_notes`,
   `get_note`, `related_notes`, `save_mistake`, `get_recent_mistakes`,
   `list_patterns`, `record_pattern`, `check_pattern`, `record_question`,
+  `add_item`, `review_item`, `list_items`,
   `get_language_profile`, `get_curriculum`. The client code drives the
   session lifecycle itself (planning, grading, closing), so its model
   never needs those. Text and voice share one list on purpose, so the two
@@ -105,9 +106,27 @@ when there's no note. Its stage (`new` / `learning` / `review` /
 - `get_topic(title)` — one topic: stage, origins, times asked, recent
   questions, and the concept's memory model if it was ever tested. Any
   title works; one nobody asked about or tested is `new`.
-- `list_topics(stage=None, origin=None)` — topics tested or asked about,
-  most recently active first. Vault notes never tested nor asked about
-  aren't listed.
+- `list_topics(stage=None, origin=None)` — topics tested, asked about or
+  with items, most recently active first. Vault notes never tested nor
+  asked about aren't listed. Each topic counts its `items` and
+  `items_due`.
+
+Items (#92 step 2) are exact facts under a topic, cue → answer, each with
+its own FSRS card:
+
+- `add_item(topic, cue, answer, confirmed_by_learner, first_outcome="asked",
+  distinct_from_similar=False, domain=None, session_id=None)` — only after
+  the learner said yes (`confirmed_by_learner=false` → error). Refuses a
+  near-duplicate of one of the topic's items (same answer, one cue inside
+  the other, or cues sharing half their words), naming it, unless
+  `distinct_from_similar`.
+- `review_item(topic, cue, outcome, note=None, session_id=None,
+  pattern=None, pattern_area=None)` — `asked` / `missed` (FSRS Again),
+  `hard` (Hard), `recalled` (Good). A miss can also record a pattern
+  occurrence. Unknown item → error listing the topic's items.
+- `list_items(topic=None, due_only=False)` — items with stage, times
+  asked, lapses, recall_now, next_review, `due`, `needs_new_approach`;
+  `due_only` sorts the most overdue first.
 
 ## Sessions (`learning-engine.md`)
 

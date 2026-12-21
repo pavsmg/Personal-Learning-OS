@@ -150,6 +150,20 @@ grouped by concept name across domains: `new` (never tested), `learning`
 exactly like a topic first met in a question. `MasteryEstimate` carries
 the stage too, and the session plan gives one per concept.
 
+**Items** (step 2) are exact facts under a topic, cue → answer (Vim:
+"delete from the cursor to the end of the line" → `D`):
+
+- `items`: `topic`, `cue` (unique per topic, case-insensitive), `answer`,
+  optional `domain`, `source`, `created_at`;
+- `item_reviews`: each time one came up: timestamp, `outcome` (`asked`,
+  `missed`, `hard`, `recalled`), `note`, `source`, optional `session_id`.
+
+Each item's FSRS card is replayed from its reviews on read (`asked` and
+`missed` are Again, `hard` Hard, `recalled` Good), giving the same stage,
+recall_now and next review as a topic; `lapses` counts asks and misses
+after it was once recalled, and 4 set `needs_new_approach` unless it's in
+review. Both tables are exported to `mistakes_items_export.json`.
+
 ## Learner profile / mastery
 
 On a request like "quiz me on algorithms," the assistant retrieves the

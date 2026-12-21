@@ -15,7 +15,8 @@ from learning_os.mistakes import store
 from learning_os.mistakes.models import Question
 from learning_os.mistakes.service import MAX_EXPLANATION_CHARS, ConceptMemory, concept_memories, shorten
 from learning_os.retrieval import get_note
-from learning_os.topics.models import Origin, Stage, Topic
+from learning_os.topics.items import list_items
+from learning_os.topics.models import Origin, Stage, Topic, TrackedItem
 
 RECENT_QUESTIONS = 3
 
@@ -65,37 +66,48 @@ def get_topic(title: str) -> Topic:
     note = get_note(title)
     name = note.title if note else title.strip()
     questions = store.query_questions(name)
-    return _topic(name, note is not None, questions, concept_memories().get(name.lower()))
+    return _topic(name, note is not None, questions, concept_memories().get(name.lower()), list_items(name))
 
 
 def list_topics(stage: Stage | None = None, origin: Origin | None = None) -> list[Topic]:
-    """Topics the learner has been tested on or has asked about, most
+    """Topics the learner has been tested on, asked about or has items in, most
     recently active first, optionally filtered by stage and/or origin.
     Vault notes never tested and never asked about are not listed (almost
     the whole vault): they are `new`, and get_topic answers for any one."""
     memories = concept_memories()
+    items: dict[str, list[TrackedItem]] = {}
+    for item in list_items():
+        items.setdefault(item.topic.lower(), []).append(item)
     questions: dict[str, list[Question]] = {}
     for question in store.query_questions():
         questions.setdefault(question.topic.lower(), []).append(question)
 
     topics = []
-    for key in dict.fromkeys(list(memories) + list(questions)):
+    for key in dict.fromkeys(list(memories) + list(questions) + list(items)):
         memory = memories.get(key)
         asked = questions.get(key, [])
-        name = memory.concept if memory else asked[-1].topic
+        name = memory.concept if memory else asked[-1].topic if asked else items[key][0].topic
         note = get_note(name)
-        topics.append(_topic(note.title if note else name, note is not None, asked, memory))
+        title = note.title if note else name
+        topics.append(_topic(title, note is not None, asked, memory, items.get(title.lower(), [])))
 
     def last_active(topic: Topic) -> datetime:
         memory = memories.get(topic.title.lower())
-        moments = [m for m in (topic.last_asked, memory.last_reviewed if memory else None) if m is not None]
-        return max(moments)
+        moments = [topic.last_asked, memory.last_reviewed if memory else None]
+        moments += [item.last_reviewed for item in items.get(topic.title.lower(), [])]
+        return max(m for m in moments if m is not None)
 
     selected = [t for t in topics if (stage is None or t.stage == stage) and (origin is None or origin in t.origins)]
     return sorted(selected, key=last_active, reverse=True)
 
 
-def _topic(title: str, in_vault: bool, questions: list[Question], memory: ConceptMemory | None) -> Topic:
+def _topic(
+    title: str,
+    in_vault: bool,
+    questions: list[Question],
+    memory: ConceptMemory | None,
+    items: list[TrackedItem],
+) -> Topic:
     origins: list[Origin] = []
     if in_vault:
         origins.append("vault")
@@ -119,4 +131,6 @@ def _topic(title: str, in_vault: bool, questions: list[Question], memory: Concep
         stability_days=memory.stability_days if memory else None,
         recall_now=memory.recall_now if memory else None,
         next_review=memory.next_review if memory else None,
+        items=len(items),
+        items_due=sum(1 for item in items if item.due),
     )

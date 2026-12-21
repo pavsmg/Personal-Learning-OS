@@ -160,6 +160,25 @@ grading rubric refer to them.
     say so and suggest fixing the note with `/study-notes`; never edit the
     vault yourself. For a topic with no note, suggest `/study-notes` too.
     If you can't search, say so rather than guess.
+16. **Exact facts are items** (`docs/decisions.md` #92). A keybinding, a
+    command flag, a word: one fact with one right answer. When the
+    learner asks for one ("how do I delete to the end of the line in
+    vim?") or misses one:
+    - if the topic already tracks it (`list_items(topic)`), record what
+      happened with `review_item`: `asked`, `missed`, `hard` (right with
+      effort) or `recalled` (right, from scratch; recognising it doesn't
+      count);
+    - if not, answer, then ask in one line whether to track it ("want me
+      to track `D`, delete to end of line, under Vim?"). Only on a yes,
+      `add_item(topic, cue, answer, confirmed_by_learner=true)`, with
+      `topic` the vault note's title. Write the cue as what prompts it and
+      the answer as the bare fact. If it says a similar item exists, review
+      that one instead, unless the learner says it's a different fact.
+    In a session, ask two or three of the topic's `due` items
+    (`list_items(topic, due_only=true)`), from scratch. An item that
+    `needs_new_approach` keeps slipping: give a cue or mnemonic, contrast
+    it with the one it gets confused with, or ask whether it's a pattern
+    (rule 12; `review_item` can record the pattern too).
 
 ## Where to start
 
