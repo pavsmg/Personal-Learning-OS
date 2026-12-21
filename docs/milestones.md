@@ -26,6 +26,33 @@ re-deriving scope from `vision.md`/`architecture.md` each time.
 
 ## Where to resume
 
+**Pattern memory model, 2026-12-20 (decisions.md #90), same branch
+`pattern-recurrence`.** The user rejected "resolved after 2 clean
+sessions" as arbitrary; after researching it, a pattern's status now
+comes from FSRS (`fsrs` library, default parameters) over its slips and
+deliberate clean checks: new table `pattern_checks` (schema v4), new tool
+`check_pattern` (19 tools), `list_patterns` returns stability, next check,
+`due` and `needs_new_approach`, `update_pattern` lost `status`. Skill
+(SKILL.md, rule 12), `pedagogy.md` (the research), `tools.md` and
+`domain-model.md` updated. `uv run pytest`: 397 passed, 1 skipped.
+**Next:** push and PR (with #89), deploy on the server (`git checkout
+master && git pull && sudo docker compose up -d --build` after merge;
+the live database migrates to v4 by itself), rebuild the skill ZIP for
+claude.ai, then a session to see whether real checks get recorded. After
+that, the user wants concepts moved onto FSRS in a separate PR
+(backlog).
+
+**Pattern recurrence, 2026-12-20 (decisions.md #89), branch
+`pattern-recurrence`.** The home-server deployment (PR #11) is merged and
+in use from claude.ai; `mistakes.db` lives on the server now (the laptop
+keeps `data/mistakes.db.moved-to-server` as a backup). Changed here: a new
+occurrence sends a *watching* pattern back to active, not only a resolved
+one; imports keep their file's status. Also untracked
+`backend/data/mistakes.db-shm`, a SQLite temp file committed by mistake,
+and ignored `*.db-shm`. `uv run pytest`: 378 passed, 1 skipped. **Next:**
+deploy it (`git pull && sudo docker compose up -d --build` on the
+server), a session from the phone.
+
 **Home-server deployment, 2026-12-19 (decisions.md #88), branch
 `docker-deploy`.** Deployed and reached from claude.ai: the first session
 there found that `record_pattern` and `update_pattern` always failed

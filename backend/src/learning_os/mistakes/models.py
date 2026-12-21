@@ -99,9 +99,26 @@ class PatternOccurrence(BaseModel):
     mistake_id: int | None = None
 
 
+class PatternCheck(BaseModel):
+    """decisions.md #90: a deliberate check of a pattern that came out
+    clean: the tutor set up a task where the slip could happen, and it
+    didn't. A check where it did happen is an occurrence instead."""
+
+    model_config = ConfigDict(frozen=True)
+
+    area: str = Field(min_length=1)
+    name: str = Field(min_length=1)
+    timestamp: datetime
+    note: str = ""
+    source: str = Field(min_length=1)
+    session_id: str | None = None
+
+
 class Pattern(BaseModel):
     """A recurring error pattern (decisions.md #81). times_seen, last_seen
-    and recent_examples are computed from its occurrences."""
+    and recent_examples are computed from its occurrences; the fields from
+    clean_checks on come from its memory model (decisions.md #90), computed
+    on read from its occurrences and clean checks, never stored."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -117,3 +134,15 @@ class Pattern(BaseModel):
     times_seen: int = 0
     last_seen: datetime | None = None
     recent_examples: list[str] = Field(default_factory=list)
+    clean_checks: int = 0
+    last_checked: datetime | None = None
+    #: Slips after the first clean check: the pattern had looked fixed.
+    lapses: int = 0
+    #: Days until the chance of avoiding the slip falls to 90%.
+    stability_days: float | None = None
+    #: FSRS difficulty, 1 (easy) to 10 (hard), learned from its history.
+    difficulty: float | None = None
+    next_check: datetime | None = None
+    due: bool = False
+    #: It keeps relapsing: more of the same practice won't fix it.
+    needs_new_approach: bool = False

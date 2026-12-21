@@ -5,10 +5,12 @@ from learning_os.mistakes.models import (
     MasteryEstimate,
     MistakeEntry,
     Pattern,
+    PatternCheck,
     PatternOccurrence,
 )
 from learning_os.mistakes.service import (
     MAX_EXPLANATION_CHARS,
+    check_pattern,
     estimate_mastery,
     get_learning_profile,
     get_recent_mistakes,
@@ -32,8 +34,10 @@ __all__ = [
     "MasteryEstimate",
     "MistakeEntry",
     "Pattern",
+    "PatternCheck",
     "PatternOccurrence",
     "MAX_EXPLANATION_CHARS",
+    "check_pattern",
     "estimate_mastery",
     "get_learning_profile",
     "get_recent_mistakes",

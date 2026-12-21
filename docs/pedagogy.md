@@ -130,12 +130,70 @@ have been the wrong response. Patterns record these with a *kind* that
 names why they recur, and the tutor skill (rule 12) ties each kind to a
 different response: explain and retest (`knowledge`), point at the
 routine check and watch it under load (`habit`), contrast the two
-contexts (`transfer`), practice volume (`fluency`). Status follows the
-labs' rule (resolved after two clean sessions in a row). Patterns stay
+contexts (`transfer`), practice volume (`fluency`). Patterns stay
 out of mastery scores: they say how to respond to a slip, not how well a
 concept is understood. Open risk: kinds are the tutor's judgment, and
 nothing yet checks that agents set them well; review them by hand
 (`list_patterns`) until a few real sessions have shown how they're used.
+
+**When is a pattern fixed? (`decisions.md` #90 — built.)** The labs'
+rule was "resolved after two clean sessions in a row". The user rejected
+it as arbitrary, and the evidence agrees:
+
+- No count is backed by research. Successive relearning (recall to one
+  correct answer per session, then relearn across spaced sessions) is the
+  best-supported method for material that must be recalled exactly, and
+  more spaced relearning sessions keep improving retention (eighth
+  graders with three relearning sessions recalled about 60% a month
+  later). Its authors write that research "has not yet systematically
+  explored 'how much is enough'" for very long-term retention; Bahrick's
+  studies found that lifelong retention came from continued use, not from
+  passing a threshold once (Dunlosky et al., *Successive relearning*).
+- A clean result soon after practice proves little. Bjork's distinction
+  between retrieval strength (easy to recall now) and storage strength
+  (how well it's learned) means high retrieval strength right after
+  practice can hide weak storage; a clean recall after a long gap is the
+  strong evidence (desirable difficulty). Two clean sessions in one
+  afternoon were counted as "two in a row".
+- The best gap between reviews grows with how long the thing must be
+  remembered: about 20–40% of a one-week horizon, about 5–10% of a
+  one-year one (Cepeda et al., 2008). So intervals should widen without a
+  fixed endpoint.
+- A lapse doesn't erase what was learned: relearning is much faster than
+  first learning (30–40 minutes, then about 15, then under 5, in one
+  example), so a slip shouldn't reset a pattern to zero.
+- Some items don't respond to repetition. Anki flags a card that keeps
+  failing as a leech (default 8 lapses; common advice 4–8), because it
+  needs a different approach, not more of the same.
+- Elsewhere, mastery is a probability, not a count: knowledge-tracing
+  systems call a skill mastered above an estimated 95%, and the classic
+  model's lack of forgetting is a known weakness.
+
+So a pattern's status now comes from a memory model, not a count: FSRS,
+the scheduler modern Anki uses, replays the pattern's slips and
+deliberate clean checks. A clean check's weight depends on the gap (a
+second one the same afternoon adds almost nothing) and on the pattern's
+own difficulty, learned from how often it slipped. The next check is due
+when the predicted chance of avoiding the slip falls to 90%. That's days
+at first, then weeks, then months, with no ceiling, so even a resolved
+pattern keeps coming back. A slip cuts stability without zeroing it.
+FSRS's default parameters were fitted on large collections of Anki
+reviews, the exact-recall material (vocabulary, commands) patterns are
+most often about, so they are not this project's guesses. This project's
+own numbers only name states: "resolved" means stability of 90 days or
+more, and 4 slips after a clean check flag a pattern as needing a new
+approach.
+
+What counts as a check matters as much as the model: the tutor must set
+up a task where the slip could happen, and the learner must produce the
+answer from scratch (typing the command, saying the sentence), not
+recognise it. A session where the pattern simply didn't come up is not a
+check. Limits: the defaults are fitted on flashcard reviews, while a
+pattern check happens in conversation, and a `habit` slip under load may
+not follow the same forgetting curve as a forgotten word. Once a few
+dozen checks exist, compare the predicted recall with what happened
+(fitting FSRS's parameters to the learner's own history is in the
+backlog).
 
 ## Progressive iteration of concepts — pending
 

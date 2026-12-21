@@ -93,7 +93,7 @@ limit applies to a pattern occurrence's example and correction.
 
 A recurring slip, distinct from a mistake on one concept: it can cut
 across topics ("assuming flag meaning transfers across commands") or not
-be a knowledge gap at all. Two tables:
+be a knowledge gap at all. Three tables:
 
 - `patterns`: `area` (the skill: `english`, `linux`, `python`, or a vault
   domain; not the lab's name), `name` (unique per area, case-insensitive),
@@ -106,13 +106,25 @@ be a knowledge gap at all. Two tables:
   `mistake_id` pointing at the `mistakes` row it is (via
   `save_mistake(pattern=...)`). This is the link to mistakes; the
   `mistakes` table is unchanged.
+- `pattern_checks` (`decisions.md` #90): each deliberate check that came
+  out clean: timestamp, `note` (what was asked), `source`, optional
+  `session_id`. A check where the slip happened is an occurrence.
 
 Times seen, last seen and recent examples are computed from occurrences,
-never stored. A new occurrence of a resolved pattern makes it active;
-other status and kind changes are the tutor's (`update_pattern`).
-Patterns never feed mastery, review scheduling or the planner. They have
-their own export, `mistakes_patterns_export.json` (patterns without the
-computed fields, plus every occurrence). Imported from the labs'
+never stored. So is the pattern's memory model (#90): its occurrences
+(FSRS "Again") and clean checks ("Good") are replayed through FSRS with
+its default parameters, giving `stability_days`, `difficulty` (1 to 10),
+`next_check` and `due`; `lapses` counts slips after the first clean
+check, and 4 or more set `needs_new_approach` unless it's resolved. The
+status comes from the same model once there's a clean check: `active` if
+the last event was a slip, `resolved` once stability reaches 90 days,
+`watching` in between. Before the first clean check the stored `status`
+stands: the importer's, or `active` after a new occurrence (#89); only
+the importer sets it now. Kind and diagnosis are the tutor's
+(`update_pattern`). Patterns never feed mastery, review scheduling or
+the planner. They have their own export, `mistakes_patterns_export.json`
+(patterns without the computed fields, every occurrence and every clean
+check). Imported from the labs'
 `MISTAKES.md` files once (`learning-os-language-import`,
 `learning-os-pattern-import`): "seen Nx" became N occurrences stamped with
 the import time, since the files keep no dates.

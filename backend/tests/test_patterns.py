@@ -2,10 +2,12 @@
 
 import json
 import sqlite3
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from learning_os.mistakes import (
+    check_pattern,
     get_learning_profile,
     list_patterns,
     record_pattern,
@@ -21,6 +23,12 @@ def db(tmp_path, monkeypatch):
     monkeypatch.setenv("VAULT_PATH", str(tmp_path))
     monkeypatch.setenv("DB_PATH", str(tmp_path / "test.db"))
     return tmp_path / "test.db"
+
+
+def _set_status(area, name, status):
+    """The stored status, as the importer sets it (decisions.md #90: the
+    tutor no longer sets it by hand)."""
+    assert store.update_pattern(area, name, datetime.now(UTC), status=status)
 
 
 def test_record_pattern_creates_then_counts_occurrences(db):
@@ -53,21 +61,49 @@ def test_update_pattern_merges_related_concepts(db):
 
 def test_update_unknown_pattern_raises(db):
     with pytest.raises(ValueError):
-        update_pattern("linux", "nope", status="resolved")
+        update_pattern("linux", "nope", kind="habit")
 
 
 def test_new_occurrence_reactivates_a_resolved_pattern(db):
     record_pattern("english", "a/an", "an conversational agent")
-    update_pattern("english", "a/an", status="resolved")
+    _set_status("english", "a/an", "resolved")
     assert list_patterns(status="resolved")
 
     assert record_pattern("english", "a/an", "an university").status == "active"
 
 
+def test_new_occurrence_reactivates_a_watching_pattern(db):
+    """decisions.md #89: watching means "looks fixed, keep an eye on it", so a
+    recurrence sends it back to active instead of leaving it on watch."""
+    record_pattern("english", "hesitation", "restarts when explaining")
+    _set_status("english", "hesitation", "watching")
+
+    assert record_pattern("english", "hesitation", "restarts again").status == "active"
+
+
+def test_save_mistake_with_a_pattern_reactivates_it_too(db):
+    record_pattern("linux", "flag order", "ls file -l")
+    _set_status("linux", "flag order", "watching")
+
+    save_mistake("ls", "Put the flag after the file.", "procedural", "minor", 0.5, "linux", pattern="flag order")
+
+    assert list_patterns(area="linux")[0].status == "active"
+
+
+def test_importer_status_wins_over_its_own_occurrences(db, tmp_path):
+    """The importer records occurrences first and sets the file's status last,
+    so an imported Watching pattern stays watching."""
+    from learning_os.mistakes.pattern_import import import_patterns
+
+    import_patterns("- **a/an** (seen 2x) — an university. Status: Watching\n", area="english", source="lab")
+
+    assert list_patterns(area="english")[0].status == "watching"
+
+
 def test_list_patterns_filters_by_area_and_status(db):
     record_pattern("linux", "p1", "x")
     record_pattern("python", "p2", "y")
-    update_pattern("python", "p2", status="watching")
+    _set_status("python", "p2", "watching")
 
     assert [p.name for p in list_patterns(area="python")] == ["p2"]
     assert [p.name for p in list_patterns(status="active")] == ["p1"]
@@ -120,9 +156,31 @@ def test_patterns_export_holds_patterns_and_occurrences(db):
     assert data["occurrences"][0]["example"] == "first"
 
 
+def test_patterns_export_holds_clean_checks(db):
+    record_pattern("linux", "p", "first")
+    check_pattern("linux", "p", note="asked for a tar command from scratch", session_id="s-2")
+    data = json.loads(archive.patterns_export_path(db).read_text())
+
+    assert data["checks"][0]["note"] == "asked for a tar command from scratch"
+    assert data["checks"][0]["session_id"] == "s-2"
+    assert "stability_days" not in data["patterns"][0]
+
+
+def test_existing_v3_database_gains_the_checks_table(db):
+    record_pattern("linux", "p", "x")
+    conn = sqlite3.connect(db)
+    conn.execute("DROP TABLE pattern_checks")
+    conn.execute("PRAGMA user_version = 3")
+    conn.commit()
+    conn.close()
+
+    assert check_pattern("linux", "p").clean_checks == 1
+
+
 def test_existing_v2_database_gains_the_pattern_tables(db):
     store._connect().close()
     conn = sqlite3.connect(db)
+    conn.execute("DROP TABLE pattern_checks")
     conn.execute("DROP TABLE pattern_occurrences")
     conn.execute("DROP TABLE patterns")
     conn.execute("PRAGMA user_version = 2")
@@ -146,6 +204,77 @@ def test_delete_mistakes_removes_only_matching_rows(db):
 def test_pattern_tools_hide_internal_parameters():
     assert "_mistake_id" not in TOOLS["record_pattern"].parameters_schema["properties"]
     assert "pattern" in TOOLS["save_mistake"].parameters_schema["properties"]
+
+
+def test_status_is_not_set_by_hand():
+    """decisions.md #90: the status follows slips and clean checks."""
+    assert "status" not in TOOLS["update_pattern"].parameters_schema["properties"]
+    assert {"area", "name", "note", "session_id"} <= set(TOOLS["check_pattern"].parameters_schema["properties"])
+
+
+# ---------------------------------------------------------------------------
+# decisions.md #90: clean checks and the memory model
+
+
+def test_check_pattern_records_a_clean_check(db):
+    record_pattern("linux", "tar -f placement", "tar -cfz a.tar")
+    pattern = check_pattern("Linux", "TAR -F placement", note="wrote tar -czf from scratch")
+
+    assert pattern.clean_checks == 1
+    assert pattern.status == "watching"
+    assert pattern.stability_days is not None
+    assert pattern.next_check > pattern.last_checked
+    assert not pattern.due
+
+
+def test_check_unknown_pattern_raises(db):
+    with pytest.raises(ValueError):
+        check_pattern("linux", "nope")
+
+
+def test_a_slip_after_a_check_makes_it_active_again(db):
+    record_pattern("english", "a/an", "an university")
+    check_pattern("english", "a/an")
+    pattern = record_pattern("english", "a/an", "an useful tool")
+
+    assert pattern.status == "active"
+    assert pattern.lapses == 1
+
+
+def test_list_patterns_due_only(db):
+    record_pattern("linux", "old", "x")
+    record_pattern("linux", "fresh", "y")
+    old_id = store.pattern_id("linux", "old")
+    with store._connect() as conn:  # the slip happened two days ago
+        conn.execute(
+            "UPDATE pattern_occurrences SET timestamp = ? WHERE pattern_id = ?",
+            ((datetime.now(UTC) - timedelta(days=2)).isoformat(), old_id),
+        )
+
+    assert [p.name for p in list_patterns("linux", due_only=True)] == ["old"]
+
+
+def test_due_only_lists_the_most_overdue_first(db):
+    for name, days_ago in (("recent", 2), ("oldest", 9), ("middle", 5)):
+        record_pattern("linux", name, "x")
+        with store._connect() as conn:
+            conn.execute(
+                "UPDATE pattern_occurrences SET timestamp = ? WHERE pattern_id = ?",
+                ((datetime.now(UTC) - timedelta(days=days_ago)).isoformat(), store.pattern_id("linux", name)),
+            )
+
+    assert [p.name for p in list_patterns("linux", due_only=True)] == ["oldest", "middle", "recent"]
+
+
+def test_imported_status_stands_until_the_first_check(db):
+    from learning_os.mistakes.pattern_import import import_patterns
+
+    import_patterns("- **a/an** (seen 2x) — an university. Status: Resolved\n", area="english", source="lab")
+    assert list_patterns("english")[0].status == "resolved"
+
+    # The model takes over: two slips and one clean check today is not
+    # months of evidence.
+    assert check_pattern("english", "a/an").status == "watching"
 
 
 

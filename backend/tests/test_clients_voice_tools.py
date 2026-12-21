@@ -32,6 +32,7 @@ def test_tutoring_tools_includes_mistake_memory_and_language_tools():
         "get_recent_mistakes",
         "list_patterns",
         "record_pattern",
+        "check_pattern",
         "get_language_profile",
         "get_curriculum",
     }

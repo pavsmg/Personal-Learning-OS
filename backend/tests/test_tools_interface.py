@@ -21,6 +21,7 @@ EXPECTED_TOOL_NAMES = {
     "list_patterns",
     "record_pattern",
     "update_pattern",
+    "check_pattern",
 }
 
 

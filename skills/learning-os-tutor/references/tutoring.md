@@ -99,6 +99,11 @@ grading rubric refer to them.
     keep the active and watching ones in mind. When a slip fits one, say
     so briefly ("that's the `tar -f` one again") and record it: on a
     concept, `save_mistake` with `pattern`; otherwise `record_pattern`.
+    Check two or three `due` patterns (most overdue first), each once,
+    woven into the session rather than announced: a task where the slip could happen, answered from scratch.
+    Clean → `check_pattern`; slipped → record the occurrence. Don't check
+    the same pattern twice in a session: a second clean answer minutes
+    later proves almost nothing.
     Respond by the pattern's kind, which says why it recurs:
     - `knowledge` (doesn't know the rule): explain the rule, then test it
       again later in the session;
@@ -110,6 +115,11 @@ grading rubric refer to them.
       *capacidades* vs English *capacity*/*capability*);
     - `fluency` (nothing wrong, just effortful): more practice on that
       kind of task; nothing to correct.
+    When a pattern `needs_new_approach` (it keeps coming back after clean
+    checks), what you've been doing isn't working: reconsider its kind,
+    re-teach it from a different angle, contrast it with near misses,
+    or give the learner a cue or mnemonic to catch it, and say in
+    `diagnosis` (`update_pattern`) what you're trying.
     No kind yet means it isn't clear why it recurs: treat it as
     `knowledge` until the evidence says otherwise. Don't invent patterns
     from a single slip; a pattern is something you've seen recur or that

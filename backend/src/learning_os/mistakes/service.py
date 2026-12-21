@@ -5,6 +5,7 @@ from typing import Annotated
 from pydantic import Field
 
 from learning_os.mistakes import store
+from learning_os.mistakes.pattern_memory import pattern_memory
 from learning_os.mistakes.models import (
     Evidence,
     EvidenceReview,
@@ -138,8 +139,7 @@ def save_mistake(
     of, if any (decisions.md #81). The mistake is then also recorded as an
     occurrence of that pattern, in `pattern_area` (default: the mistake's
     domain), creating the pattern if it's new. `session_id`: the session
-    it happened in, kept on that occurrence (decisions.md #86), so the
-    "resolved after 2 clean sessions" rule can count sessions.
+    it happened in, kept on that occurrence (decisions.md #86).
 
     corrected=False at save time: this records that the tutor flagged and
     explained the mistake, not that the learner has since demonstrated they
@@ -185,8 +185,9 @@ def record_pattern(
     #81), creating the pattern if it's new. `area` is the skill (`english`,
     `linux`, `python`, or a vault domain), `name` a short label for the
     pattern, `example` what actually happened this time. `kind` fills an
-    empty kind only; change it with update_pattern. A Resolved pattern that
-    shows up again becomes Active."""
+    empty kind only; change it with update_pattern. A slip makes the
+    pattern active and brings its next check close (decisions.md #89, #90),
+    including a slip on a check you set up for it."""
     now = datetime.now(UTC)
     pattern_id = store.upsert_pattern(area, name, source, now, kind=kind, related_concepts=related_concepts)
     store.insert_occurrence(
@@ -201,10 +202,28 @@ def record_pattern(
     return _one_pattern(area, name)
 
 
+def check_pattern(
+    area: str,
+    name: str,
+    note: OptionalShortText = None,
+    session_id: str | None = None,
+    source: str = "session",
+) -> Pattern:
+    """Records a clean check of a pattern (decisions.md #90): you set up a
+    task where the slip could happen (recall from scratch, not
+    recognition), and it didn't. `note` says what the check was. A slip on
+    the check is an occurrence: record it with record_pattern instead.
+    Raises ValueError for an unknown pattern."""
+    pattern_id = store.pattern_id(area, name)
+    if pattern_id is None:
+        raise ValueError(f"No pattern {name!r} in area {area!r}; record it first with record_pattern.")
+    store.insert_check(pattern_id, datetime.now(UTC), source, note=shorten(note or ""), session_id=session_id)
+    return _one_pattern(area, name)
+
+
 def update_pattern(
     area: str,
     name: str,
-    status: PatternStatus | None = None,
     kind: PatternKind | None = None,
     diagnosis: str | None = None,
     related_concepts: list[str] | None = None,
@@ -212,28 +231,48 @@ def update_pattern(
     """`related_concepts`: vault note titles (as the backend returns them)
     the pattern touches; merged into the existing list.
 
-    Sets a pattern's status (active / watching / resolved: resolved after
-    2 clean sessions in a row), kind, or diagnosis (decisions.md #81).
-    Raises ValueError for an unknown pattern."""
+    Sets a pattern's kind or diagnosis (decisions.md #81). The status is
+    not set by hand: it follows the pattern's slips and clean checks
+    (decisions.md #90). Raises ValueError for an unknown pattern."""
     updated = store.update_pattern(
-        area, name, datetime.now(UTC), status=status, kind=kind, diagnosis=diagnosis,
-        related_concepts=related_concepts,
+        area, name, datetime.now(UTC), kind=kind, diagnosis=diagnosis, related_concepts=related_concepts
     )
     if not updated:
         raise ValueError(f"No pattern {name!r} in area {area!r}; record it first with record_pattern.")
     return _one_pattern(area, name)
 
 
-def list_patterns(area: str | None = None, status: PatternStatus | None = None) -> list[Pattern]:
+def list_patterns(
+    area: str | None = None, status: PatternStatus | None = None, due_only: bool = False
+) -> list[Pattern]:
     """Recurring error patterns, most recently seen first, optionally for
-    one area and/or status (decisions.md #81)."""
-    return store.query_patterns(area=area, status=status)
+    one area and/or status. `due_only`: only those due for a check, most
+    overdue first (decisions.md #81, #90)."""
+    patterns = _with_memory(store.query_patterns(area=area), datetime.now(UTC))
+    selected = [p for p in patterns if (status is None or p.status == status) and (not due_only or p.due)]
+    if due_only:
+        selected.sort(key=lambda p: p.next_check or datetime.min.replace(tzinfo=UTC))
+    return selected
+
+
+def _with_memory(patterns: list[Pattern], now: datetime) -> list[Pattern]:
+    """Each pattern with its memory model's fields (decisions.md #90)."""
+    slips: dict[tuple[str, str], list[datetime]] = {}
+    for occurrence in store.query_occurrences():
+        slips.setdefault((occurrence.area.lower(), occurrence.name.lower()), []).append(occurrence.timestamp)
+    checks: dict[tuple[str, str], list[datetime]] = {}
+    for check in store.query_checks():
+        checks.setdefault((check.area.lower(), check.name.lower()), []).append(check.timestamp)
+    enriched = []
+    for pattern in patterns:
+        key = (pattern.area.lower(), pattern.name.lower())
+        memory = pattern_memory(slips.get(key, []), checks.get(key, []), pattern.status, now)
+        enriched.append(pattern.model_copy(update=vars(memory)))
+    return enriched
 
 
 def _one_pattern(area: str, name: str) -> Pattern:
-    return next(
-        p for p in store.query_patterns(area=area) if p.name.lower() == name.lower()
-    )
+    return next(p for p in list_patterns(area=area) if p.name.lower() == name.lower())
 
 
 def search_mistakes(query: str, limit: int = 10) -> list[MistakeEntry]:

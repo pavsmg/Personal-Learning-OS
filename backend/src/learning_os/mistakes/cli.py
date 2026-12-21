@@ -30,8 +30,12 @@ def run() -> None:
     print(f"Exported {len(reviews)} reviews to {reviews_export}")
     patterns = store.query_patterns()
     occurrences = store.query_occurrences()
-    patterns_export = archive.write_patterns_export(patterns, occurrences, db_path)
-    print(f"Exported {len(patterns)} patterns ({len(occurrences)} occurrences) to {patterns_export}")
+    checks = store.query_checks()
+    patterns_export = archive.write_patterns_export(patterns, occurrences, checks, db_path)
+    print(
+        f"Exported {len(patterns)} patterns ({len(occurrences)} occurrences, {len(checks)} clean checks) "
+        f"to {patterns_export}"
+    )
 
     if args.export_only:
         return
