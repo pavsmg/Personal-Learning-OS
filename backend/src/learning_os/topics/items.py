@@ -21,6 +21,7 @@ from learning_os.mistakes.pattern_memory import NEW_APPROACH_LAPSES
 from learning_os.mistakes.service import OptionalShortText, record_pattern, shorten
 from learning_os.retrieval import get_note
 from learning_os.topics.models import TrackedItem
+from learning_os.topics.settings import session_limits
 
 _RATING = {"asked": Rating.Again, "missed": Rating.Again, "hard": Rating.Hard, "recalled": Rating.Good}
 
@@ -79,9 +80,18 @@ def add_item(
     `answer`: the exact fact (`D`). `first_outcome`: how it came up, usually
     "asked". Refuses a near-duplicate of an item the topic already has,
     naming it: review that one instead, or, if the learner confirms it's a
-    different fact, call again with `distinct_from_similar=true`."""
+    different fact, call again with `distinct_from_similar=true`. With a
+    `session_id`, at most the learner's new-items-per-session limit are
+    added in one session (decisions.md #92 step 3)."""
     if not confirmed_by_learner:
         raise ValueError("Ask the learner whether to track this item first; add it only if they agree.")
+    if session_id is not None:
+        limit = session_limits()["new_items_per_session"]
+        if _items_started_in(session_id) >= limit:
+            raise ValueError(
+                f"This session already added {limit} new items, the learner's limit. Leave the rest for another "
+                "session, or the learner can raise it with set_session_limits."
+            )
     title = _title(topic)
     cue, answer = shorten(cue.strip(), 200), shorten(answer.strip(), 200)
     if not distinct_from_similar:
@@ -160,6 +170,14 @@ def list_items(topic: str | None = None, due_only: bool = False) -> list[Tracked
         return tracked
     due = [t for t in tracked if t.due]
     return sorted(due, key=lambda t: t.next_review or datetime.min.replace(tzinfo=UTC))
+
+
+def _items_started_in(session_id: str) -> int:
+    """Items whose first review belongs to this session."""
+    first: dict[tuple[str, str], ItemReview] = {}
+    for review in store.query_item_reviews():
+        first.setdefault((review.topic.lower(), review.cue.lower()), review)
+    return sum(1 for review in first.values() if review.session_id == session_id)
 
 
 def _one(topic: str, cue: str) -> TrackedItem:

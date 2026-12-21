@@ -130,7 +130,9 @@ grading rubric refer to them.
     answer it, then call `record_question(topic, question)`: `topic` is
     the vault note's title if `search_notes` finds one, else a short name.
     Keep `question` short, not the conversation. Mention it in a few words
-    at most ("noted vim for a later check"). Don't record questions about
+    at most ("noted vim for a later check"), and only when the returned
+    topic's `tier` is `priority` or `normal`: an `ignore`d or `unfiled`
+    topic is recorded quietly, with no mention. Don't record questions about
     the task at hand (how to run this command now, what this error means)
     or about a word in language practice.
 14. **Teach by stage.** The plan's `stages` (or `get_topic`) gives each

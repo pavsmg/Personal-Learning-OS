@@ -45,6 +45,9 @@ def run() -> None:
     items_export = archive.write_items_export(items, item_reviews, db_path)
     print(f"Exported {len(items)} items ({len(item_reviews)} reviews) to {items_export}")
 
+    settings_export = archive.write_settings_export(store.query_priorities(), store.query_study_settings(), db_path)
+    print(f"Exported priorities and study settings to {settings_export}")
+
     if args.export_only:
         return
 

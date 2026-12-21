@@ -559,7 +559,7 @@ def recommend_review(domain: str | None = None) -> list[str]:
     return [concept for concept, _ in recommend_review_scored(domain)]
 
 
-def recommend_domain() -> str | None:
+def recommend_domain(exclude: set[str] | None = None) -> str | None:
     """Which domain has gone longest without any tracked activity of either
     kind. `not_reached` evidence counts here (unlike everywhere scoring
     happens): a session that only produced correct/not_reached grades for a
@@ -584,6 +584,10 @@ def recommend_domain() -> str | None:
         if current is None or entry.timestamp > current:
             last_seen[entry.domain] = entry.timestamp
 
+    excluded = {domain.lower() for domain in exclude or ()}
+    last_seen = {domain: seen for domain, seen in last_seen.items() if domain.lower() not in excluded}
+    if not last_seen:
+        return None
     real_domains = {domain: seen for domain, seen in last_seen.items() if domain != UNTRACKED_DOMAIN}
     candidates = real_domains or last_seen
     return min(candidates, key=lambda domain: candidates[domain])

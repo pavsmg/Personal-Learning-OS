@@ -28,6 +28,10 @@ EXPECTED_TOOL_NAMES = {
     "add_item",
     "review_item",
     "list_items",
+    "set_priority",
+    "set_session_limits",
+    "list_priorities",
+    "study_queue",
 }
 
 

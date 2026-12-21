@@ -5125,5 +5125,22 @@ cue inside the other or cues sharing half their non-filler words, unless
 recalled → Good; a miss can record a pattern occurrence) and `list_items`
 (stage, lapses, `due`, `needs_new_approach` at 4 lapses as for patterns),
 topics counting their items, skill rule 16. The similarity line (half the
-words) is a stated starting point, not fitted. Steps 3 and 4 not built.
+words) is a stated starting point, not fitted. **Step 3 built** (same
+branch): `priorities` and `study_settings` (schema v7); tools
+`set_priority`, `set_session_limits`, `list_priorities`, `study_queue`.
+Two changes from the design, both found while building: (a) a tier can
+also be set on **one topic**, the finest level (topic, then map, then
+domain), because the vault's `VIM` note sits in no domain or map, so
+"make vim a priority" was impossible with fields alone; (b) the limits
+have their own tool rather than sharing `set_priority`, to keep each tool
+single-purpose (`AGENTS.md`). The queue: due topics, new asked-about
+topics up to the limit, due items (at most 10), priority before normal;
+ignored and unfiled topics stay out, and those asked about 3 or more times
+come back as `suggestions` (3 is hand-picked). The planner: an automatic
+session starts from the first priority topic with a note when any
+priority is set, ignored fields leave the domain rotation, and a plan
+keeps at most the new-topics limit of never-tested concepts (anchor
+exempt); `add_item` refuses past the new-items limit in one session. The
+skill: rule 13 records off-interest questions without mentioning them.
+Step 4 not built.
 Depends on #91 (branch `concepts-fsrs`).

@@ -110,6 +110,28 @@ def after_items_write(items: list[Item], reviews: list[ItemReview], db_path: Pat
         print(f"[archive] items export/backup failed: {exc}", file=sys.stderr)
 
 
+def settings_export_path(db_path: Path) -> Path:
+    """decisions.md #92 step 3: the learner's priorities and study settings."""
+    return db_path.with_name(f"{db_path.stem}_settings_export.json")
+
+
+def write_settings_export(priorities: dict[str, str], settings: dict[str, int], db_path: Path) -> Path:
+    path = settings_export_path(db_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {"priorities": priorities, "study_settings": settings}
+    _atomic_write_json(path, json.dumps(payload, indent=2, ensure_ascii=False, sort_keys=True) + "\n")
+    return path
+
+
+def after_settings_write(priorities: dict[str, str], settings: dict[str, int], db_path: Path) -> None:
+    """settings' counterpart to after_write -- same best-effort contract."""
+    try:
+        write_settings_export(priorities, settings, db_path)
+        backup_database(db_path)
+    except Exception as exc:  # noqa: BLE001 — durability is best-effort, the write itself already succeeded
+        print(f"[archive] settings export/backup failed: {exc}", file=sys.stderr)
+
+
 def backups_dir(db_path: Path) -> Path:
     return db_path.parent / "backups"
 

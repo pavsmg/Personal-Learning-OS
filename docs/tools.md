@@ -20,7 +20,7 @@ grades go to `finish_session`, and CV wording is written from
 
 ## Who sees which tools
 
-- **Agents over MCP** see all 25. The tutor skill tells them which to use
+- **Agents over MCP** see all 29. The tutor skill tells them which to use
   when: the whole session lifecycle (`create_session` → `save_mistake` →
   `finish_session`) is theirs to drive.
 - **The text and voice clients' tutoring model** sees only the 14 names in
@@ -127,6 +127,29 @@ its own FSRS card:
 - `list_items(topic=None, due_only=False)` — items with stage, times
   asked, lapses, recall_now, next_review, `due`, `needs_new_approach`;
   `due_only` sorts the most overdue first.
+
+Priorities (#92 step 3). A tier (`priority` / `normal` / `ignore`) can be
+set on a vault domain, a vault map or one topic; the finer wins (topic,
+then map, then domain), and at one level priority beats ignore. A topic
+with no field and no tier is `unfiled`. Topics report `fields` and
+`tier`.
+
+- `set_priority(field, tier)` — unknown field → error naming the closest
+  domains and maps. `normal` removes the tier.
+- `set_session_limits(new_topics_per_session=None,
+  new_items_per_session=None)` — 0 to 50; defaults 2 and 5. The planner
+  keeps at most the new-topics limit of never-tested concepts in a plan
+  (the anchor always stays); `add_item` refuses past the new-items limit
+  within one `session_id`.
+- `list_priorities()` — tiers, limits, the vault's domains and maps.
+- `study_queue()` — due topics (most overdue first), new topics asked
+  about (up to the limit, most asked first), due items (at most 10),
+  priority before normal, ignored and unfiled left out; `suggestions`:
+  ignored or unfiled topics asked about 3 or more times.
+
+`create_session()` with no topic starts from the queue's first priority
+topic with a note when any field is a priority, and leaves ignored fields
+out of its domain rotation.
 
 ## Sessions (`learning-engine.md`)
 

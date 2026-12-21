@@ -19,7 +19,8 @@ in the repo's `backend/`). Your harness may prefix their names, e.g.
 ## A study session
 
 1. **Plan.** Call `create_session(topic)`, or `create_session()` with no
-   topic to let the backend pick what's due for review. Keep the returned
+   topic to let the backend pick what's due for review (from the
+   learner's priority fields first, skipping ignored ones). Keep the returned
    `session_id`, `domain`, `concepts` (the anchor first) and `stages`
    (each concept's stage: new / learning / review / relearning; teach by
    stage, rule 14). Then `list_patterns` for that domain: the
@@ -98,6 +99,18 @@ never set it.
 - **Items** (rule 16): exact facts under a topic (a keybinding, a flag, a
   word), each with its own schedule. Track one only after the learner
   says yes; `list_items(due_only=true)` gives the ones to ask.
+- **Priorities:** the learner gives fields (vault domains like `linux`,
+  maps like `Linux Kernel`, or one topic like `VIM`) a tier: `priority`,
+  `normal` or `ignore`, with `set_priority`, only when they ask
+  ("make vim a priority", "stop tracking politics"). `set_session_limits`
+  changes how much new material a session brings (2 new topics, 5 new
+  items to start); `add_item` refuses past the limit in one session.
+  `list_priorities` shows both.
+- **What next?** `study_queue`: due topics, new asked-about topics, due
+  items, priority first. Its `suggestions` are topics outside the
+  learner's fields they keep asking about: offer once to make one a
+  priority (or, with no note, to capture it with `/study-notes`); don't
+  insist.
 
 ## Finding notes: the tools and the files
 
@@ -131,6 +144,7 @@ both, for different jobs (`docs/decisions.md` #80):
 - **How well do I know X?** `estimate_mastery(domain, concept)`;
   `get_learning_profile` for everything. `null` means no evidence yet, not
   understood: say so rather than guess.
+- **What should I study next?** `study_queue`.
 - **What have I asked about but not studied?** `list_topics(stage="new",
   origin="asked")`.
 - **Which keybindings or flags do I keep forgetting?** `list_items(topic)`:

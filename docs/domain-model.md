@@ -164,6 +164,15 @@ recall_now and next review as a topic; `lapses` counts asks and misses
 after it was once recalled, and 4 set `needs_new_approach` unless it's in
 review. Both tables are exported to `mistakes_items_export.json`.
 
+**Priorities** (step 3): `priorities` (`field` → `tier`, `priority` or
+`ignore`; normal is the absence of a row) and `study_settings` (the
+per-session limits, `new_topics_per_session` and
+`new_items_per_session`, defaults 2 and 5), exported to
+`mistakes_settings_export.json`. A field is a vault domain (the planner's
+`infer_domain`), a vault map (the note's home in `maps.json`) or one
+topic. A topic's fields are its note's domain and home map plus the
+domains its evidence, questions and items were recorded under.
+
 ## Learner profile / mastery
 
 On a request like "quiz me on algorithms," the assistant retrieves the

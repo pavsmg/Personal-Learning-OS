@@ -26,6 +26,16 @@ re-deriving scope from `vision.md`/`architecture.md` each time.
 
 ## Where to resume
 
+**Topic life cycle step 3, 2026-12-20 (decisions.md #92), same branch
+`topic-lifecycle`.** Priorities: tiers on vault domains, maps or single
+topics (`set_priority`), per-session limits (`set_session_limits`, 2 new
+topics and 5 new items), `list_priorities`, and `study_queue` (due
+topics, new asked-about topics, due items, priority first, off-interest
+suggestions). The planner follows priorities in automatic mode and caps
+new concepts per plan. Schema v7, 29 tools. `uv run pytest`: 457 passed,
+1 skipped. **Next:** step 4 (Study Desk as a source), and the pushes/PRs
+waiting on the user.
+
 **Topic life cycle step 2, 2026-12-20 (decisions.md #92), same branch
 `topic-lifecycle`.** Items: exact facts under a topic (cue → answer),
 each with its own FSRS card; tables `items` and `item_reviews` (schema

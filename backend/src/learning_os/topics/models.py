@@ -21,6 +21,10 @@ class Topic(BaseModel):
     origins: list[Origin] = Field(default_factory=list)
     stage: Stage = "new"
     domains: list[str] = Field(default_factory=list)
+    #: decisions.md #92 step 3: the vault domains and maps it belongs to,
+    #: and the tier that applies (unfiled: no field and no tier of its own).
+    fields: list[str] = Field(default_factory=list)
+    tier: Literal["priority", "normal", "ignore", "unfiled"] = "unfiled"
     times_asked: int = 0
     last_asked: datetime | None = None
     recent_questions: list[str] = Field(default_factory=list)
@@ -57,3 +61,32 @@ class TrackedItem(BaseModel):
     due: bool = True
     #: It keeps lapsing: more of the same practice won't fix it.
     needs_new_approach: bool = False
+
+
+class Priorities(BaseModel):
+    """The learner's tiers and per-session limits (decisions.md #92 step 3)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    #: Field (domain, map or topic) -> tier, for the ones not normal.
+    tiers: dict[str, Literal["priority", "ignore"]] = Field(default_factory=dict)
+    new_topics_per_session: int
+    new_items_per_session: int
+    #: What a tier can be set on, besides any note title.
+    domains: list[str] = Field(default_factory=list)
+    maps: list[str] = Field(default_factory=list)
+
+
+class StudyQueue(BaseModel):
+    """What to study next (decisions.md #92 step 3): the tier decides what
+    enters, FSRS due-ness orders it, priority fields first."""
+
+    model_config = ConfigDict(frozen=True)
+
+    due_topics: list[Topic] = Field(default_factory=list)
+    new_topics: list[Topic] = Field(default_factory=list)
+    due_items: list[TrackedItem] = Field(default_factory=list)
+    #: Asked about often, outside the learner's fields: worth suggesting.
+    suggestions: list[Topic] = Field(default_factory=list)
+    new_topics_per_session: int
+    new_items_per_session: int

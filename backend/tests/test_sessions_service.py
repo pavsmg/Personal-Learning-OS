@@ -137,6 +137,9 @@ def test_create_session_untracked_domain_keeps_original_related_notes_order(tmp_
     )
     monkeypatch.setenv("VAULT_PATH", str(tmp_path))
     monkeypatch.setenv("DB_PATH", str(tmp_path / "test.db"))
+    from learning_os.topics.priorities import set_session_limits
+
+    set_session_limits(new_topics_per_session=3)  # all three are new (#92 step 3)
 
     plan = create_session("Hub", max_concepts=3)
 

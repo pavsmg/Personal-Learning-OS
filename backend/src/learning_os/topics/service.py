@@ -15,6 +15,7 @@ from learning_os.mistakes import store
 from learning_os.mistakes.models import Question
 from learning_os.mistakes.service import MAX_EXPLANATION_CHARS, ConceptMemory, concept_memories, shorten
 from learning_os.retrieval import get_note
+from learning_os.topics.fields import note_fields, topic_tier
 from learning_os.topics.items import list_items
 from learning_os.topics.models import Origin, Stage, Topic, TrackedItem
 
@@ -117,12 +118,18 @@ def _topic(
     for question in questions:
         if question.domain and question.domain not in domains:
             domains.append(question.domain)
+    fields = note_fields(title) if in_vault else []
+    for domain in domains + [item.domain for item in items if item.domain]:
+        if domain and domain != "general" and domain.lower() not in {f.lower() for f in fields}:
+            fields.append(domain)
     return Topic(
         title=title,
         in_vault=in_vault,
         origins=origins,
         stage=memory.stage if memory else "new",
         domains=domains,
+        fields=fields,
+        tier=topic_tier(title, fields),
         times_asked=len(questions),
         last_asked=questions[-1].timestamp if questions else None,
         recent_questions=[q.question for q in reversed(questions)][:RECENT_QUESTIONS],

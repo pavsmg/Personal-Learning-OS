@@ -33,8 +33,9 @@ from learning_os.mistakes.models import (
 # decisions.md #90: bumped to 4 for pattern_checks, the same way.
 #
 # decisions.md #92: bumped to 5 for questions, and to 6 for items and
-# item_reviews (step 2), the same way.
-SCHEMA_VERSION = 6
+# item_reviews (step 2), and to 7 for priorities and study_settings
+# (step 3), the same way.
+SCHEMA_VERSION = 7
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS mistakes (
@@ -264,6 +265,26 @@ ITEMS_SCHEMA = (
     """,
 )
 
+# decisions.md #92 step 3: the learner's tier per field (a vault domain or
+# map) and their study settings (per-session limits). Small key-value
+# tables, the learner's choices, set through tools.
+SETTINGS_SCHEMA = (
+    """
+    CREATE TABLE IF NOT EXISTS priorities (
+        field TEXT NOT NULL PRIMARY KEY COLLATE NOCASE CHECK (length(field) > 0),
+        tier TEXT NOT NULL CHECK (tier IN ('priority', 'normal', 'ignore')),
+        updated_at TEXT NOT NULL CHECK (length(updated_at) > 0)
+    );
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS study_settings (
+        key TEXT NOT NULL PRIMARY KEY CHECK (length(key) > 0),
+        value INTEGER NOT NULL,
+        updated_at TEXT NOT NULL CHECK (length(updated_at) > 0)
+    );
+    """,
+)
+
 REVIEWED_QUALITY = 1.0  # a human correction carries full certainty by construction
 
 
@@ -295,6 +316,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
     for statement in QUESTIONS_SCHEMA:
         conn.execute(statement)
     for statement in ITEMS_SCHEMA:
+        conn.execute(statement)
+    for statement in SETTINGS_SCHEMA:
         conn.execute(statement)
     conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
@@ -1086,3 +1109,47 @@ def query_item_reviews() -> list[ItemReview]:
         )
         for row in rows
     ]
+
+
+# ---------------------------------------------------------------------------
+# decisions.md #92 step 3: priorities and study settings
+
+
+def set_priority(field: str, tier: str, now: datetime) -> None:
+    """Sets a field's tier; "normal" removes the row (normal is the default)."""
+    with _connect() as conn:
+        if tier == "normal":
+            conn.execute("DELETE FROM priorities WHERE field = ?", (field,))
+        else:
+            conn.execute(
+                "INSERT INTO priorities (field, tier, updated_at) VALUES (?, ?, ?) "
+                "ON CONFLICT (field) DO UPDATE SET field = excluded.field, tier = excluded.tier, "
+                "updated_at = excluded.updated_at",
+                (field, tier, now.isoformat()),
+            )
+    _after_settings_write()
+
+
+def query_priorities() -> dict[str, str]:
+    """field -> tier, for the fields set to something other than normal."""
+    with _connect() as conn:
+        return {row["field"]: row["tier"] for row in conn.execute("SELECT field, tier FROM priorities ORDER BY field")}
+
+
+def set_study_setting(key: str, value: int, now: datetime) -> None:
+    with _connect() as conn:
+        conn.execute(
+            "INSERT INTO study_settings (key, value, updated_at) VALUES (?, ?, ?) "
+            "ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+            (key, value, now.isoformat()),
+        )
+    _after_settings_write()
+
+
+def query_study_settings() -> dict[str, int]:
+    with _connect() as conn:
+        return {row["key"]: row["value"] for row in conn.execute("SELECT key, value FROM study_settings")}
+
+
+def _after_settings_write() -> None:
+    archive.after_settings_write(query_priorities(), query_study_settings(), get_settings().db_path)

@@ -14,7 +14,18 @@ from learning_os.mistakes import (
 )
 from learning_os.retrieval import get_note, related_notes, search_notes
 from learning_os.sessions import create_session, finish_session, summarize_session
-from learning_os.topics import add_item, get_topic, list_items, list_topics, record_question, review_item
+from learning_os.topics import (
+    add_item,
+    get_topic,
+    list_items,
+    list_priorities,
+    list_topics,
+    record_question,
+    review_item,
+    set_priority,
+    set_session_limits,
+    study_queue,
+)
 from learning_os.tools_interface.registry import TOOLS, Tool, call_tool, register
 
 register("search_notes", "Keyword/full-text search over vault notes.", search_notes)
@@ -131,6 +142,32 @@ register(
     "`due`, `needs_new_approach`. Optionally for one topic; `due_only=true` gives the ones to ask, most overdue "
     "first.",
     list_items,
+)
+register(
+    "set_priority",
+    "Set how much a field matters to the learner: priority (studied first), normal (default) or ignore (kept out "
+    "of the queue; questions still recorded quietly). The field is a vault domain (linux), a vault map (Linux "
+    "Kernel) or one topic (a note title like VIM); the finer one wins. Only when the learner asks for it.",
+    set_priority,
+)
+register(
+    "set_session_limits",
+    "Change how much new material one session may bring: new topics in a plan, new items added (starting at 2 "
+    "and 5). Only when the learner asks for it.",
+    set_session_limits,
+)
+register(
+    "list_priorities",
+    "The learner's tiers (fields set to priority or ignore), the per-session limits, and the vault's domains and "
+    "maps a tier can be set on.",
+    list_priorities,
+)
+register(
+    "study_queue",
+    "What to study next: topics due for review, new topics the learner asked about (up to the limit), due items, "
+    "priority fields first, ignored and unfiled ones left out; plus `suggestions`: off-interest topics asked "
+    "about often, worth offering as a priority.",
+    study_queue,
 )
 register(
     "create_session",
