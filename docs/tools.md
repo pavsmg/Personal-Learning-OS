@@ -20,13 +20,13 @@ grades go to `finish_session`, and CV wording is written from
 
 ## Who sees which tools
 
-- **Agents over MCP** see all 19. The tutor skill tells them which to use
+- **Agents over MCP** see all 22. The tutor skill tells them which to use
   when: the whole session lifecycle (`create_session` → `save_mistake` →
   `finish_session`) is theirs to drive.
-- **The text and voice clients' tutoring model** sees only the 10 names in
+- **The text and voice clients' tutoring model** sees only the 11 names in
   `TUTORING_TOOLS` (`clients/tutor_prompt.py`): `search_notes`,
   `get_note`, `related_notes`, `save_mistake`, `get_recent_mistakes`,
-  `list_patterns`, `record_pattern`, `check_pattern`,
+  `list_patterns`, `record_pattern`, `check_pattern`, `record_question`,
   `get_language_profile`, `get_curriculum`. The client code drives the
   session lifecycle itself (planning, grading, closing), so its model
   never needs those. Text and voice share one list on purpose, so the two
@@ -91,9 +91,28 @@ Recurring slips, not single mistakes; never scored into mastery.
   note titles; unknown pattern → error. The status is not set by hand: it
   follows from the slips and clean checks (#90).
 
+## Topics (`domain-model.md`, `decisions.md` #92)
+
+A topic is a vault note title, or a name from the learner's questions
+when there's no note. Its stage (`new` / `learning` / `review` /
+`relearning`) comes from the concept's FSRS history; its origins are
+`vault` (a note exists) and `asked`.
+
+- `record_question(topic, question, domain=None, session_id=None)` — a
+  question that shows the learner doesn't know a topic yet ("what is
+  X?"). `topic` is normalised to the note's spelling when a note exists.
+  Returns the topic.
+- `get_topic(title)` — one topic: stage, origins, times asked, recent
+  questions, and the concept's memory model if it was ever tested. Any
+  title works; one nobody asked about or tested is `new`.
+- `list_topics(stage=None, origin=None)` — topics tested or asked about,
+  most recently active first. Vault notes never tested nor asked about
+  aren't listed.
+
 ## Sessions (`learning-engine.md`)
 
-- `create_session`
+- `create_session` — the plan includes `stages`, each concept's stage
+  (#92), for the tutor to teach by.
 - `finish_session(session_id, grades=None)` — closes the session and
   records the tutor's grades as evidence (`decisions.md` #44, #76): one
   grade per planned concept (outcome, quality, a rationale citing the

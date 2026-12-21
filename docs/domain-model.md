@@ -129,6 +129,27 @@ check). Imported from the labs'
 `learning-os-pattern-import`): "seen Nx" became N occurrences stamped with
 the import time, since the files keep no dates.
 
+## Topics and questions (decisions.md #92)
+
+A **topic** is a vault note title, or, for something that came up in the
+learner's questions with no note, the name the agent gave it. Topics are
+computed, not stored: what's stored is the evidence (mistakes, graded
+evidence) and one new table,
+
+- `questions`: `topic` (normalised to the note's title when one exists),
+  `question` (short, never the conversation), optional `domain`,
+  `source`, optional `session_id`, timestamp. Exported to
+  `mistakes_questions_export.json`.
+
+A topic's **stage** comes from its FSRS history (`mistakes/memory.py`),
+grouped by concept name across domains: `new` (never tested), `learning`
+(never yet mature), `review` (stability of 21 days or more, Anki's
+"mature" line), `relearning` (was mature, isn't now). Its **origins** are
+`vault` (a note exists) and `asked` (a question was recorded);
+`study-desk` joins later (#92 step 4). A vault note never tested is `new`
+exactly like a topic first met in a question. `MasteryEstimate` carries
+the stage too, and the session plan gives one per concept.
+
 ## Learner profile / mastery
 
 On a request like "quiz me on algorithms," the assistant retrieves the

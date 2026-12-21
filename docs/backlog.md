@@ -187,8 +187,8 @@ gets a real `decisions.md` entry and its box here is ticked.
 - [x] ~~Milestone 12 stays blocked until a second provider's API key
   exists.~~ Superseded (#83); see "Parked on purpose".
 - [ ] **Build `decisions.md` #92 (topic life cycle)** in its build order:
-  stages and origins, then items, then fields and tiers, then Study Desk.
-  After PR #12 and `concepts-fsrs` merge.
+  ~~stages and origins~~ (step 1 built, branch `topic-lifecycle`), then
+  items, then fields and tiers, then Study Desk.
 - [ ] **Fit FSRS to the learner's own history** (#90, #91): once a few
   hundred pattern checks and graded observations exist, run FSRS's optimizer
   (`fsrs[optimizer]`, needs PyTorch: run it on the laptop, not in the

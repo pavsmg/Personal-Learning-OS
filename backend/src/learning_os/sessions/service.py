@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from learning_os.config import get_settings
 from learning_os.language import LANGUAGES, get_curriculum
 from learning_os.mistakes import get_learning_profile, record_evidence, recommend_domain, recommend_review_scored
+from learning_os.mistakes.service import concept_memories
 from learning_os.mistakes import store as mistakes_store
 from learning_os.retrieval import concept_importance, get_note, most_important_notes, related_notes, search_notes
 from learning_os.retrieval.models import Note, NoteSummary
@@ -307,6 +308,7 @@ def create_session(topic: str | None = None, max_concepts: int = 5) -> SessionPl
         objective = f"Explore {anchor_title} — a foundational concept not yet reviewed"
 
     evidence = _evidence_classes(domain, concepts)
+    memories = concept_memories()
 
     plan = SessionPlan(
         session_id=str(uuid.uuid4()),
@@ -315,6 +317,7 @@ def create_session(topic: str | None = None, max_concepts: int = 5) -> SessionPl
         concepts=concepts,
         target_difficulty=_target_difficulty(evidence),
         expected_duration_minutes=_expected_duration(evidence),
+        stages={c: memories[c.lower()].stage if c.lower() in memories else "new" for c in concepts},
     )
     _SESSIONS[plan.session_id] = _SessionRecord(plan=plan)
     # decisions.md #63: compact ledger row (plan metadata only, no

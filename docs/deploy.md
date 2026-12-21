@@ -14,7 +14,7 @@ nothing with other projects on the machine (an Immich install, say):
 | Container | Does | Can reach | Holds |
 |---|---|---|---|
 | `tailscale` | Gives the server a public HTTPS address (`https://learning-os.<tailnet>.ts.net`) and forwards it to `mcp` | Tailscale, `mcp` | its login (volume `tailscale-state`) |
-| `mcp` | `learning-os-mcp --http`, the 19 tools behind the token | nothing: internal network only, no internet | `mistakes.db`, its backups and exports (volume `data`), session logs (`logs`) |
+| `mcp` | `learning-os-mcp --http`, the 22 tools behind the token | nothing: internal network only, no internet | `mistakes.db`, its backups and exports (volume `data`), session logs (`logs`) |
 | `vault-sync` | Clones the vault, then `git pull --ff-only` every 15 minutes | GitHub | the deploy key (read-only on GitHub) |
 
 Every container runs with a read-only filesystem, all Linux capabilities

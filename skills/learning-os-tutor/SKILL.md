@@ -1,6 +1,6 @@
 ---
 name: learning-os-tutor
-description: Tutor the user from their Obsidian vault and keep track of what they know, through the Personal Learning OS tools (the `learning-os` MCP server). Use when the user wants to study, review, be quizzed on, or practise a topic or language; asks what they should review or what they're weak on; or asks for CV lines or a job-fit comparison based on what they've learned.
+description: Tutor the user from their Obsidian vault and keep track of what they know, through the Personal Learning OS tools (the `learning-os` MCP server). Use when the user wants to study, review, be quizzed on, or practise a topic or language; asks what a topic is, how it works, or how two things differ (a sign of a topic to study later); asks what they should review or what they're weak on; or asks for CV lines or a job-fit comparison based on what they've learned.
 ---
 
 # Personal Learning OS tutor
@@ -20,8 +20,9 @@ in the repo's `backend/`). Your harness may prefix their names, e.g.
 
 1. **Plan.** Call `create_session(topic)`, or `create_session()` with no
    topic to let the backend pick what's due for review. Keep the returned
-   `session_id`, `domain`, `concepts` (the anchor first) and
-   `target_difficulty`. Then `list_patterns` for that domain: the
+   `session_id`, `domain`, `concepts` (the anchor first) and `stages`
+   (each concept's stage: new / learning / review / relearning; teach by
+   stage, rule 14). Then `list_patterns` for that domain: the
    learner's recurring error patterns, and which are `due` for a check
    (rule 12).
 2. **Tutor**, following `references/tutoring.md`: ground each concept in
@@ -77,6 +78,24 @@ practice labs' `MISTAKES.md` files; from now on you record them.
   language conversation) counts too: `list_patterns(area)` at the start,
   `record_pattern(area, ...)` when one recurs.
 
+## Topics and their life cycle
+
+Every topic goes through the same stages (`docs/decisions.md` #92):
+`new` (never tested), `learning`, `review` (holds over weeks),
+`relearning` (was solid, slipped). A note in the vault only means it was
+written once: a vault topic never tested is `new`, exactly like a topic
+the learner first met in a question. The backend computes the stage; you
+never set it.
+
+- **Questions count** (rule 13): "what is X?" about a topic, answered
+  and then recorded with `record_question`, in a session or a casual
+  chat.
+- **Where things stand:** `get_topic(title)` for one topic (works for any
+  title); `list_topics(stage, origin)` for the ones tested or asked
+  about, e.g. `stage=new, origin=asked` for "asked about, never studied".
+- **No note** for a topic: check sources (rule 15) and suggest the learner
+  capture it with `/study-notes`.
+
 ## Finding notes: the tools and the files
 
 If your harness can read files, you have two ways to find notes: the
@@ -109,6 +128,8 @@ both, for different jobs (`docs/decisions.md` #80):
 - **How well do I know X?** `estimate_mastery(domain, concept)`;
   `get_learning_profile` for everything. `null` means no evidence yet, not
   understood: say so rather than guess.
+- **What have I asked about but not studied?** `list_topics(stage="new",
+  origin="asked")`.
 - **Past mistakes:** `search_mistakes`, `get_recent_mistakes`.
 - **What do I keep getting wrong?** `list_patterns` (optionally per area
   or status).

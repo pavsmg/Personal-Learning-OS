@@ -14,6 +14,7 @@ from learning_os.mistakes import (
 )
 from learning_os.retrieval import get_note, related_notes, search_notes
 from learning_os.sessions import create_session, finish_session, summarize_session
+from learning_os.topics import get_topic, list_topics, record_question
 from learning_os.tools_interface.registry import TOOLS, Tool, call_tool, register
 
 register("search_notes", "Keyword/full-text search over vault notes.", search_notes)
@@ -92,7 +93,31 @@ register(
     "record_pattern and check_pattern.",
     update_pattern,
 )
-register("create_session", "Plan a new learning session for a topic.", create_session)
+register(
+    "record_question",
+    "Record a question that shows the learner doesn't know a topic yet: \"what is X?\", \"how does X work?\", "
+    "\"what's the difference between X and Y?\". Answer it first, then record it. `topic`: the vault note's title "
+    "if search_notes finds one, else a short name. Not for questions about the task at hand.",
+    record_question,
+)
+register(
+    "get_topic",
+    "One topic's place in its life cycle: stage (new / learning / review / relearning), origins (vault, asked), "
+    "how often the learner asked about it, and its memory model if it was ever tested. Works for any title.",
+    get_topic,
+)
+register(
+    "list_topics",
+    "Topics the learner was tested on or asked about, most recently active first, with stage and origins. "
+    "Filter by stage and/or origin, e.g. stage=new, origin=asked: asked about, never studied.",
+    list_topics,
+)
+register(
+    "create_session",
+    "Plan a new learning session for a topic. The plan gives each concept its stage (new / learning / review / "
+    "relearning): teach by stage, per the tutor skill.",
+    create_session,
+)
 register(
     "finish_session",
     "Close a session and record how the learner did. Pass grades: one per planned concept, judged by you "

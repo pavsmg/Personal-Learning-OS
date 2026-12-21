@@ -37,6 +37,10 @@ def run() -> None:
         f"to {patterns_export}"
     )
 
+    questions = store.query_questions()
+    questions_export = archive.write_questions_export(questions, db_path)
+    print(f"Exported {len(questions)} questions to {questions_export}")
+
     if args.export_only:
         return
 

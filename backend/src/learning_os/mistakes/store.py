@@ -11,6 +11,7 @@ from learning_os.mistakes.models import (
     Pattern,
     PatternCheck,
     PatternOccurrence,
+    Question,
 )
 
 # decisions.md #63: versioned schema. Fresh databases get the full
@@ -28,7 +29,9 @@ from learning_os.mistakes.models import (
 # database gains on its next connection (every statement is IF NOT EXISTS).
 #
 # decisions.md #90: bumped to 4 for pattern_checks, the same way.
-SCHEMA_VERSION = 4
+#
+# decisions.md #92: bumped to 5 for questions, the same way.
+SCHEMA_VERSION = 5
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS mistakes (
@@ -203,6 +206,26 @@ PATTERNS_SCHEMA = (
     """,
 )
 
+# decisions.md #92: questions that show a topic the learner doesn't know
+# yet. A short form of the question, never the conversation.
+QUESTIONS_SCHEMA = (
+    """
+    CREATE TABLE IF NOT EXISTS questions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        topic TEXT NOT NULL CHECK (length(topic) > 0),
+        question TEXT NOT NULL CHECK (length(question) > 0),
+        domain TEXT,
+        source TEXT NOT NULL CHECK (length(source) > 0),
+        session_id TEXT,
+        timestamp TEXT NOT NULL CHECK (length(timestamp) > 0)
+    );
+    """,
+    """
+    CREATE INDEX IF NOT EXISTS idx_questions_topic
+        ON questions (topic COLLATE NOCASE, timestamp DESC);
+    """,
+)
+
 REVIEWED_QUALITY = 1.0  # a human correction carries full certainty by construction
 
 
@@ -230,6 +253,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
     for statement in LOOKUP_INDEXES:
         conn.execute(statement)
     for statement in PATTERNS_SCHEMA:
+        conn.execute(statement)
+    for statement in QUESTIONS_SCHEMA:
         conn.execute(statement)
     conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
@@ -903,6 +928,41 @@ def query_checks() -> list[PatternCheck]:
             name=row["name"],
             timestamp=datetime.fromisoformat(row["timestamp"]),
             note=row["note"],
+            source=row["source"],
+            session_id=row["session_id"],
+        )
+        for row in rows
+    ]
+
+
+# ---------------------------------------------------------------------------
+# decisions.md #92: questions
+
+
+def insert_question(entry: Question) -> None:
+    with _connect() as conn:
+        conn.execute(
+            "INSERT INTO questions (topic, question, domain, source, session_id, timestamp) VALUES (?, ?, ?, ?, ?, ?)",
+            (entry.topic, entry.question, entry.domain, entry.source, entry.session_id, entry.timestamp.isoformat()),
+        )
+    archive.after_questions_write(query_questions(), get_settings().db_path)
+
+
+def query_questions(topic: str | None = None) -> list[Question]:
+    """Oldest first; `topic` matches case-insensitively."""
+    with _connect() as conn:
+        if topic is None:
+            rows = conn.execute("SELECT * FROM questions ORDER BY timestamp, id").fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT * FROM questions WHERE topic = ? COLLATE NOCASE ORDER BY timestamp, id", (topic,)
+            ).fetchall()
+    return [
+        Question(
+            topic=row["topic"],
+            question=row["question"],
+            timestamp=datetime.fromisoformat(row["timestamp"]),
+            domain=row["domain"],
             source=row["source"],
             session_id=row["session_id"],
         )

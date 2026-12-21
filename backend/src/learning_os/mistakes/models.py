@@ -82,6 +82,9 @@ class MasteryEstimate(BaseModel):
     #: Predicted chance (0-1) of recalling it today, on FSRS's forgetting curve.
     recall_now: float | None = None
     next_review: datetime | None = None
+    #: decisions.md #92: new / learning / review / relearning, from the same
+    #: FSRS history (mistakes/memory.py's `stage`).
+    stage: Literal["new", "learning", "review", "relearning"] | None = None
 
 
 # decisions.md #81: error patterns. The kind says *why* a mistake keeps
@@ -104,6 +107,21 @@ class PatternOccurrence(BaseModel):
     #: The `mistakes` row this occurrence is, when it was saved through
     #: save_mistake(pattern=...).
     mistake_id: int | None = None
+
+
+class Question(BaseModel):
+    """decisions.md #92: a question the learner asked that shows a topic
+    they don't know yet ("what is X?", "how does X work?"). `topic` is the
+    vault note's title when there is one, else a short name for it."""
+
+    model_config = ConfigDict(frozen=True)
+
+    topic: str = Field(min_length=1)
+    question: str = Field(min_length=1)
+    timestamp: datetime
+    domain: str | None = None
+    source: str = Field(min_length=1)
+    session_id: str | None = None
 
 
 class PatternCheck(BaseModel):

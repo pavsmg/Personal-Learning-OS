@@ -121,6 +121,8 @@ numbers.
   scheduling, archives, and backups.
 - `backend/src/learning_os/sessions/`: planning, lifecycle, and recording
   the grades a session's tutor hands in.
+- `backend/src/learning_os/topics/`: topics and their life cycle (stage,
+  origin, the learner's questions; ADR #92).
 - `backend/src/learning_os/tools_interface/`: provider-independent registry
   and dispatch contract.
 - `backend/src/learning_os/mcp_server/`: the MCP transport, the main way
@@ -144,10 +146,10 @@ numbers.
 Run backend commands from `backend/` with `uv`:
 
 ```sh
-uv run pytest                              # 407 tests (1 skips until the vault has syllabi), offline
+uv run pytest                              # 423 tests (1 skips until the vault has syllabi), offline
 uv run pytest tests/test_some_area.py -v
 uv run learning-os                         # health/status HTTP only, no tools
-uv run learning-os-mcp                     # stdio, exposes all 19 tools to agents
+uv run learning-os-mcp                     # stdio, exposes all 22 tools to agents
 uv run learning-os-mcp --http              # the same over HTTP; needs MCP_TOKEN in .env
 uv run learning-os-chat --debug [topic]    # text client (needs OPENAI_API_KEY)
 uv run learning-os-voice --debug [topic]   # voice client (needs OPENAI_API_KEY)

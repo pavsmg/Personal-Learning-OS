@@ -34,7 +34,10 @@ The planner builds a session one of two ways:
 - **Learner-directed.** The learner names a topic; the planner builds the
   session around that instead of picking on its own.
 
-Both produce the same `SessionPlan` (`sessions/models.py`) and enter the
+Both produce the same `SessionPlan` (`sessions/models.py`), which gives
+each concept its stage (`new` / `learning` / `review` / `relearning`,
+`decisions.md` #92) so the tutor teaches each one from where it stands,
+and enter the
 same conversation flow below — the difference is only in how the
 objective/concepts get chosen. Which mode applies for a given session is a
 backend/orchestration decision made *before* the conversation starts

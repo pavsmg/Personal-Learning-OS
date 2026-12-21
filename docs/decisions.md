@@ -5109,5 +5109,13 @@ over several messages (2026-12-20); this entry records it before any code.
 Not in scope: drills (a quick run over due items only); the user may
 connect this to Anki instead, later.
 
-**Status:** Proposed (2026-12-20). Depends on #91 (branch `concepts-fsrs`).
-Nothing built.
+**Status:** Decided (2026-12-20, the user's design). **Step 1 built**
+(branch `topic-lifecycle`): stages on FSRS (`mistakes/memory.py`'s
+`stage`, mature at 21 days of stability as in Anki), origins `vault` and
+`asked`, the `questions` table (schema v5) with `record_question`,
+`get_topic` and `list_topics`, a stage per concept in the session plan
+and in the profile, and skill rules 13 (questions), 14 (teach by stage)
+and 15 (selective web checks, moved up from step 3 because topics with no
+note now arrive in step 1). Questions don't yet change a topic's schedule
+or priority; that comes with the queue (step 3). Steps 2 to 4 not built.
+Depends on #91 (branch `concepts-fsrs`).

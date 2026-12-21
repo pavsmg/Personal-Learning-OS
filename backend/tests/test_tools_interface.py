@@ -22,6 +22,9 @@ EXPECTED_TOOL_NAMES = {
     "record_pattern",
     "update_pattern",
     "check_pattern",
+    "record_question",
+    "get_topic",
+    "list_topics",
 }
 
 

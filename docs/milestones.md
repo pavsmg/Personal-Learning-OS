@@ -26,6 +26,16 @@ re-deriving scope from `vision.md`/`architecture.md` each time.
 
 ## Where to resume
 
+**Topic life cycle step 1, 2026-12-20 (decisions.md #92), branch
+`topic-lifecycle` (on top of `concepts-fsrs`; nothing pushed).** Each
+topic has a stage (new / learning / review / relearning, from its FSRS
+history) and origins (vault, asked). New: the `questions` table (schema
+v5), tools `record_question`, `get_topic`, `list_topics` (22 tools), a
+stage per concept in the session plan and the profile, skill rules 13–15
+and the skill's trigger on "what is X?" questions. `uv run pytest`: 422
+passed, 1 skipped. **Next:** when the server is reachable, deploy #12;
+push and PR `concepts-fsrs`, then this branch; then #92 step 2 (items).
+
 **Concepts on FSRS, 2026-12-20 (decisions.md #91), branch
 `concepts-fsrs` (on top of `pattern-recurrence`, not yet pushed).** The
 concept scheduler's hand-picked growth rates and 30-day cap (#44) are
