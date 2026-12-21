@@ -26,6 +26,15 @@ re-deriving scope from `vision.md`/`architecture.md` each time.
 
 ## Where to resume
 
+**Topic life cycle step 4, 2026-12-20 (decisions.md #92), same branch
+`topic-lifecycle`: all four steps built.** The Study Desk is a source:
+drafts in `Study Desk/` and unticked study-log items are topics with
+origin `study-desk`, new until tested, queued after asked-about topics
+(drafts first, oldest first). `uv run pytest`: 465 passed, 1 skipped.
+**Next:** the user deploys #12 when the server is reachable; push and PR
+`concepts-fsrs`, then `topic-lifecycle`; rebuild the skill ZIP; then real
+sessions to check the whole life cycle (backlog).
+
 **Topic life cycle step 3, 2026-12-20 (decisions.md #92), same branch
 `topic-lifecycle`.** Priorities: tiers on vault domains, maps or single
 topics (`set_priority`), per-session limits (`set_session_limits`, 2 new

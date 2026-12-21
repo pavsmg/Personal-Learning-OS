@@ -146,7 +146,10 @@ grouped by concept name across domains: `new` (never tested), `learning`
 (never yet mature), `review` (stability of 21 days or more, Anki's
 "mature" line), `relearning` (was mature, isn't now). Its **origins** are
 `vault` (a note exists) and `asked` (a question was recorded);
-`study-desk` joins later (#92 step 4). A vault note never tested is `new`
+`study-desk` (step 4: a note in the vault's `Study Desk/` folder, or an
+unticked "Created/Updated [[X]]" item in `Study Desk/_Study log.md`, both
+read-only; a Study Desk topic with no field of its own counts as
+`normal`, since the learner chose to capture it). A vault note never tested is `new`
 exactly like a topic first met in a question. `MasteryEstimate` carries
 the stage too, and the session plan gives one per concept.
 

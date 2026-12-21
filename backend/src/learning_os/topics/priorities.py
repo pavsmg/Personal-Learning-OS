@@ -65,7 +65,9 @@ def list_priorities() -> Priorities:
 
 def study_queue() -> StudyQueue:
     """What to study next (decisions.md #92): topics due for review, new
-    topics the learner asked about (up to the per-session limit), due
+    topics the learner asked about or has on the Study Desk (up to the
+    per-session limit; most asked first, then Study Desk drafts before
+    additions to existing notes, oldest first), due
     items, in priority fields first, then normal ones; ignored and
     unfiled topics stay out. `suggestions`: topics asked about at least 3
     times that sit outside the learner's fields: worth asking whether to
@@ -84,8 +86,16 @@ def study_queue() -> StudyQueue:
         key=lambda t: (_TIER_RANK[t.tier], -overdue(t)),
     )
     new_topics = sorted(
-        (t for t in wanted if t.stage == "new" and "asked" in t.origins),
-        key=lambda t: (_TIER_RANK[t.tier], -t.times_asked, -(t.last_asked or now).timestamp()),
+        (t for t in wanted if t.stage == "new" and ("asked" in t.origins or "study-desk" in t.origins)),
+        key=lambda t: (
+            _TIER_RANK[t.tier],
+            -t.times_asked,
+            -(t.last_asked.timestamp() if t.last_asked else 0.0),
+            # Study Desk: new drafts before additions to existing notes,
+            # oldest log entry first.
+            t.study_desk != "draft",
+            t.study_desk_order if t.study_desk_order is not None else 0,
+        ),
     )[: limits["new_topics_per_session"]]
 
     tiers = {t.title.lower(): t.tier for t in topics}

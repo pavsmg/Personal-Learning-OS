@@ -18,6 +18,7 @@ from learning_os.retrieval import get_note
 from learning_os.topics.fields import note_fields, topic_tier
 from learning_os.topics.items import list_items
 from learning_os.topics.models import Origin, Stage, Topic, TrackedItem
+from learning_os.topics.study_desk import StudyDeskEntry, study_desk_topics
 
 RECENT_QUESTIONS = 3
 
@@ -67,11 +68,19 @@ def get_topic(title: str) -> Topic:
     note = get_note(title)
     name = note.title if note else title.strip()
     questions = store.query_questions(name)
-    return _topic(name, note is not None, questions, concept_memories().get(name.lower()), list_items(name))
+    return _topic(
+        name,
+        note is not None,
+        questions,
+        concept_memories().get(name.lower()),
+        list_items(name),
+        study_desk_topics().get(name.lower()),
+    )
 
 
 def list_topics(stage: Stage | None = None, origin: Origin | None = None) -> list[Topic]:
-    """Topics the learner has been tested on, asked about or has items in, most
+    """Topics the learner has been tested on, asked about, has items in or
+    has on the Study Desk, most
     recently active first, optionally filtered by stage and/or origin.
     Vault notes never tested and never asked about are not listed (almost
     the whole vault): they are `new`, and get_topic answers for any one."""
@@ -82,21 +91,33 @@ def list_topics(stage: Stage | None = None, origin: Origin | None = None) -> lis
     questions: dict[str, list[Question]] = {}
     for question in store.query_questions():
         questions.setdefault(question.topic.lower(), []).append(question)
+    desk = study_desk_topics()
 
     topics = []
-    for key in dict.fromkeys(list(memories) + list(questions) + list(items)):
+    for key in dict.fromkeys(list(memories) + list(questions) + list(items) + list(desk)):
         memory = memories.get(key)
         asked = questions.get(key, [])
-        name = memory.concept if memory else asked[-1].topic if asked else items[key][0].topic
+        if memory:
+            name = memory.concept
+        elif asked:
+            name = asked[-1].topic
+        elif key in items:
+            name = items[key][0].topic
+        else:
+            name = desk[key].title
         note = get_note(name)
         title = note.title if note else name
-        topics.append(_topic(title, note is not None, asked, memory, items.get(title.lower(), [])))
+        topics.append(
+            _topic(title, note is not None, asked, memory, items.get(title.lower(), []), desk.get(title.lower()))
+        )
 
     def last_active(topic: Topic) -> datetime:
         memory = memories.get(topic.title.lower())
         moments = [topic.last_asked, memory.last_reviewed if memory else None]
         moments += [item.last_reviewed for item in items.get(topic.title.lower(), [])]
-        return max(m for m in moments if m is not None)
+        present = [m for m in moments if m is not None]
+        # Study Desk topics with no activity of their own sort last.
+        return max(present) if present else datetime.min.replace(tzinfo=UTC)
 
     selected = [t for t in topics if (stage is None or t.stage == stage) and (origin is None or origin in t.origins)]
     return sorted(selected, key=last_active, reverse=True)
@@ -108,12 +129,15 @@ def _topic(
     questions: list[Question],
     memory: ConceptMemory | None,
     items: list[TrackedItem],
+    desk: StudyDeskEntry | None = None,
 ) -> Topic:
     origins: list[Origin] = []
     if in_vault:
         origins.append("vault")
     if questions:
         origins.append("asked")
+    if desk:
+        origins.append("study-desk")
     domains = list(memory.domains) if memory else []
     for question in questions:
         if question.domain and question.domain not in domains:
@@ -129,7 +153,9 @@ def _topic(
         stage=memory.stage if memory else "new",
         domains=domains,
         fields=fields,
-        tier=topic_tier(title, fields),
+        tier=_tier(title, fields, desk),
+        study_desk=desk.kind if desk else None,
+        study_desk_order=desk.order if desk else None,
         times_asked=len(questions),
         last_asked=questions[-1].timestamp if questions else None,
         recent_questions=[q.question for q in reversed(questions)][:RECENT_QUESTIONS],
@@ -141,3 +167,11 @@ def _topic(
         items=len(items),
         items_due=sum(1 for item in items if item.due),
     )
+
+
+def _tier(title: str, fields: list[str], desk: StudyDeskEntry | None) -> str:
+    """decisions.md #92 step 4: the learner chose to capture a Study Desk
+    topic, so with no field of its own it counts as normal, not unfiled;
+    an explicit ignore still wins."""
+    tier = topic_tier(title, fields)
+    return "normal" if tier == "unfiled" and desk else tier

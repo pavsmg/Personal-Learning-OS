@@ -5142,5 +5142,15 @@ priority is set, ignored fields leave the domain rotation, and a plan
 keeps at most the new-topics limit of never-tested concepts (anchor
 exempt); `add_item` refuses past the new-items limit in one session. The
 skill: rule 13 records off-interest questions without mentioning them.
-Step 4 not built.
+**Step 4 built** (same branch), completing the build order: topics from
+the vault's `Study Desk/` (its notes, and the unticked "Created/Updated
+[[X]]" items of `_Study log.md`, read-only), origin `study-desk`, `new`
+until tested, queued as new topics after the ones asked about: drafts
+before additions to existing notes, oldest log entry first. One addition:
+a Study Desk topic with no field of its own counts as `normal`, not
+`unfiled`, because the learner chose to capture it (an explicit ignore
+still wins); and the Study Desk folder is not a field (the planner's
+folder guess would have made it a domain). Checked on the real vault: 54
+Study Desk topics, each draft's field from its tag. All four steps built;
+not yet seen in a real session.
 Depends on #91 (branch `concepts-fsrs`).

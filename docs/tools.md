@@ -97,7 +97,9 @@ Recurring slips, not single mistakes; never scored into mastery.
 A topic is a vault note title, or a name from the learner's questions
 when there's no note. Its stage (`new` / `learning` / `review` /
 `relearning`) comes from the concept's FSRS history; its origins are
-`vault` (a note exists) and `asked`.
+`vault` (a note exists), `asked` and `study-desk` (a draft in the vault's
+`Study Desk/`, or an unticked item in its `_Study log.md`; step 4), with
+`study_desk` saying `draft` or `updated`.
 
 - `record_question(topic, question, domain=None, session_id=None)` — a
   question that shows the learner doesn't know a topic yet ("what is
@@ -143,7 +145,9 @@ with no field and no tier is `unfiled`. Topics report `fields` and
   within one `session_id`.
 - `list_priorities()` — tiers, limits, the vault's domains and maps.
 - `study_queue()` — due topics (most overdue first), new topics asked
-  about (up to the limit, most asked first), due items (at most 10),
+  about or on the Study Desk (up to the limit: most asked first, then
+  Study Desk drafts before additions to existing notes, oldest log entry
+  first), due items (at most 10),
   priority before normal, ignored and unfiled left out; `suggestions`:
   ignored or unfiled topics asked about 3 or more times.
 

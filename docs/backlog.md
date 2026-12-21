@@ -186,9 +186,10 @@ gets a real `decisions.md` entry and its box here is ticked.
   real-session validation" items below wait on them.
 - [x] ~~Milestone 12 stays blocked until a second provider's API key
   exists.~~ Superseded (#83); see "Parked on purpose".
-- [ ] **Build `decisions.md` #92 (topic life cycle)** in its build order:
-  ~~stages and origins~~, ~~items~~, ~~fields and tiers~~ (steps 1 to 3
-  built, branch `topic-lifecycle`), then Study Desk.
+- [ ] **Try #92 (topic life cycle) in real sessions** (all four steps
+  built, branch `topic-lifecycle`): do agents record questions and ask
+  before adding items, do stages change how they teach, and does the
+  queue pick what the learner wants?
 - [ ] **Fit FSRS to the learner's own history** (#90, #91): once a few
   hundred pattern checks and graded observations exist, run FSRS's optimizer
   (`fsrs[optimizer]`, needs PyTorch: run it on the laptop, not in the

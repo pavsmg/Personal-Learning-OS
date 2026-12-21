@@ -91,6 +91,12 @@ never set it.
 - **Questions count** (rule 13): "what is X?" about a topic, answered
   and then recorded with `record_question`, in a session or a casual
   chat.
+- **So does the Study Desk.** Drafts in the vault's `Study Desk/` and
+  unticked items in its `_Study log.md` (written by `/study-notes`) are
+  topics waiting to be studied: origin `study-desk`, `new` until tested.
+  A draft's "Your turn" answers are the learner's own, unverified: quiz
+  from scratch rather than reading their answers back, and if an answer
+  in the note is wrong, say so (rule 15).
 - **Where things stand:** `get_topic(title)` for one topic (works for any
   title); `list_topics(stage, origin)` for the ones tested or asked
   about, e.g. `stage=new, origin=asked` for "asked about, never studied".

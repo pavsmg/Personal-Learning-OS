@@ -3,8 +3,9 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-#: decisions.md #92: where a topic came from. "study-desk" joins in step 4.
-Origin = Literal["vault", "asked"]
+#: decisions.md #92: where a topic came from: a vault note, the learner's
+#: questions, the Study Desk (a draft or an unticked study-log item).
+Origin = Literal["vault", "asked", "study-desk"]
 Stage = Literal["new", "learning", "review", "relearning"]
 
 
@@ -25,6 +26,12 @@ class Topic(BaseModel):
     #: and the tier that applies (unfiled: no field and no tier of its own).
     fields: list[str] = Field(default_factory=list)
     tier: Literal["priority", "normal", "ignore", "unfiled"] = "unfiled"
+    #: decisions.md #92 step 4: "draft" (in the Study Desk, or logged as
+    #: created) or "updated" (an existing note the study-notes skill added
+    #: to), while its study-log item is unticked; None otherwise.
+    study_desk: Literal["draft", "updated"] | None = None
+    #: Its place in the study log, oldest first (for the queue's order).
+    study_desk_order: int | None = None
     times_asked: int = 0
     last_asked: datetime | None = None
     recent_questions: list[str] = Field(default_factory=list)

@@ -123,7 +123,8 @@ numbers.
   the grades a session's tutor hands in.
 - `backend/src/learning_os/topics/`: topics and their life cycle (stage,
   origin, the learner's questions, items,
-  priorities and the study queue; ADR #92).
+  priorities, the study queue, the Study Desk;
+  ADR #92).
 - `backend/src/learning_os/tools_interface/`: provider-independent registry
   and dispatch contract.
 - `backend/src/learning_os/mcp_server/`: the MCP transport, the main way
@@ -147,7 +148,7 @@ numbers.
 Run backend commands from `backend/` with `uv`:
 
 ```sh
-uv run pytest                              # 458 tests (1 skips until the vault has syllabi), offline
+uv run pytest                              # 466 tests (1 skips until the vault has syllabi), offline
 uv run pytest tests/test_some_area.py -v
 uv run learning-os                         # health/status HTTP only, no tools
 uv run learning-os-mcp                     # stdio, exposes all 29 tools to agents

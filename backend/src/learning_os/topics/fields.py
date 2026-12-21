@@ -29,8 +29,9 @@ from learning_os.retrieval.tree import get_knowledge_tree
 Tier = Literal["priority", "normal", "ignore"]
 TopicTier = Literal["priority", "normal", "ignore", "unfiled"]
 
-#: The planner's fallback domain: no domain, not a field.
-_NO_DOMAIN = "general"
+#: Not fields: the planner's fallback domain, and the domain its folder
+#: guess gives a note in the vault's Study Desk (decisions.md #92 step 4).
+_NOT_FIELDS = {"general", "study-desk"}
 
 
 class _VaultFields:
@@ -57,7 +58,7 @@ def _vault_fields(vault_path: Path) -> _VaultFields:
     for note in get_vault_index(vault_path).notes():
         fields = []
         domain = infer_domain(note)
-        if domain and domain != _NO_DOMAIN:
+        if domain and domain not in _NOT_FIELDS:
             fields.append(domain)
             domains.add(domain)
         found = tree.domain_for(note.path.resolve(), root)
