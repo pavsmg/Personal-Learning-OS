@@ -186,12 +186,8 @@ gets a real `decisions.md` entry and its box here is ticked.
   real-session validation" items below wait on them.
 - [x] ~~Milestone 12 stays blocked until a second provider's API key
   exists.~~ Superseded (#83); see "Parked on purpose".
-- [ ] **Concepts onto FSRS** (the user's next PR after #90): replace the
-  concept scheduler's hand-picked multipliers and 30-day cap (#44) with
-  the same `fsrs` library patterns use, mapping the four graded outcomes
-  to FSRS ratings.
-- [ ] **Fit FSRS to the learner's own history** (#90): once a few hundred
-  pattern checks and graded observations exist, run FSRS's optimizer
+- [ ] **Fit FSRS to the learner's own history** (#90, #91): once a few
+  hundred pattern checks and graded observations exist, run FSRS's optimizer
   (`fsrs[optimizer]`, needs PyTorch: run it on the laptop, not in the
   server image) and use the fitted parameters. Before that, compare
   predicted recall at each check with what happened.

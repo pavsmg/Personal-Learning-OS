@@ -26,6 +26,18 @@ re-deriving scope from `vision.md`/`architecture.md` each time.
 
 ## Where to resume
 
+**Concepts on FSRS, 2026-12-20 (decisions.md #91), branch
+`concepts-fsrs` (on top of `pattern-recurrence`, not yet pushed).** The
+concept scheduler's hand-picked growth rates and 30-day cap (#44) are
+gone: concepts replay their mistakes and graded evidence through FSRS
+(`mistakes/memory.py`, shared with patterns), outcomes mapped Again /
+Hard / Good / Easy, grades under 0.5 certainty counted as Hard. The
+profile gains `stability_days`, `recall_now` and `next_review`.
+`uv run pytest`: 406 passed, 1 skipped. **Next:** PR after `pattern-recurrence` merges
+(rebase onto master), then the "questions reveal gaps" idea the user
+raised (asking "what is X?" queues X for a later check; options discussed
+in the session, not yet decided).
+
 **Pattern memory model, 2026-12-20 (decisions.md #90), same branch
 `pattern-recurrence`.** The user rejected "resolved after 2 clean
 sessions" as arbitrary; after researching it, a pattern's status now

@@ -75,6 +75,13 @@ class MasteryEstimate(BaseModel):
     # mistake_count today silently changes meaning underneath it.
     mistake_count: int
     observation_count: int
+    # decisions.md #91: the concept's FSRS memory model, computed on read.
+    # conceptual_understanding says what the evidence showed; these say how
+    # well it should still be remembered now, which falls with time.
+    stability_days: float | None = None
+    #: Predicted chance (0-1) of recalling it today, on FSRS's forgetting curve.
+    recall_now: float | None = None
+    next_review: datetime | None = None
 
 
 # decisions.md #81: error patterns. The kind says *why* a mistake keeps

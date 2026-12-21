@@ -156,7 +156,11 @@ The currently-implemented `MasteryEstimate` (`mistakes/models.py`) is
 `conceptual_understanding: float`, `mistake_count: int` (mistakes-table
 rows only, its original meaning), and `observation_count: int` (the
 two-sided total across both tables, decisions.md #44) per (domain,
-concept). It still doesn't distinguish conceptual from applied
+concept), plus its FSRS memory model (decisions.md #91), computed on read
+from the same observations: `stability_days`, `recall_now` (the
+predicted chance of recalling it today, which falls with time) and
+`next_review`. Understanding says what the evidence showed; `recall_now`
+says how much of it should still be there. It still doesn't distinguish conceptual from applied
 competence within that single scalar — `correct_with_application`
 evidence moves the score by contributing a stronger observation, not by
 tracking applied competence as a separate field — a real, still-open gap

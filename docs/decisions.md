@@ -1967,7 +1967,11 @@ ahead. The defensible split is: Anki for atomic facts, this system for
 explanation and transfer. Every signal here remains scoped to conceptual
 understanding, not competence (`pedagogy.md`, "Realistic goals").
 
-**Status:** Decided and built (2026-08-17). Prerequisite (b) — "enough
+**Status:** Decided and built (2026-08-17). *Scheduler superseded by
+#91 (2026-12-20):* concepts are now scheduled by FSRS itself with its
+default parameters, not this entry's hand-picked multipliers and 30-day
+cap; the two-sided evidence, `not_reached` and the understanding score
+stand. Prerequisite (b) — "enough
 real sessions for a two-sided store to have anything to hold" — was
 **deliberately overridden**, not naturally satisfied: at the time of
 building, the live store still held only 20 rows across 5 domains, not
@@ -4940,3 +4944,57 @@ no checks yet; backlog). Concepts keep their own hand-picked scheduler
 with #89). Not yet seen in a real session: whether agents set up real
 checks, rather than recording "clean" for patterns that never came up,
 needs a look at the first sessions' `pattern_checks` rows.
+
+## 91. Concepts are scheduled by FSRS too
+
+**Context:** #44 scheduled concepts with FSRS's forgetting-curve shape
+but this project's own growth rates (×2.5 for a correct answer with
+application, ×1.8 correct, ×1.15 partial, ×0.65 at worst for a mistake,
+difficulty steps of 0.05 to 0.15) and a 30-day cap on intervals. Its
+reason for not using FSRS's parameters was sound for *per-user fitting*
+(about five graded observations a session, against the hundreds fitting
+needs), but it threw away FSRS's *default* parameters too, which are
+fitted on large collections of Anki reviews, not on the learner. After
+#90 put patterns on FSRS, the user asked (2026-12-20) for concepts to
+follow in a separate PR, which this is. The user's original worry: that
+the forgetting curve wasn't taken into account and old progress would
+look current.
+
+**Decision:**
+
+1. **The concept scheduler is FSRS** (`mistakes/memory.py`, shared with
+   patterns: `fsrs` with its default parameters, day-scale, no fuzz, 90%
+   desired retention). Every scoring-eligible observation, from either
+   table, is one review, replayed in time order on read.
+2. **Outcomes map to ratings** in #44's order: `incorrect` (and every
+   mistake) → Again, `partial` → Hard, `correct` → Good,
+   `correct_with_application` → Easy. `not_reached` still isn't evidence.
+3. **Weight:** FSRS has no notion of the grader's certainty, so an
+   observation weighted under 0.5 (confidence for a mistake, quality for
+   evidence) counts as Hard whichever way it points: a shaky signal can't
+   push the schedule far. The same 0.5 as `SHAKY_SETTLED_THRESHOLD`; a
+   stated choice, not fitted.
+4. **No cap:** intervals grow as FSRS says (its own maximum is 100
+   years). A concept recalled on time keeps earning longer gaps.
+5. **The profile shows forgetting.** `MasteryEstimate` gains
+   `stability_days`, `recall_now` (FSRS's predicted chance of recalling
+   it today, which falls with time) and `next_review`.
+   `conceptual_understanding` keeps its meaning, what the evidence
+   showed, and every consumer of it (planner classes, CV strengths) is
+   unchanged; `recall_now` is the number that answers "have I forgotten
+   it?".
+6. `recommend_review`'s overdue ratio keeps its shape: days since the last
+   observation over the interval FSRS set after it.
+
+Checked against the laptop's August data: four months on, every concept's
+predicted recall is between 0.33 and 0.54, so all of them are due, the
+oldest and weakest first; under #44 a concept answered correctly once
+still showed understanding 1.0 and no sign of time passing.
+
+**Not done:** fitting FSRS to the learner's own history (backlog, as for
+patterns); whether CV strengths should require a minimum `recall_now`
+(not decided; today they read understanding only).
+
+**Status:** Decided and built (2026-12-20, branch `concepts-fsrs`, on top
+of `pattern-recurrence`). Not yet checked against real recall: whether
+`recall_now` predicts what the learner actually remembers.

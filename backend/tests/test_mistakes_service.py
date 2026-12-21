@@ -324,11 +324,12 @@ def test_recommend_review_prioritizes_longer_since_last_review_at_equal_understa
 def test_recommend_review_long_overdue_well_understood_outranks_recent_weak(tmp_path, monkeypatch):
     monkeypatch.setenv("DB_PATH", str(tmp_path / "test.db"))
     monkeypatch.setenv("VAULT_PATH", str(tmp_path))
-    # Well understood (confidence 0.05 -> understanding 0.95, ~13.35-day interval)
-    # but last reviewed 20 days ago: overdue_ratio ~= 1.5.
+    # Well understood (confidence 0.05 -> understanding 0.95; a weak signal,
+    # so FSRS "Hard", decisions.md #91) but last reviewed 20 days ago: well
+    # past its interval.
     insert_mistake_at("Well understood, long overdue", domain="classical-ml", confidence=0.05, days_ago=20)
-    # Weakly understood (confidence 0.5 -> understanding 0.5, 7.5-day interval)
-    # but reviewed yesterday: overdue_ratio ~= 0.13 -- not actually due yet.
+    # Weakly understood (confidence 0.5 -> understanding 0.5, FSRS "Again")
+    # but reviewed yesterday: not as overdue.
     insert_mistake_at("Weak but reviewed yesterday", domain="classical-ml", confidence=0.5, days_ago=1)
 
     # The old "worst raw understanding first" ranking would have put the

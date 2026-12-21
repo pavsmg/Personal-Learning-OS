@@ -640,11 +640,9 @@ def test_create_session_automatic_mode_prioritizes_importance_within_overdue_tie
             )
         )
 
-    # decisions.md #44: a single mistake's stability can only ever shrink
-    # from its 1.0-day starting point (an "incorrect" observation never
-    # grows it), so its review interval always floors at
-    # MIN_REVIEW_INTERVAL_DAYS regardless of confidence -- overdue_ratio
-    # reduces to plain days_since. Same confidence and days_ago -> an exact
+    # decisions.md #91: a single mistake is one FSRS "Again", whose interval
+    # is FSRS's one-day minimum -- overdue_ratio reduces to plain
+    # days_since. Same confidence and days_ago -> an exact
     # ratio *and* understanding tie, inserted in Leaf-then-Hub order, so
     # without the priority layer Leaf would keep that insertion-order
     # position ahead of Hub. The importance layer must promote Hub (the
