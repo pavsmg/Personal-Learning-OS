@@ -5154,3 +5154,137 @@ folder guess would have made it a domain). Checked on the real vault: 54
 Study Desk topics, each draft's field from its tag. All four steps built;
 not yet seen in a real session.
 Depends on #91 (branch `concepts-fsrs`).
+
+---
+
+## 93. Language practice has two modes: speaking and grammar dissection
+
+**Context:** The user starts language practice in two different ways, and
+the system treats both the same. (1) **Speaking practice:** "let's
+practise Japanese now, let's discuss X", often by voice; its point is to
+catch the errors they make while speaking and the words they lack. (2)
+**Grammar dissection:** typed, almost never by voice; they paste a phrase
+(a song verse, a line from a manga or an anime, a textbook sentence) and
+ask for its grammar, then follow up. Today "practise a language" triggers
+the tutor skill and plans a session from Language-Lab's curriculum (#31);
+errors become patterns under the language. Grammar questions are recorded
+nowhere: rule 13 explicitly skips "a word in language practice", which
+was wrong.
+
+Evidence: six Gemini chats the user exported on 2026-12-24 (five
+Japanese, one Mandarin; 21 prompts). Asked in English and in Spanish, they
+fall into clear kinds: dissect a found sentence ("Ashi ga nagakute sa",
+「もし この まま 学校 を やめたら」, a song verse by verse); contrast two
+forms (kureru vs morau, で vs に, node vs kara, shinsha vs atarashii
+kuruma); a word or how to say something (通学, みんな, 場合, "¿cómo
+expresar girar?"); ask for examples ("all simple sentences with 場合",
+"旅行, JLPT N5/N4 sentences only"); follow-ups that show how deep a gap
+is ("build nagakute from the basic form", "the formal of kaita?",
+"explain again, I don't get it", "can we do the same for commuting to
+work?", an attempt at transfer); and "remind me the difference between
+kureru and morau", something learned and forgotten. The user will move
+this usage to Claude with the connector, so the chats are evidence for the
+design, not data to import. Designed with the user, 2026-12-24.
+
+**Decision:**
+
+1. **Two modes, chosen by how the learner starts.** "Let's practise
+   [language]", "let's discuss [topic] in [language]" → **speaking**.
+   "Explain / dissect this sentence", "what's the difference between X
+   and Y", "what does X mean here", "remind me…" → **grammar**. The tutor
+   answers in the language the learner asked in (English or Spanish).
+
+2. **Both modes start from the learner's patterns.** At the start, the
+   tutor loads that language's patterns, due ones first
+   (`list_patterns(language, due_only=true)`), and the language's due
+   items. Being aware of them is not enough: the tutor makes the learner
+   face them.
+
+3. **Speaking mode.**
+   - Steer the conversation so the weak forms are needed: keep the
+     learner's topic, bend the questions (a past-tense pattern → ask about
+     last weekend; で vs に → ask where things happened).
+   - **Correct as it happens** (user's choice). A new error: a brief
+     recast (the sentence said correctly) and carry on. A slip on a known
+     pattern: prompt a self-correction instead ("again, with the right
+     particle?"); in classroom studies prompts led to more learner repair
+     than recasts (Lyster & Ranta 1997), and a known error is where the
+     learner has the knowledge to repair.
+   - Record: a slip on a known pattern → `record_pattern`; producing the
+     form correctly where the conversation required it → `check_pattern`
+     (2–3 per session, #90); a recurring new error → a new pattern.
+   - Collect the words the learner reached for and didn't have ("how do
+     you say…?", a switch to English or Spanish, a long pause in voice).
+   - At the end: the errors with their corrections, the missing words, and
+     one question about which words to track as items (within the
+     per-session limit, #92).
+
+4. **Grammar mode.**
+   - Each grammar point becomes a **topic** under the language
+     (`record_question`, e.g. "Japanese: もし…たら", "Japanese: で vs に"),
+     with the sentence as the question. The rule-13 exclusion of language
+     practice goes.
+   - Words become **items** (only after asking, with the duplicate check,
+     #92), the sentence where the learner met the word kept as context.
+   - "Remind me…" and "explain again, I don't get it" mean the topic was
+     known and forgotten, or not understood: a miss, not just a question.
+     A contrast that keeps coming back (で vs に) is a pattern of kind
+     `transfer`.
+   - If the sentence touches one of the learner's patterns, say so ("the
+     で/に point you've slipped on before").
+   - End, optionally, with one production prompt: the learner's own
+     sentence using the point ("make one with もし…たら"); correct use
+     counts as a check of a related pattern. Explanation alone is the
+     lecture-and-affirm the project avoids; one production turns it into
+     retrieval without forcing a drill.
+
+5. **The direction of a word follows where it was met.** Recognising a
+   word (通学 → "commuting to school") and producing it ("commuting to
+   school" → つうがく) are separate memories, and production lags
+   recognition. An item stays one cue → one answer → one FSRS card, and
+   gains a `direction`:
+   - a word lacked while **speaking** → `production` (cue: the meaning or
+     situation; answer: the word, with its reading);
+   - a word met while **dissecting** → `recognition` (cue: the word, with
+     its sentence as context; answer: the meaning);
+   - when a recognition item reaches the `review` stage, the tutor offers
+     to add the production direction: the harder card once the easier one
+     holds, rather than doubling every review from the start (Anki's
+     forward and reverse cards, added later instead of together).
+
+6. **Patterns that keep relapsing** (`needs_new_approach`, #90): in either
+   mode, switch to a short explanation with contrasted examples instead of
+   more of the same conversation.
+
+7. **Languages.** Add `chinese` (Mandarin) to the languages the system
+   recognises; the vault already has its roadmap. Language-Lab stays out
+   of this change (user, 2026-12-24): no import of its known words,
+   mistakes or roadmaps onto the server for now, and its Anki plugin is
+   not part of this (see the parked drills idea under #92).
+
+**What this needs, roughly:** items gain `direction` and `context`
+(schema change, existing items read as `production`, since all so far
+came from recall); the skill gets a language-practice section and rules
+for both modes, and rule 13 changes; `chinese` joins `LANGUAGES`. No new
+tool is expected: the modes are tutor behaviour over the existing tools.
+
+**Limits:** the backend can't tell which mode a conversation is in; the
+agent decides from how it started. Whether Claude's own voice mode calls
+MCP tools mid-conversation is unverified, so speaking practice by voice
+may record nothing there (the repo's voice client does call tools, but
+still can't persist mistakes, #22/#64). Recasts are easy to miss in
+conversation, which is one reason the end-of-session list exists.
+
+**Status:** Decided and built (2026-12-24), branch `language-modes`,
+stacked on `topic-lifecycle`. Builds on #90 (patterns), #91 and #92
+(topics, items, limits). Built: schema v8 (items `direction`, `context`);
+`add_item(direction, context)`, duplicates checked within one direction;
+`list_items` gives `offer_production`; `chinese` in `LANGUAGES` (the
+vault's Chinese notes now infer the `chinese` domain); skill rule 17 and a
+"Language practice" section, rule 13 rewritten. One addition found while
+building: "remind me…" needed a way to count as a miss, since topics
+outside a session had none, so `record_question` gained `forgotten`,
+which writes an `incorrect` evidence row (source `learner_forgot`, keyed
+by the session or, outside one, by the moment). "Explain again, I don't
+get it" stays a plain question: not understanding is not forgetting. No
+new tool. Not yet seen in a real session.

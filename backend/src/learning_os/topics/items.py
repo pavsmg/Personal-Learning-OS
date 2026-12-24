@@ -16,7 +16,7 @@ from fsrs import Rating
 
 from learning_os.mistakes import store
 from learning_os.mistakes.memory import recall_probability, replay_all, stage, utc
-from learning_os.mistakes.models import Item, ItemOutcome, ItemReview
+from learning_os.mistakes.models import Item, ItemDirection, ItemOutcome, ItemReview
 from learning_os.mistakes.pattern_memory import NEW_APPROACH_LAPSES
 from learning_os.mistakes.service import OptionalShortText, record_pattern, shorten
 from learning_os.retrieval import get_note
@@ -40,13 +40,16 @@ def _same_answer(a: str, b: str) -> bool:
     return a.strip().strip("`").lower() == b.strip().strip("`").lower()
 
 
-def similar_items(topic: str, cue: str, answer: str) -> list[Item]:
-    """The topic's items that look like the same fact: the same answer, a
-    cue inside the other, or cues sharing at least SIMILAR_CUE of their
-    words."""
+def similar_items(topic: str, cue: str, answer: str, direction: ItemDirection = "production") -> list[Item]:
+    """The topic's items asked the same way (decisions.md #93) that look
+    like the same fact: the same answer, a cue inside the other, or cues
+    sharing at least SIMILAR_CUE of their words. A word's recognition and
+    production items are two items, not duplicates."""
     new_words = _words(cue)
     found = []
     for item in store.query_items(topic):
+        if item.direction != direction:
+            continue
         old_words = _words(item.cue)
         union = new_words | old_words
         overlap = len(new_words & old_words) / len(union) if union else 0.0
@@ -71,6 +74,8 @@ def add_item(
     domain: str | None = None,
     session_id: str | None = None,
     source: str = "conversation",
+    direction: ItemDirection = "production",
+    context: OptionalShortText = None,
 ) -> TrackedItem:
     """Starts tracking one exact fact under a topic (decisions.md #92).
     Ask the learner first ("want me to track that?"), and pass
@@ -82,7 +87,12 @@ def add_item(
     naming it: review that one instead, or, if the learner confirms it's a
     different fact, call again with `distinct_from_similar=true`. With a
     `session_id`, at most the learner's new-items-per-session limit are
-    added in one session (decisions.md #92 step 3)."""
+    added in one session (decisions.md #92 step 3). `direction`
+    (decisions.md #93): "production" (cue: the meaning or situation,
+    answer: the exact form; the default, and the way for a word the learner
+    lacked while speaking) or "recognition" (cue: the form, answer: its
+    meaning; a word met while reading or dissecting a sentence).
+    `context`: the sentence where the learner met it."""
     if not confirmed_by_learner:
         raise ValueError("Ask the learner whether to track this item first; add it only if they agree.")
     if session_id is not None:
@@ -95,7 +105,7 @@ def add_item(
     title = _title(topic)
     cue, answer = shorten(cue.strip(), 200), shorten(answer.strip(), 200)
     if not distinct_from_similar:
-        similar = similar_items(title, cue, answer)
+        similar = similar_items(title, cue, answer, direction)
         if similar:
             listed = "; ".join(f"{i.cue!r} -> {i.answer!r}" for i in similar)
             raise ValueError(
@@ -103,7 +113,18 @@ def add_item(
                 "the learner confirms this is a different fact, call add_item again with distinct_from_similar=true."
             )
     now = datetime.now(UTC)
-    store.insert_item(Item(topic=title, cue=cue, answer=answer, domain=domain, source=source, created_at=now))
+    store.insert_item(
+        Item(
+            topic=title,
+            cue=cue,
+            answer=answer,
+            domain=domain,
+            source=source,
+            created_at=now,
+            direction=direction,
+            context=shorten(context or "", 300),
+        )
+    )
     store.insert_item_review(
         ItemReview(topic=title, cue=cue, timestamp=now, outcome=first_outcome, source=source, session_id=session_id)
     )
@@ -162,9 +183,10 @@ def list_items(topic: str | None = None, due_only: bool = False) -> list[Tracked
     for review in store.query_item_reviews():
         reviews.setdefault((review.topic.lower(), review.cue.lower()), []).append(review)
     now = datetime.now(UTC)
+    items = store.query_items(title)
+    produced = {(i.topic.lower(), _form(i.answer)) for i in items if i.direction == "production"}
     tracked = [
-        _tracked(item, reviews.get((item.topic.lower(), item.cue.lower()), []), now)
-        for item in store.query_items(title)
+        _tracked(item, reviews.get((item.topic.lower(), item.cue.lower()), []), now, produced) for item in items
     ]
     if not due_only:
         return tracked
@@ -184,7 +206,15 @@ def _one(topic: str, cue: str) -> TrackedItem:
     return next(i for i in list_items(topic) if i.cue.lower() == cue.lower())
 
 
-def _tracked(item: Item, reviews: list[ItemReview], now: datetime) -> TrackedItem:
+def _form(text: str) -> str:
+    """The form an answer gives, for matching a word's two directions:
+    "通学 (つうがく)" and "通学" are the same form."""
+    return re.sub(r"\s*[(（].*?[)）]\s*", "", text).strip().strip("`").lower()
+
+
+def _tracked(
+    item: Item, reviews: list[ItemReview], now: datetime, produced: set[tuple[str, str]] = frozenset()
+) -> TrackedItem:
     ordered = sorted(reviews, key=lambda r: utc(r.timestamp))
     cards = replay_all((r.timestamp, _RATING[r.outcome]) for r in ordered)
     lapses, learned = 0, False
@@ -200,6 +230,8 @@ def _tracked(item: Item, reviews: list[ItemReview], now: datetime) -> TrackedIte
         cue=item.cue,
         answer=item.answer,
         domain=item.domain,
+        direction=item.direction,
+        context=item.context,
         created_at=item.created_at,
         stage=item_stage,
         times_asked=sum(1 for r in ordered if r.outcome == "asked"),
@@ -210,4 +242,7 @@ def _tracked(item: Item, reviews: list[ItemReview], now: datetime) -> TrackedIte
         next_review=card.due if card else None,
         due=card is None or utc(now) >= card.due,
         needs_new_approach=lapses >= NEW_APPROACH_LAPSES and item_stage != "review",
+        offer_production=item.direction == "recognition"
+        and item_stage == "review"
+        and (item.topic.lower(), _form(item.cue)) not in produced,
     )

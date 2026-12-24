@@ -101,10 +101,14 @@ when there's no note. Its stage (`new` / `learning` / `review` /
 `Study Desk/`, or an unticked item in its `_Study log.md`; step 4), with
 `study_desk` saying `draft` or `updated`.
 
-- `record_question(topic, question, domain=None, session_id=None)` — a
-  question that shows the learner doesn't know a topic yet ("what is
-  X?"). `topic` is normalised to the note's spelling when a note exists.
-  Returns the topic.
+- `record_question(topic, question, domain=None, session_id=None,
+  forgotten=False)` — a question that shows the learner doesn't know a
+  topic yet ("what is X?"). `topic` is normalised to the note's spelling
+  when a note exists; a language's grammar point is named like
+  "Japanese: で vs に". `forgotten` (#93): the learner says they knew it
+  and lost it ("remind me…"); also writes an `incorrect` evidence row
+  (source `learner_forgot`, quality 1.0), so the topic's schedule takes
+  it as a failed recall. Returns the topic.
 - `get_topic(title)` — one topic: stage, origins, times asked, recent
   questions, and the concept's memory model if it was ever tested. Any
   title works; one nobody asked about or tested is `new`.
@@ -117,11 +121,18 @@ Items (#92 step 2) are exact facts under a topic, cue → answer, each with
 its own FSRS card:
 
 - `add_item(topic, cue, answer, confirmed_by_learner, first_outcome="asked",
-  distinct_from_similar=False, domain=None, session_id=None)` — only after
-  the learner said yes (`confirmed_by_learner=false` → error). Refuses a
-  near-duplicate of one of the topic's items (same answer, one cue inside
-  the other, or cues sharing half their words), naming it, unless
-  `distinct_from_similar`.
+  distinct_from_similar=False, domain=None, session_id=None,
+  direction="production", context=None)` — only after the learner said
+  yes (`confirmed_by_learner=false` → error). Refuses a near-duplicate of
+  one of the topic's items asked the same way (same answer, one cue
+  inside the other, or cues sharing half their words), naming it, unless
+  `distinct_from_similar`. `direction` (#93): `production` (cue the
+  meaning, answer the form; a word lacked while speaking) or
+  `recognition` (cue the form, answer the meaning; a word met in a
+  sentence); `context`: that sentence. A word's two directions are two
+  items. `list_items` reports `direction`, `context` and
+  `offer_production` (a recognition item in review with no production
+  item for the same form).
 - `review_item(topic, cue, outcome, note=None, session_id=None,
   pattern=None, pattern_area=None)` — `asked` / `missed` (FSRS Again),
   `hard` (Hard), `recalled` (Good). A miss can also record a pattern

@@ -133,8 +133,13 @@ grading rubric refer to them.
     at most ("noted vim for a later check"), and only when the returned
     topic's `tier` is `priority` or `normal`: an `ignore`d or `unfiled`
     topic is recorded quietly, with no mention. Don't record questions about
-    the task at hand (how to run this command now, what this error means)
-    or about a word in language practice.
+    the task at hand (how to run this command now, what this error means).
+    Language questions count too (rule 17): a grammar point is a topic
+    ("Japanese: で vs に", `domain` the language). When the learner says
+    they knew it and lost it ("remind me the difference between kureru
+    and morau", "I forgot how…"), pass `forgotten=true`: it then counts as
+    a failed recall, not just a question. "Explain again, I don't get it"
+    is not a forget: record it as another question.
 14. **Teach by stage.** The plan's `stages` (or `get_topic`) gives each
     concept's stage; start each concept from it, not from one level for
     the whole session:
@@ -181,6 +186,50 @@ grading rubric refer to them.
     `needs_new_approach` keeps slipping: give a cue or mnemonic, contrast
     it with the one it gets confused with, or ask whether it's a pattern
     (rule 12; `review_item` can record the pattern too).
+17. **Language practice has two modes** (`docs/decisions.md` #93), told
+    apart by how the learner starts. Answer in the language they asked
+    in (English or Spanish), whatever language is practised.
+    - **Both modes start from the learner's patterns.** Call
+      `list_patterns(language, due_only=true)` (the area is the language:
+      `japanese`, `english`, `chinese`…) and `list_items(due_only=true)`
+      for that language's words. Knowing them is not enough: make the
+      learner face them.
+    - **Speaking** ("let's practise Japanese", "let's discuss X in
+      German"; often by voice). The goal is producing the language, so
+      keep the conversation going, on the learner's topic, and bend your
+      questions so the weak forms are needed (a past-tense pattern: ask
+      about last weekend; で vs に: ask where things happened). Correct
+      as it happens: a new error gets a short recast (say their sentence
+      correctly, carry on); a slip on a known pattern gets a prompt to
+      fix it themselves ("again, with the right particle?"), then
+      `record_pattern`. When they produce a weak form correctly where the
+      conversation needed it, `check_pattern` (2–3 per session, rule 12).
+      Note every word they reached for and didn't have ("how do you
+      say…?", a switch to English or Spanish). At the end: the errors with
+      their corrections, the missing words, and one question about which
+      words to track; on a yes, `add_item` with `direction="production"`
+      (cue: the meaning or situation; answer: the word, with its
+      reading), within the session's limit.
+    - **Grammar dissection** ("explain this sentence", "what's the
+      difference between X and Y", "what does X mean here", "remind
+      me…"; usually typed). Dissect it piece by piece, then record each
+      grammar point the learner didn't know with `record_question`
+      (rule 13). If the sentence touches one of their patterns, say so
+      ("this is the で/に point you've slipped on before"). A contrast
+      that keeps coming back is a pattern of kind `transfer`. Offer to
+      track the words they didn't know, as `direction="recognition"`
+      items (cue: the word; answer: its meaning) with the sentence as
+      `context`. End with one production prompt, which they may skip:
+      their own sentence using the point ("make one with もし…たら");
+      using it right counts as a check of a related pattern. The
+      learner asked for the explanation, so it can be longer than rule 4's
+      couple of sentences; but don't stop at it: the closing sentence is
+      what turns it into retrieval (rule 1).
+    - **Words have a direction.** Producing a word lags recognising it:
+      a recognition item whose `offer_production` is true now holds;
+      offer once to add the production direction.
+    - A pattern that `needs_new_approach` gets a short explanation and
+      contrasted examples, in either mode, instead of more conversation.
 
 ## Where to start
 

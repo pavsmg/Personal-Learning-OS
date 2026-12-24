@@ -56,6 +56,9 @@ class TrackedItem(BaseModel):
     cue: str
     answer: str
     domain: str | None = None
+    #: decisions.md #93: production (meaning -> form) or recognition (form -> meaning).
+    direction: Literal["production", "recognition"] = "production"
+    context: str = ""
     created_at: datetime
     stage: Stage = "new"
     times_asked: int = 0
@@ -68,6 +71,9 @@ class TrackedItem(BaseModel):
     due: bool = True
     #: It keeps lapsing: more of the same practice won't fix it.
     needs_new_approach: bool = False
+    #: decisions.md #93: a recognition item that now holds (review stage)
+    #: with no production item for the same form yet: offer to add one.
+    offer_production: bool = False
 
 
 class Priorities(BaseModel):
