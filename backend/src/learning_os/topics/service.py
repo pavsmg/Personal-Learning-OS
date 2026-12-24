@@ -12,8 +12,15 @@ from typing import Annotated
 from pydantic import Field
 
 from learning_os.mistakes import store
-from learning_os.mistakes.models import Question
-from learning_os.mistakes.service import MAX_EXPLANATION_CHARS, ConceptMemory, concept_memories, shorten
+from learning_os.mistakes.models import Evidence, Question
+from learning_os.mistakes.service import (
+    MAX_EXPLANATION_CHARS,
+    UNTRACKED_DOMAIN,
+    ConceptMemory,
+    concept_memories,
+    record_evidence,
+    shorten,
+)
 from learning_os.retrieval import get_note
 from learning_os.topics.fields import note_fields, topic_tier
 from learning_os.topics.items import list_items
@@ -21,6 +28,9 @@ from learning_os.topics.models import Origin, Stage, Topic, TrackedItem
 from learning_os.topics.study_desk import StudyDeskEntry, study_desk_topics
 
 RECENT_QUESTIONS = 3
+
+#: decisions.md #93: evidence written when the learner says they forgot a topic.
+FORGOTTEN_SOURCE = "learner_forgot"
 
 QuestionText = Annotated[
     str,
@@ -39,25 +49,46 @@ def record_question(
     domain: str | None = None,
     session_id: str | None = None,
     source: str = "conversation",
+    forgotten: bool = False,
 ) -> Topic:
     """Records a question that shows the learner doesn't know a topic yet
     (decisions.md #92): "what is X?", "how does X work?", "what's the
     difference between X and Y?". `topic`: the vault note's title when
     search_notes finds one (it's normalised to the note's own spelling),
     else a short name for the topic. `domain`: the vault domain, if known.
-    Returns the topic as it stands now."""
+    `forgotten` (decisions.md #93): the learner says they knew it and lost
+    it ("remind me the difference between kureru and morau"); it then
+    also counts as a failed recall of the topic, which its schedule takes
+    like a missed quiz question. Returns the topic as it stands now."""
     note = get_note(topic)
     title = note.title if note else topic.strip()
+    now = datetime.now(UTC)
     store.insert_question(
         Question(
             topic=title,
             question=shorten(question),
-            timestamp=datetime.now(UTC),
+            timestamp=now,
             domain=domain,
             source=source,
             session_id=session_id,
         )
     )
+    if forgotten:
+        fields = note_fields(title)
+        record_evidence(
+            [
+                Evidence(
+                    domain=domain or (fields[0] if fields else UNTRACKED_DOMAIN),
+                    concept=title,
+                    timestamp=now,
+                    outcome="incorrect",
+                    quality=1.0,  # the learner's own word, not a grader's guess
+                    source=FORGOTTEN_SOURCE,
+                    # Evidence is keyed by session; outside one, the moment stands in.
+                    session_id=session_id or f"forgotten-{now.isoformat()}",
+                )
+            ]
+        )
     return get_topic(title)
 
 

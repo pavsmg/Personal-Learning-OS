@@ -157,7 +157,9 @@ the stage too, and the session plan gives one per concept.
 "delete from the cursor to the end of the line" → `D`):
 
 - `items`: `topic`, `cue` (unique per topic, case-insensitive), `answer`,
-  optional `domain`, `source`, `created_at`;
+  optional `domain`, `source`, `created_at`, and (schema v8, #93)
+  `direction` (`production`, the default and every earlier item's, or
+  `recognition`) and `context` (the sentence a word was met in);
 - `item_reviews`: each time one came up: timestamp, `outcome` (`asked`,
   `missed`, `hard`, `recalled`), `note`, `source`, optional `session_id`.
 

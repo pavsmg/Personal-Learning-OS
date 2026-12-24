@@ -108,7 +108,9 @@ register(
     "record_question",
     "Record a question that shows the learner doesn't know a topic yet: \"what is X?\", \"how does X work?\", "
     "\"what's the difference between X and Y?\". Answer it first, then record it. `topic`: the vault note's title "
-    "if search_notes finds one, else a short name. Not for questions about the task at hand.",
+    "if search_notes finds one, else a short name; a language's grammar point as \"Japanese: で vs に\" with "
+    "domain the language. `forgotten=true` when the learner says they knew it and lost it (\"remind me...\"): "
+    "it then counts as a failed recall. Not for questions about the task at hand.",
     record_question,
 )
 register(
@@ -127,7 +129,9 @@ register(
     "add_item",
     "Start tracking one exact fact under a topic (cue -> answer: a keybinding, a command flag, a word), with its "
     "own review schedule. Only after asking the learner and hearing yes (confirmed_by_learner=true). Refuses a "
-    "near-duplicate of one of the topic's items and names it: review that one instead.",
+    "near-duplicate of one of the topic's items and names it: review that one instead. For a word, `direction`: "
+    "production (lacked while speaking; cue the meaning, answer the word) or recognition (met in a sentence; cue "
+    "the word, answer the meaning), and `context`: the sentence.",
     add_item,
 )
 register(

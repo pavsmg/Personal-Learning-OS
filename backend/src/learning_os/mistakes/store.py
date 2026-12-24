@@ -35,7 +35,7 @@ from learning_os.mistakes.models import (
 # decisions.md #92: bumped to 5 for questions, and to 6 for items and
 # item_reviews (step 2), and to 7 for priorities and study_settings
 # (step 3), the same way.
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 8
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS mistakes (
@@ -241,7 +241,9 @@ ITEMS_SCHEMA = (
         answer TEXT NOT NULL CHECK (length(answer) > 0),
         domain TEXT,
         source TEXT NOT NULL CHECK (length(source) > 0),
-        created_at TEXT NOT NULL CHECK (length(created_at) > 0)
+        created_at TEXT NOT NULL CHECK (length(created_at) > 0),
+        direction TEXT NOT NULL DEFAULT 'production' CHECK (direction IN ('production', 'recognition')),
+        context TEXT NOT NULL DEFAULT ''
     );
     """,
     """
@@ -317,9 +319,24 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute(statement)
     for statement in ITEMS_SCHEMA:
         conn.execute(statement)
+    # decisions.md #93 (v8): items gain direction and context. Every item
+    # before v8 came from recall of the exact form, so production.
+    _add_column(
+        conn,
+        "items",
+        "direction",
+        "TEXT NOT NULL DEFAULT 'production' CHECK (direction IN ('production', 'recognition'))",
+    )
+    _add_column(conn, "items", "context", "TEXT NOT NULL DEFAULT ''")
     for statement in SETTINGS_SCHEMA:
         conn.execute(statement)
     conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+
+
+def _add_column(conn: sqlite3.Connection, table: str, column: str, definition: str) -> None:
+    """ALTER TABLE ADD COLUMN has no IF NOT EXISTS: check first."""
+    if column not in {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}:
+        conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
 
 
 def _connect() -> sqlite3.Connection:
@@ -1040,8 +1057,18 @@ def query_questions(topic: str | None = None) -> list[Question]:
 def insert_item(item: Item) -> None:
     with _connect() as conn:
         conn.execute(
-            "INSERT INTO items (topic, cue, answer, domain, source, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-            (item.topic, item.cue, item.answer, item.domain, item.source, item.created_at.isoformat()),
+            "INSERT INTO items (topic, cue, answer, domain, source, created_at, direction, context)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                item.topic,
+                item.cue,
+                item.answer,
+                item.domain,
+                item.source,
+                item.created_at.isoformat(),
+                item.direction,
+                item.context,
+            ),
         )
     _after_items_write()
 
@@ -1084,6 +1111,8 @@ def query_items(topic: str | None = None) -> list[Item]:
             domain=row["domain"],
             source=row["source"],
             created_at=datetime.fromisoformat(row["created_at"]),
+            direction=row["direction"],
+            context=row["context"],
         )
         for row in rows
     ]

@@ -5275,6 +5275,16 @@ may record nothing there (the repo's voice client does call tools, but
 still can't persist mistakes, #22/#64). Recasts are easy to miss in
 conversation, which is one reason the end-of-session list exists.
 
-**Status:** Proposed (2026-12-24). Builds on #90 (patterns), #91 and #92
-(topics, items, limits); branch `language-modes`, stacked on
-`topic-lifecycle`.
+**Status:** Decided and built (2026-12-24), branch `language-modes`,
+stacked on `topic-lifecycle`. Builds on #90 (patterns), #91 and #92
+(topics, items, limits). Built: schema v8 (items `direction`, `context`);
+`add_item(direction, context)`, duplicates checked within one direction;
+`list_items` gives `offer_production`; `chinese` in `LANGUAGES` (the
+vault's Chinese notes now infer the `chinese` domain); skill rule 17 and a
+"Language practice" section, rule 13 rewritten. One addition found while
+building: "remind me…" needed a way to count as a miss, since topics
+outside a session had none, so `record_question` gained `forgotten`,
+which writes an `incorrect` evidence row (source `learner_forgot`, keyed
+by the session or, outside one, by the moment). "Explain again, I don't
+get it" stays a plain question: not understanding is not forgetting. No
+new tool. Not yet seen in a real session.

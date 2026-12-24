@@ -79,7 +79,7 @@ def test_import_language_mistakes_no_mistakes_file_returns_zero(tmp_path, monkey
 
 def test_import_all_languages_covers_every_language(tmp_path, monkeypatch):
     set_env(monkeypatch, tmp_path, tmp_path / "missing")
-    assert set(import_all_languages()) == {"english", "german", "japanese", "turkish"}
+    assert set(import_all_languages()) == {"chinese", "english", "german", "japanese", "turkish"}
 
 
 def test_parse_keeps_the_remark_after_the_status_as_diagnosis(tmp_path, monkeypatch):

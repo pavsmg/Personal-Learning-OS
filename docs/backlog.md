@@ -186,9 +186,11 @@ gets a real `decisions.md` entry and its box here is ticked.
   real-session validation" items below wait on them.
 - [x] ~~Milestone 12 stays blocked until a second provider's API key
   exists.~~ Superseded (#83); see "Parked on purpose".
-- [ ] **Build `decisions.md` #93 (language practice: speaking and
-  grammar modes)**: item `direction` and `context`, the skill's
-  language-practice rules, `chinese` in `LANGUAGES`.
+- [ ] **Try #93 (language practice) in real sessions** (built, branch
+  `language-modes`): does "let's practise Japanese" steer towards due
+  patterns and correct as it goes, does a grammar question get recorded
+  as a topic with words offered as recognition items, and does Claude's
+  voice mode call the tools at all?
 - [ ] **Try #92 (topic life cycle) in real sessions** (all four steps
   built, branch `topic-lifecycle`): do agents record questions and ask
   before adding items, do stages change how they teach, and does the

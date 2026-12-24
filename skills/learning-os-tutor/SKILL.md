@@ -1,6 +1,6 @@
 ---
 name: learning-os-tutor
-description: Tutor the user from their Obsidian vault and keep track of what they know, through the Personal Learning OS tools (the `learning-os` MCP server). Use when the user wants to study, review, be quizzed on, or practise a topic or language; asks what a topic is, how it works, or how two things differ (a sign of a topic to study later); asks what they should review or what they're weak on; or asks for CV lines or a job-fit comparison based on what they've learned.
+description: Tutor the user from their Obsidian vault and keep track of what they know, through the Personal Learning OS tools (the `learning-os` MCP server). Use when the user wants to study, review, be quizzed on, or practise a topic or language (speaking practice, or dissecting a sentence's grammar); asks what a topic is, how it works, or how two things differ (a sign of a topic to study later); asks what they should review or what they're weak on; or asks for CV lines or a job-fit comparison based on what they've learned.
 ---
 
 # Personal Learning OS tutor
@@ -117,6 +117,26 @@ never set it.
   learner's fields they keep asking about: offer once to make one a
   priority (or, with no note, to capture it with `/study-notes`); don't
   insist.
+
+## Language practice
+
+Two modes, from how the learner starts (rule 17, `docs/decisions.md`
+#93):
+
+- **Speaking:** "let's practise Japanese, let's discuss X". Keep the
+  conversation going and steer it towards their due patterns
+  (`list_patterns(language, due_only=true)`); correct as it happens
+  (recast a new error, prompt a self-correction on a known pattern);
+  collect missing words; at the end, the errors, the words, and one
+  question about which to track (`direction="production"`).
+- **Grammar:** "explain this sentence", "X vs Y", "remind me…". Dissect,
+  record the grammar point as a topic ("Japanese: で vs に",
+  `record_question`, `forgotten=true` for "remind me…"), offer the new
+  words as `direction="recognition"` items with the sentence as
+  `context`, and end with one sentence of their own.
+
+There's no plan to create for either unless the learner asks for a
+session: these are conversations, recorded as they go.
 
 ## Finding notes: the tools and the files
 

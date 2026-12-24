@@ -26,15 +26,17 @@ re-deriving scope from `vision.md`/`architecture.md` each time.
 
 ## Where to resume
 
-**Language practice designed, 2026-12-24 (decisions.md #93, Proposed),
-branch `language-modes` (stacked on `topic-lifecycle`).** Two modes:
-speaking ("let's practise Japanese, let's discuss X": correct as it
-happens, steer towards the learner's patterns, collect missing words) and
-grammar dissection (grammar points as topics, words as items with a
-direction, a closing production prompt). Both start from the language's
-due patterns. Docs only, nothing built. **Next:** build #93 when the user
-says; still waiting: deploy #12, the PRs for `concepts-fsrs` and
-`topic-lifecycle`.
+**Language practice built, 2026-12-24 (decisions.md #93), branch
+`language-modes` (stacked on `topic-lifecycle`).** Two modes in the skill
+(rule 17): speaking (correct as it happens, steer towards due patterns,
+collect missing words) and grammar dissection (grammar points as topics,
+words as items with a direction, a closing production prompt). Schema v8:
+items have `direction` and `context`; `record_question(forgotten=true)`
+counts "remind me…" as a failed recall; `chinese` is a language. `uv run
+pytest`: 474 passed, 1 skipped. **Next:** still waiting on the user:
+deploy #12, then the PRs for `concepts-fsrs`, `topic-lifecycle` and
+`language-modes` in that order; rebuild the skill ZIP; real sessions
+(backlog).
 
 **Topic life cycle step 4, 2026-12-20 (decisions.md #92), same branch
 `topic-lifecycle`: all four steps built.** The Study Desk is a source:
