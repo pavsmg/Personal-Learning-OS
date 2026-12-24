@@ -100,8 +100,9 @@ register(
 register(
     "update_pattern",
     "Change a pattern's kind once the evidence shows why it recurs, or its diagnosis; or link it to vault "
-    "notes (`related_concepts`, titles the backend returned). Its status isn't set here: it follows from "
-    "record_pattern and check_pattern.",
+    "notes (`related_concepts`, titles the backend returned). `kind_confirmed=true` once the learner said why "
+    "it happens (ask at the end of a session); a kind you set alone stays a guess. Its status isn't set here: "
+    "it follows from record_pattern and check_pattern.",
     update_pattern,
 )
 register(

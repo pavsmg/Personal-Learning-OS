@@ -98,7 +98,8 @@ be a knowledge gap at all. Three tables:
 - `patterns`: `area` (the skill: `english`, `linux`, `python`, or a vault
   domain; not the lab's name), `name` (unique per area, case-insensitive),
   `kind` (`knowledge` / `habit` / `transfer` / `fluency`, or null until
-  clear), `status` (`active` / `watching` / `resolved`), `diagnosis`
+  clear), `kind_confirmed` (schema v9, #95: the learner confirmed the
+  kind; false for a guess), `status` (`active` / `watching` / `resolved`), `diagnosis`
   (free text), `related_concepts` (optional note titles), `source`,
   created/updated timestamps.
 - `pattern_occurrences`: each time it showed up: timestamp, `example`,

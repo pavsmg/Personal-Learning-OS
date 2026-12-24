@@ -88,8 +88,11 @@ Recurring slips, not single mistakes; never scored into mastery.
   happen and it didn't. A session where the pattern just didn't come up
   is not a check. Unknown pattern → error.
 - `update_pattern(area, name, kind=None, diagnosis=None,
-  related_concepts=None)` — sets kind or diagnosis and merges in related
-  note titles; unknown pattern → error. The status is not set by hand: it
+  related_concepts=None, kind_confirmed=None)` — sets kind or diagnosis
+  and merges in related note titles; unknown pattern → error.
+  `kind_confirmed=true` records that the learner confirmed the kind
+  (#95); a new `kind` without it resets it to false (a guess again).
+  Patterns report `kind_confirmed`. The status is not set by hand: it
   follows from the slips and clean checks (#90).
 
 ## Topics (`domain-model.md`, `decisions.md` #92)

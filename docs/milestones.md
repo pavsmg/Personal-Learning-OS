@@ -26,6 +26,14 @@ re-deriving scope from `vision.md`/`architecture.md` each time.
 
 ## Where to resume
 
+**Pattern kinds confirmed by the learner, 2026-12-24 (decisions.md #95),
+branch `cv-recall`.** Patterns have `kind_confirmed` (schema v9); the
+skill asks the learner about guessed kinds at the end of a session and no
+longer records self-corrections as slips. After deploying: set
+"comparative structure errors" to `habit` and "stacked prepositions" to
+`fluency` (a self-correction, not an error), both confirmed, per the
+user's answers.
+
 **CV strengths must still be remembered, 2026-12-24 (decisions.md #94),
 branch `cv-recall`.** `get_cv_strengths` requires predicted recall today
 ≥ 0.7 besides understanding ≥ 0.7, and no longer requires a past mistake;
@@ -43,8 +51,7 @@ practice (does it load due patterns, steer towards them, correct as it
 goes, and does Claude's voice mode call tools at all?); one grammar
 question (recorded as a topic, words offered as recognition items). Then
 review what was recorded on the server. Server updates: in `deploy/`,
-`git pull && sudo docker compose up -d --build`. Older open question:
-the kinds of the comparatives and stacked-prepositions patterns.
+`git pull && sudo docker compose up -d --build`.
 
 **Language practice built, 2026-12-24 (decisions.md #93), branch
 `language-modes` (stacked on `topic-lifecycle`).** Two modes in the skill

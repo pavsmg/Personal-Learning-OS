@@ -45,7 +45,9 @@ in the repo's `backend/`). Your harness may prefix their names, e.g.
    without grades: the session closes ungraded, and you can grade it later
    with the same call. Every pattern you checked should by now have a
    `check_pattern` (clean) or an occurrence (slipped): see "Error
-   patterns" below.
+   patterns" below. Before you leave, ask the learner about the kinds
+   you guessed (`kind_confirmed` false) for the patterns that came up,
+   at most three short questions, and record their answers (rule 12).
 
 ## Error patterns
 

@@ -5315,3 +5315,45 @@ skill's `career.md`, uses the same line, and lists relevant concepts
 understood once but faded as "known, needs a refresh".
 
 **Status:** Decided and built (2026-12-24), branch `cv-recall`.
+
+---
+
+## 95. A pattern's kind is confirmed by the learner, at the end of a session
+
+**Context:** A pattern's kind (knowledge / habit / transfer / fluency,
+#81) decides how the tutor works on it: re-teach the rule, practise
+under load, contrast with Spanish, or just more practice. The tutor picks
+it from one exchange, and can't see why the learner slipped. In the
+English session on claude.ai (2026-12-19) it guessed two kinds wrong:
+"comparative structure errors" was recorded as `knowledge`, but the
+learner knows "more" needs "than" (a `habit`); "stacked prepositions"
+("improve my technique from at home") was the learner correcting
+themselves mid-sentence, not an error at all. The learner only found out
+by reading the data while this repo was being developed, and asked for
+it to be part of using the system instead: the tutor should ask.
+
+**Decision:**
+1. Patterns gain `kind_confirmed` (schema v9; every existing kind is
+   unconfirmed). `update_pattern(kind_confirmed=true)` records the
+   learner's answer; setting a new `kind` without it makes it a guess
+   again.
+2. Skill, rule 12: at the end of a session or practice, for patterns
+   that came up with an unconfirmed kind (at most three, this session's
+   slips first), ask one short question that tells the kinds apart ("do
+   you know 'more' needs 'than', or is it new?", "is that from
+   Spanish?"), and record the answer with a diagnosis starting "Learner
+   confirmed:". Not answering is fine; ask another time, never twice a
+   session. The question is part of the session's close (SKILL.md step
+   5) and of speaking practice's end (rule 17).
+3. Skill, rule 12: a self-correction mid-sentence is not a slip: neither
+   corrected nor recorded; frequent ones that cost fluency can be a
+   `fluency` pattern; when unsure, ask at the end.
+
+Why the learner: the kinds differ by what's in the learner's head
+(knows the rule or not, thinking in Spanish or not), which their output
+alone doesn't show; one question settles what several sessions of
+guessing wouldn't.
+
+**Status:** Decided and built (2026-12-24), branch `cv-recall` (same PR
+as #94). The two patterns above are corrected on the server by hand once
+this is deployed (user's answers, 2026-12-24).

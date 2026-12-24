@@ -191,6 +191,9 @@ class Pattern(BaseModel):
     area: str = Field(min_length=1)
     name: str = Field(min_length=1)
     kind: PatternKind | None = None
+    #: decisions.md #95: the learner confirmed the kind (asked at the end of
+    #: a session); otherwise it's the tutor's or an import's guess.
+    kind_confirmed: bool = False
     status: PatternStatus = "active"
     diagnosis: str = ""
     related_concepts: list[str] = Field(default_factory=list)
