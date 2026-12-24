@@ -129,6 +129,55 @@ check). Imported from the labs'
 `learning-os-pattern-import`): "seen Nx" became N occurrences stamped with
 the import time, since the files keep no dates.
 
+## Topics and questions (decisions.md #92)
+
+A **topic** is a vault note title, or, for something that came up in the
+learner's questions with no note, the name the agent gave it. Topics are
+computed, not stored: what's stored is the evidence (mistakes, graded
+evidence) and one new table,
+
+- `questions`: `topic` (normalised to the note's title when one exists),
+  `question` (short, never the conversation), optional `domain`,
+  `source`, optional `session_id`, timestamp. Exported to
+  `mistakes_questions_export.json`.
+
+A topic's **stage** comes from its FSRS history (`mistakes/memory.py`),
+grouped by concept name across domains: `new` (never tested), `learning`
+(never yet mature), `review` (stability of 21 days or more, Anki's
+"mature" line), `relearning` (was mature, isn't now). Its **origins** are
+`vault` (a note exists) and `asked` (a question was recorded);
+`study-desk` (step 4: a note in the vault's `Study Desk/` folder, or an
+unticked "Created/Updated [[X]]" item in `Study Desk/_Study log.md`, both
+read-only; a Study Desk topic with no field of its own counts as
+`normal`, since the learner chose to capture it). A vault note never tested is `new`
+exactly like a topic first met in a question. `MasteryEstimate` carries
+the stage too, and the session plan gives one per concept.
+
+**Items** (step 2) are exact facts under a topic, cue → answer (Vim:
+"delete from the cursor to the end of the line" → `D`):
+
+- `items`: `topic`, `cue` (unique per topic, case-insensitive), `answer`,
+  optional `domain`, `source`, `created_at`, and (schema v8, #93)
+  `direction` (`production`, the default and every earlier item's, or
+  `recognition`) and `context` (the sentence a word was met in);
+- `item_reviews`: each time one came up: timestamp, `outcome` (`asked`,
+  `missed`, `hard`, `recalled`), `note`, `source`, optional `session_id`.
+
+Each item's FSRS card is replayed from its reviews on read (`asked` and
+`missed` are Again, `hard` Hard, `recalled` Good), giving the same stage,
+recall_now and next review as a topic; `lapses` counts asks and misses
+after it was once recalled, and 4 set `needs_new_approach` unless it's in
+review. Both tables are exported to `mistakes_items_export.json`.
+
+**Priorities** (step 3): `priorities` (`field` → `tier`, `priority` or
+`ignore`; normal is the absence of a row) and `study_settings` (the
+per-session limits, `new_topics_per_session` and
+`new_items_per_session`, defaults 2 and 5), exported to
+`mistakes_settings_export.json`. A field is a vault domain (the planner's
+`infer_domain`), a vault map (the note's home in `maps.json`) or one
+topic. A topic's fields are its note's domain and home map plus the
+domains its evidence, questions and items were recorded under.
+
 ## Learner profile / mastery
 
 On a request like "quiz me on algorithms," the assistant retrieves the

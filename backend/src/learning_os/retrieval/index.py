@@ -118,6 +118,10 @@ class VaultIndex:
                 df[term] += 1
         return df
 
+    def notes(self) -> list[Note]:
+        """Every note in the vault (decisions.md #92: fields)."""
+        return list(self._notes.values())
+
     def get(self, title: str) -> Note | None:
         return self._notes.get(title.strip().lower())
 

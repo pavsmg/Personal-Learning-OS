@@ -11,6 +11,9 @@ from learning_os.mistakes.models import (
     Pattern,
     PatternCheck,
     PatternOccurrence,
+    Item,
+    ItemReview,
+    Question,
 )
 
 # decisions.md #63: versioned schema. Fresh databases get the full
@@ -28,7 +31,11 @@ from learning_os.mistakes.models import (
 # database gains on its next connection (every statement is IF NOT EXISTS).
 #
 # decisions.md #90: bumped to 4 for pattern_checks, the same way.
-SCHEMA_VERSION = 4
+#
+# decisions.md #92: bumped to 5 for questions, and to 6 for items and
+# item_reviews (step 2), and to 7 for priorities and study_settings
+# (step 3), the same way.
+SCHEMA_VERSION = 8
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS mistakes (
@@ -203,6 +210,83 @@ PATTERNS_SCHEMA = (
     """,
 )
 
+# decisions.md #92: questions that show a topic the learner doesn't know
+# yet. A short form of the question, never the conversation.
+QUESTIONS_SCHEMA = (
+    """
+    CREATE TABLE IF NOT EXISTS questions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        topic TEXT NOT NULL CHECK (length(topic) > 0),
+        question TEXT NOT NULL CHECK (length(question) > 0),
+        domain TEXT,
+        source TEXT NOT NULL CHECK (length(source) > 0),
+        session_id TEXT,
+        timestamp TEXT NOT NULL CHECK (length(timestamp) > 0)
+    );
+    """,
+    """
+    CREATE INDEX IF NOT EXISTS idx_questions_topic
+        ON questions (topic COLLATE NOCASE, timestamp DESC);
+    """,
+)
+
+# decisions.md #92 step 2: exact facts under a topic, and each time one
+# came up. An item's memory model is computed from its reviews on read.
+ITEMS_SCHEMA = (
+    """
+    CREATE TABLE IF NOT EXISTS items (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        topic TEXT NOT NULL CHECK (length(topic) > 0),
+        cue TEXT NOT NULL CHECK (length(cue) > 0),
+        answer TEXT NOT NULL CHECK (length(answer) > 0),
+        domain TEXT,
+        source TEXT NOT NULL CHECK (length(source) > 0),
+        created_at TEXT NOT NULL CHECK (length(created_at) > 0),
+        direction TEXT NOT NULL DEFAULT 'production' CHECK (direction IN ('production', 'recognition')),
+        context TEXT NOT NULL DEFAULT ''
+    );
+    """,
+    """
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_items_topic_cue
+        ON items (topic COLLATE NOCASE, cue COLLATE NOCASE);
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS item_reviews (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        item_id INTEGER NOT NULL REFERENCES items (id),
+        timestamp TEXT NOT NULL CHECK (length(timestamp) > 0),
+        outcome TEXT NOT NULL CHECK (outcome IN ('asked', 'missed', 'hard', 'recalled')),
+        note TEXT NOT NULL DEFAULT '',
+        source TEXT NOT NULL CHECK (length(source) > 0),
+        session_id TEXT
+    );
+    """,
+    """
+    CREATE INDEX IF NOT EXISTS idx_item_reviews_item
+        ON item_reviews (item_id, timestamp DESC);
+    """,
+)
+
+# decisions.md #92 step 3: the learner's tier per field (a vault domain or
+# map) and their study settings (per-session limits). Small key-value
+# tables, the learner's choices, set through tools.
+SETTINGS_SCHEMA = (
+    """
+    CREATE TABLE IF NOT EXISTS priorities (
+        field TEXT NOT NULL PRIMARY KEY COLLATE NOCASE CHECK (length(field) > 0),
+        tier TEXT NOT NULL CHECK (tier IN ('priority', 'normal', 'ignore')),
+        updated_at TEXT NOT NULL CHECK (length(updated_at) > 0)
+    );
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS study_settings (
+        key TEXT NOT NULL PRIMARY KEY CHECK (length(key) > 0),
+        value INTEGER NOT NULL,
+        updated_at TEXT NOT NULL CHECK (length(updated_at) > 0)
+    );
+    """,
+)
+
 REVIEWED_QUALITY = 1.0  # a human correction carries full certainty by construction
 
 
@@ -231,7 +315,28 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute(statement)
     for statement in PATTERNS_SCHEMA:
         conn.execute(statement)
+    for statement in QUESTIONS_SCHEMA:
+        conn.execute(statement)
+    for statement in ITEMS_SCHEMA:
+        conn.execute(statement)
+    # decisions.md #93 (v8): items gain direction and context. Every item
+    # before v8 came from recall of the exact form, so production.
+    _add_column(
+        conn,
+        "items",
+        "direction",
+        "TEXT NOT NULL DEFAULT 'production' CHECK (direction IN ('production', 'recognition'))",
+    )
+    _add_column(conn, "items", "context", "TEXT NOT NULL DEFAULT ''")
+    for statement in SETTINGS_SCHEMA:
+        conn.execute(statement)
     conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+
+
+def _add_column(conn: sqlite3.Connection, table: str, column: str, definition: str) -> None:
+    """ALTER TABLE ADD COLUMN has no IF NOT EXISTS: check first."""
+    if column not in {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}:
+        conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
 
 
 def _connect() -> sqlite3.Connection:
@@ -908,3 +1013,172 @@ def query_checks() -> list[PatternCheck]:
         )
         for row in rows
     ]
+
+
+# ---------------------------------------------------------------------------
+# decisions.md #92: questions
+
+
+def insert_question(entry: Question) -> None:
+    with _connect() as conn:
+        conn.execute(
+            "INSERT INTO questions (topic, question, domain, source, session_id, timestamp) VALUES (?, ?, ?, ?, ?, ?)",
+            (entry.topic, entry.question, entry.domain, entry.source, entry.session_id, entry.timestamp.isoformat()),
+        )
+    archive.after_questions_write(query_questions(), get_settings().db_path)
+
+
+def query_questions(topic: str | None = None) -> list[Question]:
+    """Oldest first; `topic` matches case-insensitively."""
+    with _connect() as conn:
+        if topic is None:
+            rows = conn.execute("SELECT * FROM questions ORDER BY timestamp, id").fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT * FROM questions WHERE topic = ? COLLATE NOCASE ORDER BY timestamp, id", (topic,)
+            ).fetchall()
+    return [
+        Question(
+            topic=row["topic"],
+            question=row["question"],
+            timestamp=datetime.fromisoformat(row["timestamp"]),
+            domain=row["domain"],
+            source=row["source"],
+            session_id=row["session_id"],
+        )
+        for row in rows
+    ]
+
+
+# ---------------------------------------------------------------------------
+# decisions.md #92 step 2: items
+
+
+def insert_item(item: Item) -> None:
+    with _connect() as conn:
+        conn.execute(
+            "INSERT INTO items (topic, cue, answer, domain, source, created_at, direction, context)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                item.topic,
+                item.cue,
+                item.answer,
+                item.domain,
+                item.source,
+                item.created_at.isoformat(),
+                item.direction,
+                item.context,
+            ),
+        )
+    _after_items_write()
+
+
+def insert_item_review(review: ItemReview) -> bool:
+    """False when the item (topic + cue, case-insensitive) doesn't exist."""
+    with _connect() as conn:
+        row = conn.execute(
+            "SELECT id FROM items WHERE topic = ? COLLATE NOCASE AND cue = ? COLLATE NOCASE",
+            (review.topic, review.cue),
+        ).fetchone()
+        if row is None:
+            return False
+        conn.execute(
+            "INSERT INTO item_reviews (item_id, timestamp, outcome, note, source, session_id) VALUES (?, ?, ?, ?, ?, ?)",
+            (row["id"], review.timestamp.isoformat(), review.outcome, review.note, review.source, review.session_id),
+        )
+    _after_items_write()
+    return True
+
+
+def _after_items_write() -> None:
+    archive.after_items_write(query_items(), query_item_reviews(), get_settings().db_path)
+
+
+def query_items(topic: str | None = None) -> list[Item]:
+    """Oldest first; `topic` matches case-insensitively."""
+    with _connect() as conn:
+        if topic is None:
+            rows = conn.execute("SELECT * FROM items ORDER BY created_at, id").fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT * FROM items WHERE topic = ? COLLATE NOCASE ORDER BY created_at, id", (topic,)
+            ).fetchall()
+    return [
+        Item(
+            topic=row["topic"],
+            cue=row["cue"],
+            answer=row["answer"],
+            domain=row["domain"],
+            source=row["source"],
+            created_at=datetime.fromisoformat(row["created_at"]),
+            direction=row["direction"],
+            context=row["context"],
+        )
+        for row in rows
+    ]
+
+
+def query_item_reviews() -> list[ItemReview]:
+    with _connect() as conn:
+        rows = conn.execute(
+            """
+            SELECT i.topic, i.cue, r.* FROM item_reviews r JOIN items i ON i.id = r.item_id
+            ORDER BY r.timestamp, r.id
+            """
+        ).fetchall()
+    return [
+        ItemReview(
+            topic=row["topic"],
+            cue=row["cue"],
+            timestamp=datetime.fromisoformat(row["timestamp"]),
+            outcome=row["outcome"],
+            note=row["note"],
+            source=row["source"],
+            session_id=row["session_id"],
+        )
+        for row in rows
+    ]
+
+
+# ---------------------------------------------------------------------------
+# decisions.md #92 step 3: priorities and study settings
+
+
+def set_priority(field: str, tier: str, now: datetime) -> None:
+    """Sets a field's tier; "normal" removes the row (normal is the default)."""
+    with _connect() as conn:
+        if tier == "normal":
+            conn.execute("DELETE FROM priorities WHERE field = ?", (field,))
+        else:
+            conn.execute(
+                "INSERT INTO priorities (field, tier, updated_at) VALUES (?, ?, ?) "
+                "ON CONFLICT (field) DO UPDATE SET field = excluded.field, tier = excluded.tier, "
+                "updated_at = excluded.updated_at",
+                (field, tier, now.isoformat()),
+            )
+    _after_settings_write()
+
+
+def query_priorities() -> dict[str, str]:
+    """field -> tier, for the fields set to something other than normal."""
+    with _connect() as conn:
+        return {row["field"]: row["tier"] for row in conn.execute("SELECT field, tier FROM priorities ORDER BY field")}
+
+
+def set_study_setting(key: str, value: int, now: datetime) -> None:
+    with _connect() as conn:
+        conn.execute(
+            "INSERT INTO study_settings (key, value, updated_at) VALUES (?, ?, ?) "
+            "ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+            (key, value, now.isoformat()),
+        )
+    _after_settings_write()
+
+
+def query_study_settings() -> dict[str, int]:
+    with _connect() as conn:
+        return {row["key"]: row["value"] for row in conn.execute("SELECT key, value FROM study_settings")}
+
+
+def _after_settings_write() -> None:
+    archive.after_settings_write(query_priorities(), query_study_settings(), get_settings().db_path)

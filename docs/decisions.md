@@ -4998,3 +4998,293 @@ patterns); whether CV strengths should require a minimum `recall_now`
 **Status:** Decided and built (2026-12-20, branch `concepts-fsrs`, on top
 of `pattern-recurrence`). Not yet checked against real recall: whether
 `recall_now` predicts what the learner actually remembers.
+
+## 92. Topics have a life cycle: fields, topics, items, stages
+
+**Context:** The vault holds notes, but a note says only that something
+was written once, not that it was studied or is remembered. The system
+already scores a concept with no evidence as untracked (`null`, #43, #45),
+but that is all it can say: "in the vault, never tested" and "never heard
+of it" look the same, a topic that came up in questions but has no note
+has no identity anywhere, and the planner collapses its per-concept
+classes (untracked / shaky / settled) into one `target_difficulty` for the
+whole session, so the tutor never gets a per-topic plan. The user wants
+every topic to go through one life cycle, whether it starts in the vault,
+in a question or in a Study Desk draft, and the tutor to treat a
+never-studied topic differently from a tracked one. Designed with the user
+over several messages (2026-12-20); this entry records it before any code.
+
+**Decision** (user decisions, 2026-12-20):
+
+1. **Three levels.**
+   - **Field**: the vault's domains and maps (`maps.json`'s
+     `expected_domain` and the map notes; read-only, the robots own them,
+     #70). Each field has a **tier**: `priority`, `normal` (the default for
+     a field never set) or `ignore`. A new tool sets it (e.g.
+     `set_priority(field, tier)`, "make vim a priority", "ignore
+     politics"); tiers are stored in `mistakes.db`, not the vault. A tier
+     covers every topic under the field.
+   - **Topic**: a vault note title; or, for something that came up in
+     questions with no note, a name kept in a new table, linked to the note
+     by title once one exists (e.g. after `/study-notes`).
+   - **Item**: one exact fact under a topic, as cue → answer (Vim: "delete
+     from the cursor to the end of the line" → `D`; a `tar` flag; a word's
+     meaning). Each item has its own FSRS card (#90, #91), how often it was
+     asked and its slips. Tiny questions are item events: a first exposure
+     if the item is new, a lapse if it had been learned. **The agent creates
+     an item only after asking the user**, and checks the topic's existing
+     items for a duplicate first ("vim D", "D key in vim" and "delete to
+     end of line" are one item). A slip on an item can also be an
+     occurrence of a pattern; patterns stay the cross-cutting *why*
+     (#81, #90), items the *what to remember*.
+2. **Stage, per topic**, computed on read from its evidence, never stored
+   or set by hand: `new` (never tested), `learning` (first gradings,
+   short stability), `review` (holds over longer gaps), `relearning` (a
+   miss after being in review). These are FSRS's own card states, on the
+   concept model of #91. There is no terminal "mastered": anything can
+   lapse (a label for very long stability can come later, as "resolved"
+   did for patterns).
+3. **Origin, per topic** (one or several): `vault`, `asked`,
+   `study-desk`. Origin changes the material and the priority, not the
+   tracking: a vault topic never studied and a topic first met in a
+   question both start `new`.
+4. **Signals that a topic needs study:**
+   - questions: "what is X?", "how does X work?", "what's the difference
+     between X and Y?", each recorded (a short form of the question, not the
+     conversation);
+   - Study Desk drafts and unticked items in `Study Desk/_Study log.md`,
+     read from the vault (read-only). Answering a draft's prompts is
+     self-study the system can't verify, so the topic stays `new` until
+     tested;
+   - slips and times asked, which raise a topic's or item's priority.
+5. **Off-interest questions** (an `ignore` field, or no field) are
+   recorded quietly and kept out of the queue; when they recur, the agent
+   suggests adding the field. Recording costs little and catches
+   interests the user didn't know about.
+6. **The queue:** the tier decides what enters; FSRS due-ness orders what
+   is in it (most overdue first); times asked, slips and Study Desk raise
+   priority. New material is limited per session so reviews aren't
+   crowded out: starting values **2 new topics and 5 new items** per
+   session, hand-picked (not fitted) and changeable through the same
+   priorities tool.
+7. **The tutor teaches by stage, per topic.** The session plan gives each
+   concept its stage, replacing the single session-level difficulty:
+   - `new`: one quick guess first (attempting an answer before being taught
+     helps even when wrong, the pretesting effect; one question, not a
+     grind), then teach (from the note if there is one, with an example),
+     then immediate recall and one application. A correct answer right
+     after being taught only starts `learning`: retrieval strength is high
+     then and proves little (Bjork, #90). The next-day check is the first
+     real evidence;
+   - `learning`: recall first, basics, short gaps;
+   - `review`: skip definitions, go to application and transfer (rule 11);
+   - `relearning`: a quick refresh on what slipped; relearning is faster
+     than first learning.
+8. **Web checks, selectively.** The agent checks the web (the backend never
+   calls a model or the web, #76) only when: there is no note; the note
+   looks thin or doubtful, or disagrees with what the agent knows; the fact
+   varies by version or changes over time (command flags across tools and
+   distros, software versions, anything recent); or the learner doubts the
+   answer or the agent isn't sure. Not for clear, established basics a good
+   note covers. The user's own notes can be wrong too: where a note and the
+   sources differ, the tutor says so and suggests fixing the note with
+   `/study-notes`, and never edits the vault. A topic with no note gets the
+   same suggestion. Clients that can't search (the voice client) say so.
+9. **Honest limits:** the system sees what is asked, practised and
+   missed, not real use ("the keybindings I use most" needs a source such
+   as the practice labs' history); item duplicates and the names of asked
+   topics depend on the agent's matching; questions only reach the
+   backend where the connector is on.
+
+**Build order** (each step with its skill rules and tests):
+1. Stages and origins for topics (on #91's concept FSRS model); the plan
+   gives a stage per concept; the skill's per-stage tutoring.
+2. Items: table, FSRS card per item, the ask-first creation tool with the
+   duplicate check, item events from questions and slips.
+3. Fields and tiers: the priorities tool, the queue, per-session limits,
+   quiet recording of off-interest questions; the skill's selective
+   web-check rule.
+4. Study Desk as a source.
+
+Not in scope: drills (a quick run over due items only); the user may
+connect this to Anki instead, later.
+
+**Status:** Decided (2026-12-20, the user's design). **Step 1 built**
+(branch `topic-lifecycle`): stages on FSRS (`mistakes/memory.py`'s
+`stage`, mature at 21 days of stability as in Anki), origins `vault` and
+`asked`, the `questions` table (schema v5) with `record_question`,
+`get_topic` and `list_topics`, a stage per concept in the session plan
+and in the profile, and skill rules 13 (questions), 14 (teach by stage)
+and 15 (selective web checks, moved up from step 3 because topics with no
+note now arrive in step 1). Questions don't yet change a topic's schedule
+or priority; that comes with the queue (step 3). **Step 2 built** (same
+branch): `items` and `item_reviews` (schema v6), tools `add_item` (needs
+`confirmed_by_learner=true`; refuses a near-duplicate, same answer or a
+cue inside the other or cues sharing half their non-filler words, unless
+`distinct_from_similar`), `review_item` (asked / missed → Again, hard,
+recalled → Good; a miss can record a pattern occurrence) and `list_items`
+(stage, lapses, `due`, `needs_new_approach` at 4 lapses as for patterns),
+topics counting their items, skill rule 16. The similarity line (half the
+words) is a stated starting point, not fitted. **Step 3 built** (same
+branch): `priorities` and `study_settings` (schema v7); tools
+`set_priority`, `set_session_limits`, `list_priorities`, `study_queue`.
+Two changes from the design, both found while building: (a) a tier can
+also be set on **one topic**, the finest level (topic, then map, then
+domain), because the vault's `VIM` note sits in no domain or map, so
+"make vim a priority" was impossible with fields alone; (b) the limits
+have their own tool rather than sharing `set_priority`, to keep each tool
+single-purpose (`AGENTS.md`). The queue: due topics, new asked-about
+topics up to the limit, due items (at most 10), priority before normal;
+ignored and unfiled topics stay out, and those asked about 3 or more times
+come back as `suggestions` (3 is hand-picked). The planner: an automatic
+session starts from the first priority topic with a note when any
+priority is set, ignored fields leave the domain rotation, and a plan
+keeps at most the new-topics limit of never-tested concepts (anchor
+exempt); `add_item` refuses past the new-items limit in one session. The
+skill: rule 13 records off-interest questions without mentioning them.
+**Step 4 built** (same branch), completing the build order: topics from
+the vault's `Study Desk/` (its notes, and the unticked "Created/Updated
+[[X]]" items of `_Study log.md`, read-only), origin `study-desk`, `new`
+until tested, queued as new topics after the ones asked about: drafts
+before additions to existing notes, oldest log entry first. One addition:
+a Study Desk topic with no field of its own counts as `normal`, not
+`unfiled`, because the learner chose to capture it (an explicit ignore
+still wins); and the Study Desk folder is not a field (the planner's
+folder guess would have made it a domain). Checked on the real vault: 54
+Study Desk topics, each draft's field from its tag. All four steps built;
+not yet seen in a real session.
+Depends on #91 (branch `concepts-fsrs`).
+
+---
+
+## 93. Language practice has two modes: speaking and grammar dissection
+
+**Context:** The user starts language practice in two different ways, and
+the system treats both the same. (1) **Speaking practice:** "let's
+practise Japanese now, let's discuss X", often by voice; its point is to
+catch the errors they make while speaking and the words they lack. (2)
+**Grammar dissection:** typed, almost never by voice; they paste a phrase
+(a song verse, a line from a manga or an anime, a textbook sentence) and
+ask for its grammar, then follow up. Today "practise a language" triggers
+the tutor skill and plans a session from Language-Lab's curriculum (#31);
+errors become patterns under the language. Grammar questions are recorded
+nowhere: rule 13 explicitly skips "a word in language practice", which
+was wrong.
+
+Evidence: six Gemini chats the user exported on 2026-12-24 (five
+Japanese, one Mandarin; 21 prompts). Asked in English and in Spanish, they
+fall into clear kinds: dissect a found sentence ("Ashi ga nagakute sa",
+「もし この まま 学校 を やめたら」, a song verse by verse); contrast two
+forms (kureru vs morau, で vs に, node vs kara, shinsha vs atarashii
+kuruma); a word or how to say something (通学, みんな, 場合, "¿cómo
+expresar girar?"); ask for examples ("all simple sentences with 場合",
+"旅行, JLPT N5/N4 sentences only"); follow-ups that show how deep a gap
+is ("build nagakute from the basic form", "the formal of kaita?",
+"explain again, I don't get it", "can we do the same for commuting to
+work?", an attempt at transfer); and "remind me the difference between
+kureru and morau", something learned and forgotten. The user will move
+this usage to Claude with the connector, so the chats are evidence for the
+design, not data to import. Designed with the user, 2026-12-24.
+
+**Decision:**
+
+1. **Two modes, chosen by how the learner starts.** "Let's practise
+   [language]", "let's discuss [topic] in [language]" → **speaking**.
+   "Explain / dissect this sentence", "what's the difference between X
+   and Y", "what does X mean here", "remind me…" → **grammar**. The tutor
+   answers in the language the learner asked in (English or Spanish).
+
+2. **Both modes start from the learner's patterns.** At the start, the
+   tutor loads that language's patterns, due ones first
+   (`list_patterns(language, due_only=true)`), and the language's due
+   items. Being aware of them is not enough: the tutor makes the learner
+   face them.
+
+3. **Speaking mode.**
+   - Steer the conversation so the weak forms are needed: keep the
+     learner's topic, bend the questions (a past-tense pattern → ask about
+     last weekend; で vs に → ask where things happened).
+   - **Correct as it happens** (user's choice). A new error: a brief
+     recast (the sentence said correctly) and carry on. A slip on a known
+     pattern: prompt a self-correction instead ("again, with the right
+     particle?"); in classroom studies prompts led to more learner repair
+     than recasts (Lyster & Ranta 1997), and a known error is where the
+     learner has the knowledge to repair.
+   - Record: a slip on a known pattern → `record_pattern`; producing the
+     form correctly where the conversation required it → `check_pattern`
+     (2–3 per session, #90); a recurring new error → a new pattern.
+   - Collect the words the learner reached for and didn't have ("how do
+     you say…?", a switch to English or Spanish, a long pause in voice).
+   - At the end: the errors with their corrections, the missing words, and
+     one question about which words to track as items (within the
+     per-session limit, #92).
+
+4. **Grammar mode.**
+   - Each grammar point becomes a **topic** under the language
+     (`record_question`, e.g. "Japanese: もし…たら", "Japanese: で vs に"),
+     with the sentence as the question. The rule-13 exclusion of language
+     practice goes.
+   - Words become **items** (only after asking, with the duplicate check,
+     #92), the sentence where the learner met the word kept as context.
+   - "Remind me…" and "explain again, I don't get it" mean the topic was
+     known and forgotten, or not understood: a miss, not just a question.
+     A contrast that keeps coming back (で vs に) is a pattern of kind
+     `transfer`.
+   - If the sentence touches one of the learner's patterns, say so ("the
+     で/に point you've slipped on before").
+   - End, optionally, with one production prompt: the learner's own
+     sentence using the point ("make one with もし…たら"); correct use
+     counts as a check of a related pattern. Explanation alone is the
+     lecture-and-affirm the project avoids; one production turns it into
+     retrieval without forcing a drill.
+
+5. **The direction of a word follows where it was met.** Recognising a
+   word (通学 → "commuting to school") and producing it ("commuting to
+   school" → つうがく) are separate memories, and production lags
+   recognition. An item stays one cue → one answer → one FSRS card, and
+   gains a `direction`:
+   - a word lacked while **speaking** → `production` (cue: the meaning or
+     situation; answer: the word, with its reading);
+   - a word met while **dissecting** → `recognition` (cue: the word, with
+     its sentence as context; answer: the meaning);
+   - when a recognition item reaches the `review` stage, the tutor offers
+     to add the production direction: the harder card once the easier one
+     holds, rather than doubling every review from the start (Anki's
+     forward and reverse cards, added later instead of together).
+
+6. **Patterns that keep relapsing** (`needs_new_approach`, #90): in either
+   mode, switch to a short explanation with contrasted examples instead of
+   more of the same conversation.
+
+7. **Languages.** Add `chinese` (Mandarin) to the languages the system
+   recognises; the vault already has its roadmap. Language-Lab stays out
+   of this change (user, 2026-12-24): no import of its known words,
+   mistakes or roadmaps onto the server for now, and its Anki plugin is
+   not part of this (see the parked drills idea under #92).
+
+**What this needs, roughly:** items gain `direction` and `context`
+(schema change, existing items read as `production`, since all so far
+came from recall); the skill gets a language-practice section and rules
+for both modes, and rule 13 changes; `chinese` joins `LANGUAGES`. No new
+tool is expected: the modes are tutor behaviour over the existing tools.
+
+**Limits:** the backend can't tell which mode a conversation is in; the
+agent decides from how it started. Whether Claude's own voice mode calls
+MCP tools mid-conversation is unverified, so speaking practice by voice
+may record nothing there (the repo's voice client does call tools, but
+still can't persist mistakes, #22/#64). Recasts are easy to miss in
+conversation, which is one reason the end-of-session list exists.
+
+**Status:** Decided and built (2026-12-24), branch `language-modes`,
+stacked on `topic-lifecycle`. Builds on #90 (patterns), #91 and #92
+(topics, items, limits). Built: schema v8 (items `direction`, `context`);
+`add_item(direction, context)`, duplicates checked within one direction;
+`list_items` gives `offer_production`; `chinese` in `LANGUAGES` (the
+vault's Chinese notes now infer the `chinese` domain); skill rule 17 and a
+"Language practice" section, rule 13 rewritten. One addition found while
+building: "remind me…" needed a way to count as a miss, since topics
+outside a session had none, so `record_question` gained `forgotten`,
+which writes an `incorrect` evidence row (source `learner_forgot`, keyed
+by the session or, outside one, by the moment). "Explain again, I don't
+get it" stays a plain question: not understanding is not forgetting. No
+new tool. Not yet seen in a real session.

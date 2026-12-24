@@ -6,7 +6,7 @@ from fsrs import Card, Rating
 from pydantic import Field
 
 from learning_os.mistakes import store
-from learning_os.mistakes.memory import recall_probability, replay, utc
+from learning_os.mistakes.memory import Stage, recall_probability, replay_all, stage, utc
 from learning_os.mistakes.pattern_memory import pattern_memory
 from learning_os.mistakes.models import (
     Evidence,
@@ -387,16 +387,20 @@ def _rating(observation: _Observation) -> Rating:
     return _RATING_BY_OUTCOME[observation.outcome]
 
 
-def _concept_card(observations: list[_Observation]) -> Card:
-    """The concept's FSRS card (decisions.md #91), replayed from every
-    observation on every call, never cached: mistakes and evidence stay the
+def _concept_cards(observations: list[_Observation]) -> list[Card]:
+    """The concept's FSRS card after each observation (decisions.md #91),
+    replayed on every call, never cached: mistakes and evidence stay the
     only source of truth. A later success raises stability on top of what
     an earlier failure left, as Anki still remembers a past lapse. Requires
     at least one observation (callers have grouped them by concept)."""
-    card = replay((o.timestamp, _rating(o)) for o in observations)
-    if card is None:
+    cards = replay_all((o.timestamp, _rating(o)) for o in observations)
+    if not cards:
         raise ValueError("a concept's schedule is undefined with no recorded observations")
-    return card
+    return cards
+
+
+def _concept_card(observations: list[_Observation]) -> Card:
+    return _concept_cards(observations)[-1]
 
 
 def _overdue_ratio(observations: list[_Observation], now: datetime) -> float:
@@ -436,7 +440,8 @@ def get_learning_profile(domain: str | None = None) -> list[MasteryEstimate]:
             # Only not_reached evidence exists for this key -- absence, not
             # a tracked concept (decisions.md #44's resolved open question).
             continue
-        card = _concept_card(observations)
+        cards = _concept_cards(observations)
+        card = cards[-1]
         profile.append(
             MasteryEstimate(
                 domain=domain_key,
@@ -447,9 +452,67 @@ def get_learning_profile(domain: str | None = None) -> list[MasteryEstimate]:
                 stability_days=round(card.stability, 1),
                 recall_now=round(recall_probability(card, now), 2),
                 next_review=card.due,
+                stage=stage(cards),
             )
         )
     return profile
+
+
+@dataclass(frozen=True)
+class ConceptMemory:
+    """decisions.md #92: one concept as a topic, across every domain it was
+    recorded under (a vault note title names one topic wherever it was
+    studied). Computed on read."""
+
+    concept: str
+    domains: tuple[str, ...]
+    conceptual_understanding: float
+    observation_count: int
+    stage: Stage
+    stability_days: float
+    recall_now: float
+    next_review: datetime
+    last_reviewed: datetime
+
+
+def concept_memories() -> dict[str, ConceptMemory]:
+    """Every concept with scoring-eligible observations, keyed by its
+    lowercased name, grouped across domains (decisions.md #92). A concept
+    absent here is `new`: nothing has ever tested it."""
+    observations: dict[str, list[_Observation]] = {}
+    names: dict[str, str] = {}
+    domains: dict[str, dict[str, None]] = {}
+
+    def add(concept: str, domain: str, items: list[_Observation]) -> None:
+        if not items:
+            return
+        key = concept.lower()
+        names.setdefault(key, concept)
+        domains.setdefault(key, {})[domain] = None
+        observations.setdefault(key, []).extend(items)
+
+    for mistake in store.query_mistakes():
+        add(mistake.concept, mistake.domain, _merge_observations([mistake], []))
+    for entry in store.query_evidence_effective():
+        add(entry.concept, entry.domain, _merge_observations([], [entry]))
+
+    now = datetime.now(UTC)
+    memories = {}
+    for key, items in observations.items():
+        cards = _concept_cards(items)
+        card = cards[-1]
+        memories[key] = ConceptMemory(
+            concept=names[key],
+            domains=tuple(domains[key]),
+            conceptual_understanding=_conceptual_understanding(items),
+            observation_count=len(items),
+            stage=stage(cards),
+            stability_days=round(card.stability, 1),
+            recall_now=round(recall_probability(card, now), 2),
+            next_review=card.due,
+            last_reviewed=card.last_review,
+        )
+    return memories
 
 
 def estimate_mastery(domain: str, concept: str) -> float | None:
@@ -496,7 +559,7 @@ def recommend_review(domain: str | None = None) -> list[str]:
     return [concept for concept, _ in recommend_review_scored(domain)]
 
 
-def recommend_domain() -> str | None:
+def recommend_domain(exclude: set[str] | None = None) -> str | None:
     """Which domain has gone longest without any tracked activity of either
     kind. `not_reached` evidence counts here (unlike everywhere scoring
     happens): a session that only produced correct/not_reached grades for a
@@ -521,6 +584,10 @@ def recommend_domain() -> str | None:
         if current is None or entry.timestamp > current:
             last_seen[entry.domain] = entry.timestamp
 
+    excluded = {domain.lower() for domain in exclude or ()}
+    last_seen = {domain: seen for domain, seen in last_seen.items() if domain.lower() not in excluded}
+    if not last_seen:
+        return None
     real_domains = {domain: seen for domain, seen in last_seen.items() if domain != UNTRACKED_DOMAIN}
     candidates = real_domains or last_seen
     return min(candidates, key=lambda domain: candidates[domain])

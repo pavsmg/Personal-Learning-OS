@@ -1,4 +1,6 @@
-from pydantic import BaseModel, ConfigDict
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
 
 from learning_os.mistakes.models import EvidenceOutcome
 
@@ -12,6 +14,10 @@ class SessionPlan(BaseModel):
     concepts: list[str]
     target_difficulty: str
     expected_duration_minutes: int
+    #: decisions.md #92: each concept's stage, in `concepts` order. The tutor
+    #: teaches by stage; target_difficulty stays for the text and voice
+    #: clients' opening line.
+    stages: dict[str, Literal["new", "learning", "review", "relearning"]] = Field(default_factory=dict)
 
 
 class SessionSummary(BaseModel):

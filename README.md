@@ -78,7 +78,7 @@ call `tools_interface` in-process.
 | Command | What it does |
 |---|---|
 | `learning-os` | FastAPI health/status service |
-| `learning-os-mcp` | stdio MCP server: all 19 tools, for agents (`docs/mcp.md`); `--http` serves them over the network behind a token |
+| `learning-os-mcp` | stdio MCP server: all 29 tools, for agents (`docs/mcp.md`); `--http` serves them over the network behind a token |
 | `learning-os-chat [topic]` | Text tutoring client (calls OpenAI) |
 | `learning-os-voice [topic]` | Voice tutoring client (OpenAI Realtime) |
 | `learning-os-language-import` | Import Language-Lab's `MISTAKES.md` files as error patterns |

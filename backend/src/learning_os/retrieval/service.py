@@ -14,6 +14,10 @@ def get_note(title: str) -> Note | None:
     return get_vault_index(get_settings().vault_path).get(title)
 
 
+def all_notes() -> list[Note]:
+    return get_vault_index(get_settings().vault_path).notes()
+
+
 def related_notes(title: str) -> list[NoteSummary]:
     return get_vault_index(get_settings().vault_path).related(title)
 

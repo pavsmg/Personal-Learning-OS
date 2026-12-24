@@ -22,6 +22,16 @@ EXPECTED_TOOL_NAMES = {
     "record_pattern",
     "update_pattern",
     "check_pattern",
+    "record_question",
+    "get_topic",
+    "list_topics",
+    "add_item",
+    "review_item",
+    "list_items",
+    "set_priority",
+    "set_session_limits",
+    "list_priorities",
+    "study_queue",
 }
 
 

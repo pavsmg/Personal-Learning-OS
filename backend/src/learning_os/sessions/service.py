@@ -8,6 +8,10 @@ from datetime import UTC, datetime
 from learning_os.config import get_settings
 from learning_os.language import LANGUAGES, get_curriculum
 from learning_os.mistakes import get_learning_profile, record_evidence, recommend_domain, recommend_review_scored
+from learning_os.mistakes.service import concept_memories
+from learning_os.topics.priorities import study_queue
+from learning_os.topics.settings import session_limits
+from learning_os.mistakes.store import query_priorities as store_priorities
 from learning_os.mistakes import store as mistakes_store
 from learning_os.retrieval import concept_importance, get_note, most_important_notes, related_notes, search_notes
 from learning_os.retrieval.models import Note, NoteSummary
@@ -228,6 +232,39 @@ def _prioritize_by_importance(ranked: list[tuple[str, float]]) -> list[str]:
     return [concept for concept, _, _ in scored]
 
 
+def _priority_pick() -> str | None:
+    """decisions.md #92 step 3: with any field set to priority, an automatic
+    session starts from the study queue's first priority topic that has a
+    vault note: one due for review, else a new one the learner asked
+    about. None hands over to the usual pick."""
+    if "priority" not in store_priorities().values():
+        return None
+    queue = study_queue()
+    for topic in queue.due_topics + queue.new_topics:
+        if topic.tier == "priority" and topic.in_vault:
+            return topic.title
+    return None
+
+
+def _ignored_domains() -> set[str]:
+    return {field for field, tier in store_priorities().items() if tier == "ignore"}
+
+
+def _limit_new_concepts(concepts: list[str], memories: dict) -> list[str]:
+    """decisions.md #92 step 3: at most the learner's new-topics-per-session
+    limit of never-tested concepts in one plan. The anchor always stays,
+    since it is what was asked for or picked."""
+    limit = session_limits()["new_topics_per_session"]
+    kept, new = [], 0
+    for index, concept in enumerate(concepts):
+        is_new = concept.lower() not in memories
+        if index > 0 and is_new and new >= limit:
+            continue
+        new += is_new
+        kept.append(concept)
+    return kept
+
+
 def create_session(topic: str | None = None, max_concepts: int = 5) -> SessionPlan:
     """Naive v1 heuristic: anchor on the best search match, expand via
     related_notes -- but non-anchor slots prefer already-tracked concepts
@@ -263,7 +300,9 @@ def create_session(topic: str | None = None, max_concepts: int = 5) -> SessionPl
     effective_topic = topic
     is_blind_spot_pick = False
     if effective_topic is None:
-        ranked = recommend_review_scored(domain=recommend_domain())
+        effective_topic = _priority_pick()
+    if effective_topic is None:
+        ranked = recommend_review_scored(domain=recommend_domain(exclude=_ignored_domains()))
         if ranked:
             effective_topic = _prioritize_by_importance(ranked)[0]
         else:
@@ -306,6 +345,8 @@ def create_session(topic: str | None = None, max_concepts: int = 5) -> SessionPl
     if is_blind_spot_pick:
         objective = f"Explore {anchor_title} — a foundational concept not yet reviewed"
 
+    memories = concept_memories()
+    concepts = _limit_new_concepts(concepts, memories)
     evidence = _evidence_classes(domain, concepts)
 
     plan = SessionPlan(
@@ -315,6 +356,7 @@ def create_session(topic: str | None = None, max_concepts: int = 5) -> SessionPl
         concepts=concepts,
         target_difficulty=_target_difficulty(evidence),
         expected_duration_minutes=_expected_duration(evidence),
+        stages={c: memories[c.lower()].stage if c.lower() in memories else "new" for c in concepts},
     )
     _SESSIONS[plan.session_id] = _SessionRecord(plan=plan)
     # decisions.md #63: compact ledger row (plan metadata only, no

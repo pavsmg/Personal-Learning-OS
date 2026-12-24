@@ -14,6 +14,18 @@ from learning_os.mistakes import (
 )
 from learning_os.retrieval import get_note, related_notes, search_notes
 from learning_os.sessions import create_session, finish_session, summarize_session
+from learning_os.topics import (
+    add_item,
+    get_topic,
+    list_items,
+    list_priorities,
+    list_topics,
+    record_question,
+    review_item,
+    set_priority,
+    set_session_limits,
+    study_queue,
+)
 from learning_os.tools_interface.registry import TOOLS, Tool, call_tool, register
 
 register("search_notes", "Keyword/full-text search over vault notes.", search_notes)
@@ -92,7 +104,81 @@ register(
     "record_pattern and check_pattern.",
     update_pattern,
 )
-register("create_session", "Plan a new learning session for a topic.", create_session)
+register(
+    "record_question",
+    "Record a question that shows the learner doesn't know a topic yet: \"what is X?\", \"how does X work?\", "
+    "\"what's the difference between X and Y?\". Answer it first, then record it. `topic`: the vault note's title "
+    "if search_notes finds one, else a short name; a language's grammar point as \"Japanese: で vs に\" with "
+    "domain the language. `forgotten=true` when the learner says they knew it and lost it (\"remind me...\"): "
+    "it then counts as a failed recall. Not for questions about the task at hand.",
+    record_question,
+)
+register(
+    "get_topic",
+    "One topic's place in its life cycle: stage (new / learning / review / relearning), origins (vault, asked), "
+    "how often the learner asked about it, and its memory model if it was ever tested. Works for any title.",
+    get_topic,
+)
+register(
+    "list_topics",
+    "Topics the learner was tested on or asked about, most recently active first, with stage and origins. "
+    "Filter by stage and/or origin, e.g. stage=new, origin=asked: asked about, never studied.",
+    list_topics,
+)
+register(
+    "add_item",
+    "Start tracking one exact fact under a topic (cue -> answer: a keybinding, a command flag, a word), with its "
+    "own review schedule. Only after asking the learner and hearing yes (confirmed_by_learner=true). Refuses a "
+    "near-duplicate of one of the topic's items and names it: review that one instead. For a word, `direction`: "
+    "production (lacked while speaking; cue the meaning, answer the word) or recognition (met in a sentence; cue "
+    "the word, answer the meaning), and `context`: the sentence.",
+    add_item,
+)
+register(
+    "review_item",
+    "Record what happened when a tracked item came up: asked (the learner asked for it), missed, hard (right "
+    "with effort) or recalled (right, from scratch). Use the item's cue as list_items gives it.",
+    review_item,
+)
+register(
+    "list_items",
+    "Tracked items (exact facts) with their memory model: stage, times asked, lapses, recall_now, next_review, "
+    "`due`, `needs_new_approach`. Optionally for one topic; `due_only=true` gives the ones to ask, most overdue "
+    "first.",
+    list_items,
+)
+register(
+    "set_priority",
+    "Set how much a field matters to the learner: priority (studied first), normal (default) or ignore (kept out "
+    "of the queue; questions still recorded quietly). The field is a vault domain (linux), a vault map (Linux "
+    "Kernel) or one topic (a note title like VIM); the finer one wins. Only when the learner asks for it.",
+    set_priority,
+)
+register(
+    "set_session_limits",
+    "Change how much new material one session may bring: new topics in a plan, new items added (starting at 2 "
+    "and 5). Only when the learner asks for it.",
+    set_session_limits,
+)
+register(
+    "list_priorities",
+    "The learner's tiers (fields set to priority or ignore), the per-session limits, and the vault's domains and "
+    "maps a tier can be set on.",
+    list_priorities,
+)
+register(
+    "study_queue",
+    "What to study next: topics due for review, new topics the learner asked about (up to the limit), due items, "
+    "priority fields first, ignored and unfiled ones left out; plus `suggestions`: off-interest topics asked "
+    "about often, worth offering as a priority.",
+    study_queue,
+)
+register(
+    "create_session",
+    "Plan a new learning session for a topic. The plan gives each concept its stage (new / learning / review / "
+    "relearning): teach by stage, per the tutor skill.",
+    create_session,
+)
 register(
     "finish_session",
     "Close a session and record how the learner did. Pass grades: one per planned concept, judged by you "

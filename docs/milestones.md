@@ -26,6 +26,56 @@ re-deriving scope from `vision.md`/`architecture.md` each time.
 
 ## Where to resume
 
+**Language practice built, 2026-12-24 (decisions.md #93), branch
+`language-modes` (stacked on `topic-lifecycle`).** Two modes in the skill
+(rule 17): speaking (correct as it happens, steer towards due patterns,
+collect missing words) and grammar dissection (grammar points as topics,
+words as items with a direction, a closing production prompt). Schema v8:
+items have `direction` and `context`; `record_question(forgotten=true)`
+counts "remind me…" as a failed recall; `chinese` is a language. `uv run
+pytest`: 474 passed, 1 skipped. **Next:** still waiting on the user:
+deploy #12, then the PRs for `concepts-fsrs`, `topic-lifecycle` and
+`language-modes` in that order; rebuild the skill ZIP; real sessions
+(backlog).
+
+**Topic life cycle step 4, 2026-12-20 (decisions.md #92), same branch
+`topic-lifecycle`: all four steps built.** The Study Desk is a source:
+drafts in `Study Desk/` and unticked study-log items are topics with
+origin `study-desk`, new until tested, queued after asked-about topics
+(drafts first, oldest first). `uv run pytest`: 465 passed, 1 skipped.
+**Next:** the user deploys #12 when the server is reachable; push and PR
+`concepts-fsrs`, then `topic-lifecycle`; rebuild the skill ZIP; then real
+sessions to check the whole life cycle (backlog).
+
+**Topic life cycle step 3, 2026-12-20 (decisions.md #92), same branch
+`topic-lifecycle`.** Priorities: tiers on vault domains, maps or single
+topics (`set_priority`), per-session limits (`set_session_limits`, 2 new
+topics and 5 new items), `list_priorities`, and `study_queue` (due
+topics, new asked-about topics, due items, priority first, off-interest
+suggestions). The planner follows priorities in automatic mode and caps
+new concepts per plan. Schema v7, 29 tools. `uv run pytest`: 457 passed,
+1 skipped. **Next:** step 4 (Study Desk as a source), and the pushes/PRs
+waiting on the user.
+
+**Topic life cycle step 2, 2026-12-20 (decisions.md #92), same branch
+`topic-lifecycle`.** Items: exact facts under a topic (cue → answer),
+each with its own FSRS card; tables `items` and `item_reviews` (schema
+v6); tools `add_item` (only after the learner's yes, refuses
+near-duplicates), `review_item`, `list_items` (25 tools); skill rule 16.
+`uv run pytest`: 439 passed, 1 skipped. **Next:** step 3 (fields and
+tiers, the priorities tool, the queue and per-session limits), and the
+pushes/PRs waiting on the user.
+
+**Topic life cycle step 1, 2026-12-20 (decisions.md #92), branch
+`topic-lifecycle` (on top of `concepts-fsrs`; nothing pushed).** Each
+topic has a stage (new / learning / review / relearning, from its FSRS
+history) and origins (vault, asked). New: the `questions` table (schema
+v5), tools `record_question`, `get_topic`, `list_topics` (22 tools), a
+stage per concept in the session plan and the profile, skill rules 13–15
+and the skill's trigger on "what is X?" questions. `uv run pytest`: 422
+passed, 1 skipped. **Next:** when the server is reachable, deploy #12;
+push and PR `concepts-fsrs`, then this branch; then #92 step 2 (items).
+
 **Concepts on FSRS, 2026-12-20 (decisions.md #91), branch
 `concepts-fsrs` (on top of `pattern-recurrence`, not yet pushed).** The
 concept scheduler's hand-picked growth rates and 30-day cap (#44) are
@@ -34,9 +84,12 @@ gone: concepts replay their mistakes and graded evidence through FSRS
 Hard / Good / Easy, grades under 0.5 certainty counted as Hard. The
 profile gains `stability_days`, `recall_now` and `next_review`.
 `uv run pytest`: 406 passed, 1 skipped. **Next:** PR after `pattern-recurrence` merges
-(rebase onto master), then the "questions reveal gaps" idea the user
-raised (asking "what is X?" queues X for a later check; options discussed
-in the session, not yet decided).
+(rebase onto master). The "questions reveal gaps" idea grew into a
+design, `decisions.md` #92 (Proposed, branch `topic-lifecycle`): fields
+(vault domains and maps, with priority tiers), topics with a stage (new /
+learning / review / relearning) and an origin (vault / asked /
+study-desk), and items (exact facts, own FSRS card, created after asking).
+**Next:** merge PR #12, then `concepts-fsrs`, then build #92 step 1.
 
 **Pattern memory model, 2026-12-20 (decisions.md #90), same branch
 `pattern-recurrence`.** The user rejected "resolved after 2 clean

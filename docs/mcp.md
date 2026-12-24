@@ -86,7 +86,7 @@ interface:
   streamed responses aren't buffered) in front of the SDK's streamable-HTTP
   app; the tools are the same `build_server()`.
 
-**MCP sees all 19 registered tools**, a wider surface than the text and
-voice clients' tutoring model gets (the 10 in `TUTORING_TOOLS`, see
+**MCP sees all 29 registered tools**, a wider surface than the text and
+voice clients' tutoring model gets (the 14 in `TUTORING_TOOLS`, see
 `tools.md`): those clients drive the session lifecycle in code, while an
 agent drives it itself.

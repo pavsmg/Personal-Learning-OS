@@ -37,6 +37,17 @@ def run() -> None:
         f"to {patterns_export}"
     )
 
+    questions = store.query_questions()
+    questions_export = archive.write_questions_export(questions, db_path)
+    print(f"Exported {len(questions)} questions to {questions_export}")
+
+    items, item_reviews = store.query_items(), store.query_item_reviews()
+    items_export = archive.write_items_export(items, item_reviews, db_path)
+    print(f"Exported {len(items)} items ({len(item_reviews)} reviews) to {items_export}")
+
+    settings_export = archive.write_settings_export(store.query_priorities(), store.query_study_settings(), db_path)
+    print(f"Exported priorities and study settings to {settings_export}")
+
     if args.export_only:
         return
 

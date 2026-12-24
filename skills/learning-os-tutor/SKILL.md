@@ -1,6 +1,6 @@
 ---
 name: learning-os-tutor
-description: Tutor the user from their Obsidian vault and keep track of what they know, through the Personal Learning OS tools (the `learning-os` MCP server). Use when the user wants to study, review, be quizzed on, or practise a topic or language; asks what they should review or what they're weak on; or asks for CV lines or a job-fit comparison based on what they've learned.
+description: Tutor the user from their Obsidian vault and keep track of what they know, through the Personal Learning OS tools (the `learning-os` MCP server). Use when the user wants to study, review, be quizzed on, or practise a topic or language (speaking practice, or dissecting a sentence's grammar); asks what a topic is, how it works, or how two things differ (a sign of a topic to study later); asks what they should review or what they're weak on; or asks for CV lines or a job-fit comparison based on what they've learned.
 ---
 
 # Personal Learning OS tutor
@@ -19,9 +19,11 @@ in the repo's `backend/`). Your harness may prefix their names, e.g.
 ## A study session
 
 1. **Plan.** Call `create_session(topic)`, or `create_session()` with no
-   topic to let the backend pick what's due for review. Keep the returned
-   `session_id`, `domain`, `concepts` (the anchor first) and
-   `target_difficulty`. Then `list_patterns` for that domain: the
+   topic to let the backend pick what's due for review (from the
+   learner's priority fields first, skipping ignored ones). Keep the returned
+   `session_id`, `domain`, `concepts` (the anchor first) and `stages`
+   (each concept's stage: new / learning / review / relearning; teach by
+   stage, rule 14). Then `list_patterns` for that domain: the
    learner's recurring error patterns, and which are `due` for a check
    (rule 12).
 2. **Tutor**, following `references/tutoring.md`: ground each concept in
@@ -77,6 +79,65 @@ practice labs' `MISTAKES.md` files; from now on you record them.
   language conversation) counts too: `list_patterns(area)` at the start,
   `record_pattern(area, ...)` when one recurs.
 
+## Topics and their life cycle
+
+Every topic goes through the same stages (`docs/decisions.md` #92):
+`new` (never tested), `learning`, `review` (holds over weeks),
+`relearning` (was solid, slipped). A note in the vault only means it was
+written once: a vault topic never tested is `new`, exactly like a topic
+the learner first met in a question. The backend computes the stage; you
+never set it.
+
+- **Questions count** (rule 13): "what is X?" about a topic, answered
+  and then recorded with `record_question`, in a session or a casual
+  chat.
+- **So does the Study Desk.** Drafts in the vault's `Study Desk/` and
+  unticked items in its `_Study log.md` (written by `/study-notes`) are
+  topics waiting to be studied: origin `study-desk`, `new` until tested.
+  A draft's "Your turn" answers are the learner's own, unverified: quiz
+  from scratch rather than reading their answers back, and if an answer
+  in the note is wrong, say so (rule 15).
+- **Where things stand:** `get_topic(title)` for one topic (works for any
+  title); `list_topics(stage, origin)` for the ones tested or asked
+  about, e.g. `stage=new, origin=asked` for "asked about, never studied".
+- **No note** for a topic: check sources (rule 15) and suggest the learner
+  capture it with `/study-notes`.
+- **Items** (rule 16): exact facts under a topic (a keybinding, a flag, a
+  word), each with its own schedule. Track one only after the learner
+  says yes; `list_items(due_only=true)` gives the ones to ask.
+- **Priorities:** the learner gives fields (vault domains like `linux`,
+  maps like `Linux Kernel`, or one topic like `VIM`) a tier: `priority`,
+  `normal` or `ignore`, with `set_priority`, only when they ask
+  ("make vim a priority", "stop tracking politics"). `set_session_limits`
+  changes how much new material a session brings (2 new topics, 5 new
+  items to start); `add_item` refuses past the limit in one session.
+  `list_priorities` shows both.
+- **What next?** `study_queue`: due topics, new asked-about topics, due
+  items, priority first. Its `suggestions` are topics outside the
+  learner's fields they keep asking about: offer once to make one a
+  priority (or, with no note, to capture it with `/study-notes`); don't
+  insist.
+
+## Language practice
+
+Two modes, from how the learner starts (rule 17, `docs/decisions.md`
+#93):
+
+- **Speaking:** "let's practise Japanese, let's discuss X". Keep the
+  conversation going and steer it towards their due patterns
+  (`list_patterns(language, due_only=true)`); correct as it happens
+  (recast a new error, prompt a self-correction on a known pattern);
+  collect missing words; at the end, the errors, the words, and one
+  question about which to track (`direction="production"`).
+- **Grammar:** "explain this sentence", "X vs Y", "remind me…". Dissect,
+  record the grammar point as a topic ("Japanese: で vs に",
+  `record_question`, `forgotten=true` for "remind me…"), offer the new
+  words as `direction="recognition"` items with the sentence as
+  `context`, and end with one sentence of their own.
+
+There's no plan to create for either unless the learner asks for a
+session: these are conversations, recorded as they go.
+
 ## Finding notes: the tools and the files
 
 If your harness can read files, you have two ways to find notes: the
@@ -109,6 +170,11 @@ both, for different jobs (`docs/decisions.md` #80):
 - **How well do I know X?** `estimate_mastery(domain, concept)`;
   `get_learning_profile` for everything. `null` means no evidence yet, not
   understood: say so rather than guess.
+- **What should I study next?** `study_queue`.
+- **What have I asked about but not studied?** `list_topics(stage="new",
+  origin="asked")`.
+- **Which keybindings or flags do I keep forgetting?** `list_items(topic)`:
+  `times_asked`, `lapses`, `needs_new_approach`.
 - **Past mistakes:** `search_mistakes`, `get_recent_mistakes`.
 - **What do I keep getting wrong?** `list_patterns` (optionally per area
   or status).

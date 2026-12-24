@@ -82,6 +82,9 @@ class MasteryEstimate(BaseModel):
     #: Predicted chance (0-1) of recalling it today, on FSRS's forgetting curve.
     recall_now: float | None = None
     next_review: datetime | None = None
+    #: decisions.md #92: new / learning / review / relearning, from the same
+    #: FSRS history (mistakes/memory.py's `stage`).
+    stage: Literal["new", "learning", "review", "relearning"] | None = None
 
 
 # decisions.md #81: error patterns. The kind says *why* a mistake keeps
@@ -104,6 +107,62 @@ class PatternOccurrence(BaseModel):
     #: The `mistakes` row this occurrence is, when it was saved through
     #: save_mistake(pattern=...).
     mistake_id: int | None = None
+
+
+class Question(BaseModel):
+    """decisions.md #92: a question the learner asked that shows a topic
+    they don't know yet ("what is X?", "how does X work?"). `topic` is the
+    vault note's title when there is one, else a short name for it."""
+
+    model_config = ConfigDict(frozen=True)
+
+    topic: str = Field(min_length=1)
+    question: str = Field(min_length=1)
+    timestamp: datetime
+    domain: str | None = None
+    source: str = Field(min_length=1)
+    session_id: str | None = None
+
+
+#: decisions.md #92 step 2: what happened when an item came up. "asked":
+#: the learner asked for it (didn't know it); "missed": tried and got it
+#: wrong; "hard": got it, with effort; "recalled": got it.
+ItemOutcome = Literal["asked", "missed", "hard", "recalled"]
+
+
+#: decisions.md #93: which way an item is asked. production: from the
+#: meaning or situation to the exact form (say the word, type the key);
+#: recognition: from the form to its meaning (read 通学, know what it is).
+ItemDirection = Literal["production", "recognition"]
+
+
+class Item(BaseModel):
+    """One exact fact under a topic, as cue -> answer (decisions.md #92):
+    Vim, "delete from the cursor to the end of the line" -> `D`."""
+
+    model_config = ConfigDict(frozen=True)
+
+    topic: str = Field(min_length=1)
+    cue: str = Field(min_length=1)
+    answer: str = Field(min_length=1)
+    domain: str | None = None
+    direction: ItemDirection = "production"
+    #: Where the learner met it (decisions.md #93): the sentence a word came from.
+    context: str = ""
+    source: str = Field(min_length=1)
+    created_at: datetime
+
+
+class ItemReview(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    topic: str = Field(min_length=1)
+    cue: str = Field(min_length=1)
+    timestamp: datetime
+    outcome: ItemOutcome
+    note: str = ""
+    source: str = Field(min_length=1)
+    session_id: str | None = None
 
 
 class PatternCheck(BaseModel):

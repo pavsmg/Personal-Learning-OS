@@ -21,6 +21,9 @@ from learning_os.mistakes.models import (
     Pattern,
     PatternCheck,
     PatternOccurrence,
+    Item,
+    ItemReview,
+    Question,
 )
 
 BACKUP_INTERVAL = timedelta(days=1)
@@ -50,6 +53,83 @@ def patterns_export_path(db_path: Path) -> Path:
     """decisions.md #81: patterns and their occurrences, a fourth flat file
     beside the others."""
     return db_path.with_name(f"{db_path.stem}_patterns_export.json")
+
+
+def questions_export_path(db_path: Path) -> Path:
+    """decisions.md #92: the learner's questions, a fifth flat file."""
+    return db_path.with_name(f"{db_path.stem}_questions_export.json")
+
+
+def write_questions_export(questions: list[Question], db_path: Path) -> Path:
+    path = questions_export_path(db_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = [
+        q.model_dump(mode="json")
+        for q in sorted(questions, key=lambda q: (q.timestamp.isoformat(), q.topic.lower(), q.question))
+    ]
+    _atomic_write_json(path, json.dumps(payload, indent=2, ensure_ascii=False, sort_keys=True) + "\n")
+    return path
+
+
+def after_questions_write(questions: list[Question], db_path: Path) -> None:
+    """questions' counterpart to after_write -- same best-effort contract."""
+    try:
+        write_questions_export(questions, db_path)
+        backup_database(db_path)
+    except Exception as exc:  # noqa: BLE001 — durability is best-effort, the write itself already succeeded
+        print(f"[archive] questions export/backup failed: {exc}", file=sys.stderr)
+
+
+def items_export_path(db_path: Path) -> Path:
+    """decisions.md #92 step 2: items and their reviews, a sixth flat file."""
+    return db_path.with_name(f"{db_path.stem}_items_export.json")
+
+
+def write_items_export(items: list[Item], reviews: list[ItemReview], db_path: Path) -> Path:
+    path = items_export_path(db_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "items": [
+            i.model_dump(mode="json") for i in sorted(items, key=lambda i: (i.topic.lower(), i.cue.lower()))
+        ],
+        "reviews": [
+            r.model_dump(mode="json")
+            for r in sorted(reviews, key=lambda r: (r.topic.lower(), r.cue.lower(), r.timestamp.isoformat()))
+        ],
+    }
+    _atomic_write_json(path, json.dumps(payload, indent=2, ensure_ascii=False, sort_keys=True) + "\n")
+    return path
+
+
+def after_items_write(items: list[Item], reviews: list[ItemReview], db_path: Path) -> None:
+    """items' counterpart to after_write -- same best-effort contract."""
+    try:
+        write_items_export(items, reviews, db_path)
+        backup_database(db_path)
+    except Exception as exc:  # noqa: BLE001 — durability is best-effort, the write itself already succeeded
+        print(f"[archive] items export/backup failed: {exc}", file=sys.stderr)
+
+
+def settings_export_path(db_path: Path) -> Path:
+    """decisions.md #92 step 3: the learner's priorities and study settings."""
+    return db_path.with_name(f"{db_path.stem}_settings_export.json")
+
+
+def write_settings_export(priorities: dict[str, str], settings: dict[str, int], db_path: Path) -> Path:
+    path = settings_export_path(db_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {"priorities": priorities, "study_settings": settings}
+    _atomic_write_json(path, json.dumps(payload, indent=2, ensure_ascii=False, sort_keys=True) + "\n")
+    return path
+
+
+def after_settings_write(priorities: dict[str, str], settings: dict[str, int], db_path: Path) -> None:
+    """settings' counterpart to after_write -- same best-effort contract."""
+    try:
+        write_settings_export(priorities, settings, db_path)
+        backup_database(db_path)
+    except Exception as exc:  # noqa: BLE001 — durability is best-effort, the write itself already succeeded
+        print(f"[archive] settings export/backup failed: {exc}", file=sys.stderr)
 
 
 def backups_dir(db_path: Path) -> Path:
