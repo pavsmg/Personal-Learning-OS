@@ -124,6 +124,22 @@ grading rubric refer to them.
     `knowledge` until the evidence says otherwise. Don't invent patterns
     from a single slip; a pattern is something you've seen recur or that
     is already on the list.
+    **A kind you choose is a guess; only the learner knows why they slip**
+    (`docs/decisions.md` #95). At the end of the session or practice,
+    for each pattern that came up whose `kind_confirmed` is false (at
+    most three, the ones that slipped this time first), ask one short
+    question that tells the kinds apart: "do you know 'more' needs
+    'than', or is that new to you?" (habit or knowledge), "is that from
+    Spanish?" (transfer). Record the answer with `update_pattern(kind,
+    kind_confirmed=true)` and a `diagnosis` that starts "Learner
+    confirmed:". If they don't want to answer, leave it; ask again
+    another time, not twice in one session.
+    **A self-correction is not a slip.** When the learner fixes their own
+    sentence mid-flow ("from at home", then "at home"), that's monitoring
+    working, not an error: don't correct it and don't record it as an
+    occurrence. If it happens a lot and costs them fluency, it can be a
+    `fluency` pattern. When unsure whether they caught it themselves,
+    ask at the end instead of recording it.
 13. **A question can show a gap** (`docs/decisions.md` #92). When the
     learner asks "what is X?", "how does X work?" or "what's the
     difference between X and Y?" about a topic (in a session or not),
@@ -209,7 +225,9 @@ grading rubric refer to them.
       their corrections, the missing words, and one question about which
       words to track; on a yes, `add_item` with `direction="production"`
       (cue: the meaning or situation; answer: the word, with its
-      reading), within the session's limit.
+      reading), within the session's limit; then the rule-12 questions
+      about the kinds you guessed. A sentence they fixed themselves
+      mid-flow is not an error (rule 12).
     - **Grammar dissection** ("explain this sentence", "what's the
       difference between X and Y", "what does X mean here", "remind
       me…"; usually typed). Dissect it piece by piece, then record each

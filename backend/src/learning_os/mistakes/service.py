@@ -202,15 +202,28 @@ def update_pattern(
     kind: PatternKind | None = None,
     diagnosis: str | None = None,
     related_concepts: list[str] | None = None,
+    kind_confirmed: bool | None = None,
 ) -> Pattern:
     """`related_concepts`: vault note titles (as the backend returns them)
     the pattern touches; merged into the existing list.
 
+    `kind_confirmed` (decisions.md #95): true once the learner has said
+    why it happens ("I know the rule, it's a slip" → habit). A new `kind`
+    without it is a guess again, so it resets to false.
+
     Sets a pattern's kind or diagnosis (decisions.md #81). The status is
     not set by hand: it follows the pattern's slips and clean checks
     (decisions.md #90). Raises ValueError for an unknown pattern."""
+    if kind is not None and kind_confirmed is None:
+        kind_confirmed = False
     updated = store.update_pattern(
-        area, name, datetime.now(UTC), kind=kind, diagnosis=diagnosis, related_concepts=related_concepts
+        area,
+        name,
+        datetime.now(UTC),
+        kind=kind,
+        diagnosis=diagnosis,
+        related_concepts=related_concepts,
+        kind_confirmed=kind_confirmed,
     )
     if not updated:
         raise ValueError(f"No pattern {name!r} in area {area!r}; record it first with record_pattern.")

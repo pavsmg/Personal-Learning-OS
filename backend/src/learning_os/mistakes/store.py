@@ -35,7 +35,7 @@ from learning_os.mistakes.models import (
 # decisions.md #92: bumped to 5 for questions, and to 6 for items and
 # item_reviews (step 2), and to 7 for priorities and study_settings
 # (step 3), the same way.
-SCHEMA_VERSION = 8
+SCHEMA_VERSION = 9
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS mistakes (
@@ -168,7 +168,8 @@ PATTERNS_SCHEMA = (
         related_concepts TEXT NOT NULL DEFAULT '[]',
         source TEXT NOT NULL CHECK (length(source) > 0),
         created_at TEXT NOT NULL CHECK (length(created_at) > 0),
-        updated_at TEXT NOT NULL CHECK (length(updated_at) > 0)
+        updated_at TEXT NOT NULL CHECK (length(updated_at) > 0),
+        kind_confirmed INTEGER NOT NULL DEFAULT 0 CHECK (kind_confirmed IN (0, 1))
     );
     """,
     """
@@ -328,6 +329,9 @@ def _migrate(conn: sqlite3.Connection) -> None:
         "TEXT NOT NULL DEFAULT 'production' CHECK (direction IN ('production', 'recognition'))",
     )
     _add_column(conn, "items", "context", "TEXT NOT NULL DEFAULT ''")
+    # decisions.md #95 (v9): whether the learner confirmed a pattern's kind.
+    # Every kind so far was a tutor's or an import's guess: unconfirmed.
+    _add_column(conn, "patterns", "kind_confirmed", "INTEGER NOT NULL DEFAULT 0 CHECK (kind_confirmed IN (0, 1))")
     for statement in SETTINGS_SCHEMA:
         conn.execute(statement)
     conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
@@ -893,8 +897,9 @@ def update_pattern(
     kind: str | None = None,
     diagnosis: str | None = None,
     related_concepts: list[str] | None = None,
+    kind_confirmed: bool | None = None,
 ) -> bool:
-    """Sets whichever of status, kind and diagnosis are given, and merges
+    """Sets whichever of status, kind, diagnosis and kind_confirmed are given, and merges
     in related concepts. False when no such pattern exists. The stored
     status only stands until the pattern's first clean check; from then on
     its memory model decides (decisions.md #90), so only the importer sets
@@ -910,10 +915,18 @@ def update_pattern(
         conn.execute(
             """
             UPDATE patterns SET related_concepts = ?, status = COALESCE(?, status), kind = COALESCE(?, kind),
-                diagnosis = COALESCE(?, diagnosis), updated_at = ?
+                diagnosis = COALESCE(?, diagnosis), kind_confirmed = COALESCE(?, kind_confirmed), updated_at = ?
             WHERE id = ?
             """,
-            (json.dumps(merged), status, kind, diagnosis, now.isoformat(), row["id"]),
+            (
+                json.dumps(merged),
+                status,
+                kind,
+                diagnosis,
+                None if kind_confirmed is None else int(kind_confirmed),
+                now.isoformat(),
+                row["id"],
+            ),
         )
     _after_patterns_write()
     return True
@@ -957,6 +970,7 @@ def query_patterns(area: str | None = None, status: str | None = None) -> list[P
             area=row["area"],
             name=row["name"],
             kind=row["kind"],
+            kind_confirmed=bool(row["kind_confirmed"]),
             status=row["status"],
             diagnosis=row["diagnosis"],
             related_concepts=json.loads(row["related_concepts"]),

@@ -100,8 +100,9 @@ register(
 register(
     "update_pattern",
     "Change a pattern's kind once the evidence shows why it recurs, or its diagnosis; or link it to vault "
-    "notes (`related_concepts`, titles the backend returned). Its status isn't set here: it follows from "
-    "record_pattern and check_pattern.",
+    "notes (`related_concepts`, titles the backend returned). `kind_confirmed=true` once the learner said why "
+    "it happens (ask at the end of a session); a kind you set alone stays a guess. Its status isn't set here: "
+    "it follows from record_pattern and check_pattern.",
     update_pattern,
 )
 register(
@@ -197,8 +198,8 @@ register("get_curriculum", "Fetch the curriculum/roadmap for a specific language
 
 register(
     "get_cv_strengths",
-    "Concepts the learner has demonstrated solid understanding of in tracked sessions, most foundational "
-    "first, as data for CV lines. Empty means nothing to claim yet. For job fit, compare the job's "
+    "Concepts the learner has demonstrated solid understanding of in tracked sessions and still remembers "
+    "(predicted recall today 0.7 or more), most foundational first, as data for CV lines. Empty means nothing to claim yet. For job fit, compare the job's "
     "requirements against get_learning_profile (see the tutor skill's career guidance).",
     get_cv_strengths,
 )

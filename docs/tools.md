@@ -88,8 +88,11 @@ Recurring slips, not single mistakes; never scored into mastery.
   happen and it didn't. A session where the pattern just didn't come up
   is not a check. Unknown pattern → error.
 - `update_pattern(area, name, kind=None, diagnosis=None,
-  related_concepts=None)` — sets kind or diagnosis and merges in related
-  note titles; unknown pattern → error. The status is not set by hand: it
+  related_concepts=None, kind_confirmed=None)` — sets kind or diagnosis
+  and merges in related note titles; unknown pattern → error.
+  `kind_confirmed=true` records that the learner confirmed the kind
+  (#95); a new `kind` without it resets it to false (a guess again).
+  Patterns report `kind_confirmed`. The status is not set by hand: it
   follows from the slips and clean checks (#90).
 
 ## Topics (`domain-model.md`, `decisions.md` #92)
@@ -189,8 +192,11 @@ out of its domain rotation.
 ## Career (`domain-model.md`'s learner profile, read-only)
 
 - `get_cv_strengths` — the concepts the learner has shown solid
-  understanding of (≥ 0.7), with their evidence and vault importance, most
-  foundational first; empty when there's nothing to claim yet. The agent
+  understanding of (≥ 0.7) and still remembers (#94: FSRS's predicted
+  recall today ≥ 0.7), with their evidence, `recall_now`, `next_review`
+  and vault importance, most foundational first; empty when there's
+  nothing to claim yet. A concept understood once and faded since drops
+  off until it's shown again. The agent
   writes the CV lines from these, and judges job fit by comparing a job
   description with `get_learning_profile` (tutor skill,
   `references/career.md`). Replaced `summarize_skills_for_cv` and

@@ -26,6 +26,33 @@ re-deriving scope from `vision.md`/`architecture.md` each time.
 
 ## Where to resume
 
+**Pattern kinds confirmed by the learner, 2026-12-24 (decisions.md #95),
+branch `cv-recall`.** Patterns have `kind_confirmed` (schema v9); the
+skill asks the learner about guessed kinds at the end of a session and no
+longer records self-corrections as slips. After deploying: set
+"comparative structure errors" to `habit` and "stacked prepositions" to
+`fluency` (a self-correction, not an error), both confirmed, per the
+user's answers.
+
+**CV strengths must still be remembered, 2026-12-24 (decisions.md #94),
+branch `cv-recall`.** `get_cv_strengths` requires predicted recall today
+≥ 0.7 besides understanding ≥ 0.7, and no longer requires a past mistake;
+job fit lists faded concepts as "known, needs a refresh".
+
+**Deployed, 2026-12-24.** #12 (patterns on FSRS), #13 (concepts on
+FSRS, #91) and #16 (topic life cycle #92 and language practice #93; #14
+and #15 had merged into their stack bases, so #16 brought them to master)
+are merged. The user deployed master on the server (schema v8, 29 tools)
+and uploaded the rebuilt skill ZIP on claude.ai. Nothing new is built.
+**Next:** real sessions, before any more building (backlog: "Try #92" and
+"Try #93"): set first priorities (likely VIM, linux, maybe Japanese;
+`set_priority`, check with `list_priorities`); one Japanese speaking
+practice (does it load due patterns, steer towards them, correct as it
+goes, and does Claude's voice mode call tools at all?); one grammar
+question (recorded as a topic, words offered as recognition items). Then
+review what was recorded on the server. Server updates: in `deploy/`,
+`git pull && sudo docker compose up -d --build`.
+
 **Language practice built, 2026-12-24 (decisions.md #93), branch
 `language-modes` (stacked on `topic-lifecycle`).** Two modes in the skill
 (rule 17): speaking (correct as it happens, steer towards due patterns,
