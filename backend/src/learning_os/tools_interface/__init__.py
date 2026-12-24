@@ -197,8 +197,8 @@ register("get_curriculum", "Fetch the curriculum/roadmap for a specific language
 
 register(
     "get_cv_strengths",
-    "Concepts the learner has demonstrated solid understanding of in tracked sessions, most foundational "
-    "first, as data for CV lines. Empty means nothing to claim yet. For job fit, compare the job's "
+    "Concepts the learner has demonstrated solid understanding of in tracked sessions and still remembers "
+    "(predicted recall today 0.7 or more), most foundational first, as data for CV lines. Empty means nothing to claim yet. For job fit, compare the job's "
     "requirements against get_learning_profile (see the tutor skill's career guidance).",
     get_cv_strengths,
 )

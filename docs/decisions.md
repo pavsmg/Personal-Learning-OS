@@ -4993,7 +4993,7 @@ still showed understanding 1.0 and no sign of time passing.
 
 **Not done:** fitting FSRS to the learner's own history (backlog, as for
 patterns); whether CV strengths should require a minimum `recall_now`
-(not decided; today they read understanding only).
+(decided since: yes, #94).
 
 **Status:** Decided and built (2026-12-20, branch `concepts-fsrs`, on top
 of `pattern-recurrence`). Not yet checked against real recall: whether
@@ -5288,3 +5288,30 @@ which writes an `incorrect` evidence row (source `learner_forgot`, keyed
 by the session or, outside one, by the moment). "Explain again, I don't
 get it" stays a plain question: not understanding is not forgetting. No
 new tool. Not yet seen in a real session.
+
+---
+
+## 94. CV strengths must still be remembered
+
+**Context:** `get_cv_strengths` listed concepts with understanding ≥ 0.7,
+read from what the learner once showed. Since #91 each concept also has
+FSRS's predicted recall today (`recall_now`), and #91 left open whether a
+CV strength should require it. On the laptop's August data every concept
+understood then now predicts recall between 0.33 and 0.54: under the old
+rule they would all still be claimed, four months on. Separately, the
+filter `mistake_count > 0` dated from before graded evidence (#44): a
+concept the learner had only ever answered right was never a strength.
+
+**Decision:** a CV strength must be something the learner still
+remembers (user, 2026-12-24). `get_cv_strengths` keeps a concept only
+when its understanding is ≥ 0.7 **and** its `recall_now` is ≥ 0.7
+(`RECALL_FLOOR`, hand-picked: the same line as understanding; reviews come
+due at 0.9, so a strength stays claimable for a while past its review
+date, not months after). Each strength carries `recall_now` and
+`next_review`. A faded strength drops off and comes back once shown
+again. Any tracked observation qualifies, mistakes or graded answers
+(`observation_count > 0` replaces `mistake_count > 0`). Job fit, in the
+skill's `career.md`, uses the same line, and lists relevant concepts
+understood once but faded as "known, needs a refresh".
+
+**Status:** Decided and built (2026-12-24), branch `cv-recall`.

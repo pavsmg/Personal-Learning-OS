@@ -189,8 +189,11 @@ out of its domain rotation.
 ## Career (`domain-model.md`'s learner profile, read-only)
 
 - `get_cv_strengths` — the concepts the learner has shown solid
-  understanding of (≥ 0.7), with their evidence and vault importance, most
-  foundational first; empty when there's nothing to claim yet. The agent
+  understanding of (≥ 0.7) and still remembers (#94: FSRS's predicted
+  recall today ≥ 0.7), with their evidence, `recall_now`, `next_review`
+  and vault importance, most foundational first; empty when there's
+  nothing to claim yet. A concept understood once and faded since drops
+  off until it's shown again. The agent
   writes the CV lines from these, and judges job fit by comparing a job
   description with `get_learning_profile` (tutor skill,
   `references/career.md`). Replaced `summarize_skills_for_cv` and

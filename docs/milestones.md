@@ -26,6 +26,11 @@ re-deriving scope from `vision.md`/`architecture.md` each time.
 
 ## Where to resume
 
+**CV strengths must still be remembered, 2026-12-24 (decisions.md #94),
+branch `cv-recall`.** `get_cv_strengths` requires predicted recall today
+≥ 0.7 besides understanding ≥ 0.7, and no longer requires a past mistake;
+job fit lists faded concepts as "known, needs a refresh".
+
 **Deployed, 2026-12-24.** #12 (patterns on FSRS), #13 (concepts on
 FSRS, #91) and #16 (topic life cycle #92 and language practice #93; #14
 and #15 had merged into their stack bases, so #16 brought them to master)
@@ -38,9 +43,8 @@ practice (does it load due patterns, steer towards them, correct as it
 goes, and does Claude's voice mode call tools at all?); one grammar
 question (recorded as a topic, words offered as recognition items). Then
 review what was recorded on the server. Server updates: in `deploy/`,
-`git pull && sudo docker compose up -d --build`. Older open questions:
-the kinds of the comparatives and stacked-prepositions patterns; whether
-CV strengths should require `recall_now`.
+`git pull && sudo docker compose up -d --build`. Older open question:
+the kinds of the comparatives and stacked-prepositions patterns.
 
 **Language practice built, 2026-12-24 (decisions.md #93), branch
 `language-modes` (stacked on `topic-lifecycle`).** Two modes in the skill
