@@ -26,16 +26,12 @@ Computed on read, never stored, like a concept's schedule.
 """
 
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import datetime
 
-from fsrs import Card, Rating, Scheduler
+from fsrs import Rating
 
+from learning_os.mistakes.memory import replay, utc
 from learning_os.mistakes.models import PatternStatus
-
-#: Days-scale only: no learning steps in minutes (a pattern is checked
-#: once per session at most), and no fuzz, so the schedule is
-#: deterministic and testable.
-SCHEDULER = Scheduler(learning_steps=(), relearning_steps=(), enable_fuzzing=False, desired_retention=0.9)
 
 #: A pattern whose slip-free stretch is predicted to last this long is
 #: called resolved. A label, not a gate: checks still come, further apart.
@@ -61,10 +57,6 @@ class PatternMemory:
     needs_new_approach: bool
 
 
-def _utc(moment: datetime) -> datetime:
-    return moment.replace(tzinfo=UTC) if moment.tzinfo is None else moment.astimezone(UTC)
-
-
 def pattern_memory(
     slips: list[datetime], clean_checks: list[datetime], stored_status: PatternStatus, now: datetime
 ) -> PatternMemory:
@@ -76,21 +68,20 @@ def pattern_memory(
     is no evidence for the model to rest on yet. It is due as soon as a day
     has passed since the last slip, so an imported watching or resolved
     pattern gets verified at the next session that can test it."""
-    now = _utc(now)
+    now = utc(now)
     # Same timestamp: the slip first, so a check recorded with it counts after.
-    events = sorted([(_utc(t), 0) for t in slips] + [(_utc(t), 1) for t in clean_checks])
+    events = sorted([(utc(t), 0) for t in slips] + [(utc(t), 1) for t in clean_checks])
     if not events:
         return PatternMemory(stored_status, 0, None, 0, None, None, None, True, False)
 
-    card = Card()
+    card = replay((moment, Rating.Good if clean else Rating.Again) for moment, clean in events)
     lapses = 0
     checked = False
-    for moment, clean in events:
+    for _, clean in events:
         if clean:
             checked = True
         elif checked:
             lapses += 1
-        card, _ = SCHEDULER.review_card(card, Rating.Good if clean else Rating.Again, moment)
 
     last_is_slip = events[-1][1] == 0
     if not clean_checks:
@@ -104,7 +95,7 @@ def pattern_memory(
     return PatternMemory(
         status=status,
         clean_checks=len(clean_checks),
-        last_checked=max((_utc(t) for t in clean_checks), default=None),
+        last_checked=max((utc(t) for t in clean_checks), default=None),
         lapses=lapses,
         stability_days=round(card.stability, 1),
         difficulty=round(card.difficulty, 1),

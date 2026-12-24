@@ -39,7 +39,7 @@ SHAKY_SETTLED_THRESHOLD = 0.5
 MINUTES_SHAKY_CONCEPT = 7
 MINUTES_SETTLED_CONCEPT = 3
 # Naive v1: ratios within the same 0.25-wide band count as "similarly
-# overdue," same spirit as MIN/MAX_REVIEW_INTERVAL_DAYS and BM25_K1
+# overdue," same spirit as SHAKY_SETTLED_THRESHOLD and BM25_K1
 # elsewhere -- not tuned against real data, a defensible starting point.
 # The real Adam optimizer (1.047) vs Optimizer (0.166) gap, 0.88 apart,
 # lands several buckets apart and is correctly left alone.

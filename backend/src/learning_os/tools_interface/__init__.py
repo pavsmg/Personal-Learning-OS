@@ -26,7 +26,9 @@ register(
 
 register(
     "get_learning_profile",
-    "Per-domain, per-concept mastery estimates for the learner.",
+    "Per-domain, per-concept mastery estimates for the learner: conceptual_understanding (what the evidence "
+    "showed), and its memory model: stability_days, recall_now (predicted chance of recalling it today, which "
+    "falls with time) and next_review.",
     get_learning_profile,
 )
 register(

@@ -2,9 +2,11 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Annotated
 
+from fsrs import Card, Rating
 from pydantic import Field
 
 from learning_os.mistakes import store
+from learning_os.mistakes.memory import recall_probability, replay, utc
 from learning_os.mistakes.pattern_memory import pattern_memory
 from learning_os.mistakes.models import (
     Evidence,
@@ -54,51 +56,24 @@ def shorten(text: str, limit: int = MAX_EXPLANATION_CHARS) -> str:
         cut = cut[: cut.rindex(" ")]
     return cut.rstrip(" ,;:") + "…"
 
-# --- decisions.md #44: fixed, documented scheduling constants ---
+# --- decisions.md #91: concepts are scheduled by FSRS (mistakes/memory.py) ---
 #
-# FSRS_FACTOR/FSRS_DECAY are FSRS's own published forgetting-curve shape
-# (R(t, S) = (1 + FACTOR*t/S)^DECAY), verified against current FSRS
-# documentation before use, not from memory, per #44's explicit
-# requirement. At FSRS_REQUEST_RETENTION=0.9 this curve has the property
-# R(t=S) == 0.9 exactly, which is what makes _review_interval_days below a
-# clean solve for t. Everything past these two constants is this project's
-# own fixed v1 choice, never per-user fitted (#44's throughput argument:
-# ~5 graded observations per 20-minute session vs. FSRS's own ~10^3-review
-# fitting requirement) -- same "direction principled, magnitude isn't
-# tuned" spirit as SHAKY_SETTLED_THRESHOLD/OVERDUE_TIE_BUCKET_SIZE
-# elsewhere in this project. Revisit once real graded session volume
-# exists to check against, not before.
-FSRS_REQUEST_RETENTION = 0.9
-FSRS_DECAY = -0.5
-FSRS_FACTOR = 19 / 81
+# Each scoring-eligible observation is one FSRS review. The four graded
+# outcomes map onto FSRS's four ratings in the order #44 already ranked
+# them, a cleared rule-11 application question being the strongest signal
+# this system produces. A mistake is "incorrect".
+_RATING_BY_OUTCOME = {
+    "incorrect": Rating.Again,
+    "partial": Rating.Hard,
+    "correct": Rating.Good,
+    "correct_with_application": Rating.Easy,
+}
 
-INITIAL_STABILITY_DAYS = 1.0  # one observation isn't enough to schedule far out
-INITIAL_DIFFICULTY = 0.5  # midpoint -- no assumption before any evidence exists
-
-# Stability multipliers for a successful observation, scaled by that
-# observation's weight (confidence for a mistake-derived incorrect, quality
-# for evidence) -- direction is application > correct > partial, matching
-# pedagogy.md's ranking of a cleared rule-11 transfer question as the
-# strongest signal this system can produce.
-STABILITY_GROWTH_CORRECT_WITH_APPLICATION = 2.5
-STABILITY_GROWTH_CORRECT = 1.8
-STABILITY_GROWTH_PARTIAL = 1.15
-STABILITY_DECAY_INCORRECT = 0.35  # mirrors FSRS's own sharp post-lapse stability cut
-
-DIFFICULTY_DELTA_INCORRECT = 0.15
-DIFFICULTY_DELTA_PARTIAL = 0.05
-DIFFICULTY_DELTA_CORRECT = -0.05
-DIFFICULTY_DELTA_CORRECT_WITH_APPLICATION = -0.10
-DIFFICULTY_MIN = 0.1
-DIFFICULTY_MAX = 0.95  # bounded so one streak can't pin a concept at an extreme permanently
-
-MIN_REVIEW_INTERVAL_DAYS = 1.0
-# Raised from 14 (decisions.md #44, user-confirmed): two-sided evidence can
-# now honestly justify a longer gap for a demonstrably solid concept than a
-# failures-only store ever could -- still well short of Anki's multi-month
-# intervals, since this system won't have the observation density to trust
-# further out for a long time.
-MAX_REVIEW_INTERVAL_DAYS = 30.0
+# FSRS has no notion of how sure the grader was. An observation whose own
+# weight (confidence for a mistake, quality for evidence) is under this is
+# a shaky signal whichever way it points, so it counts as Hard: it can't
+# push the schedule far either way. Same 0.5 as SHAKY_SETTLED_THRESHOLD.
+WEAK_EVIDENCE_WEIGHT = 0.5
 
 
 @dataclass(frozen=True)
@@ -406,67 +381,34 @@ def _success_value(observation: _Observation) -> float:
     # application's extra rigor earns a bigger *stability* jump instead (see below)
 
 
-_STABILITY_GROWTH_BY_OUTCOME = {
-    "correct_with_application": STABILITY_GROWTH_CORRECT_WITH_APPLICATION,
-    "correct": STABILITY_GROWTH_CORRECT,
-    "partial": STABILITY_GROWTH_PARTIAL,
-}
-_DIFFICULTY_DELTA_BY_OUTCOME = {
-    "correct_with_application": DIFFICULTY_DELTA_CORRECT_WITH_APPLICATION,
-    "correct": DIFFICULTY_DELTA_CORRECT,
-    "partial": DIFFICULTY_DELTA_PARTIAL,
-    "incorrect": DIFFICULTY_DELTA_INCORRECT,
-}
+def _rating(observation: _Observation) -> Rating:
+    if observation.weight < WEAK_EVIDENCE_WEIGHT:
+        return Rating.Hard
+    return _RATING_BY_OUTCOME[observation.outcome]
 
 
-def _fold_stability_difficulty(observations: list[_Observation]) -> tuple[float, float]:
-    """Anki-shaped (FSRS semantics, never FSRS's fitted parameters) per-
-    concept state, folded chronologically over every observation on every
-    call rather than cached in a persisted row -- matches this project's
-    existing style (_conceptual_understanding/_overdue_ratio already
-    recompute from raw rows every call) and keeps mistakes+evidence as the
-    sole source of truth. Cheap at current scale (tens of rows per
-    concept); revisit only if that stops being true.
-
-    A later success naturally raises stability on top of whatever an
-    earlier failure left behind -- the same way Anki still remembers a past
-    lapse after you've since relearned a card. corrected is deliberately
-    not read here; it's pure bookkeeping for consumers, not scoring
-    input (decisions.md #45's finding about severity/corrected, extended)."""
-    stability = INITIAL_STABILITY_DAYS
-    difficulty = INITIAL_DIFFICULTY
-    for observation in sorted(observations, key=lambda o: o.timestamp):
-        if observation.outcome == "incorrect":
-            stability *= 1 - STABILITY_DECAY_INCORRECT * observation.weight
-        else:
-            growth = _STABILITY_GROWTH_BY_OUTCOME[observation.outcome]
-            stability *= 1 + (growth - 1) * observation.weight
-        difficulty += _DIFFICULTY_DELTA_BY_OUTCOME[observation.outcome] * observation.weight
-        difficulty = max(DIFFICULTY_MIN, min(DIFFICULTY_MAX, difficulty))
-    return stability, difficulty
-
-
-def _review_interval_days(stability: float, difficulty: float) -> float:
-    """Solves FSRS's own retrievability curve for the elapsed time at which
-    predicted recall decays to FSRS_REQUEST_RETENTION, then discounts a bit
-    further for difficulty (a harder concept is reviewed sooner than raw
-    stability alone suggests, at the same target retention)."""
-    raw = stability / FSRS_FACTOR * (FSRS_REQUEST_RETENTION ** (1 / FSRS_DECAY) - 1)
-    raw *= 1 - 0.3 * difficulty
-    return max(MIN_REVIEW_INTERVAL_DAYS, min(MAX_REVIEW_INTERVAL_DAYS, raw))
+def _concept_card(observations: list[_Observation]) -> Card:
+    """The concept's FSRS card (decisions.md #91), replayed from every
+    observation on every call, never cached: mistakes and evidence stay the
+    only source of truth. A later success raises stability on top of what
+    an earlier failure left, as Anki still remembers a past lapse. Requires
+    at least one observation (callers have grouped them by concept)."""
+    card = replay((o.timestamp, _rating(o)) for o in observations)
+    if card is None:
+        raise ValueError("a concept's schedule is undefined with no recorded observations")
+    return card
 
 
 def _overdue_ratio(observations: list[_Observation], now: datetime) -> float:
     """>1 means overdue relative to this concept's own interval, <1 means
-    not due yet -- exact same shape as before #44 (decisions.md #44 point
-    4); only the interval source underneath changed. days_since is rounded
-    to the nearest whole day so several observations saved seconds apart in
-    the same real session tie instead of getting near-random relative
-    ratios from wall-clock noise."""
-    stability, difficulty = _fold_stability_difficulty(observations)
-    most_recent = max(o.timestamp for o in observations)
-    days_since = round((now - most_recent).total_seconds() / 86400)
-    return days_since / _review_interval_days(stability, difficulty)
+    not due yet: days since the last observation over the FSRS interval
+    that followed it. days_since is rounded to the nearest whole day so
+    several observations saved seconds apart in the same session tie
+    instead of getting near-random ratios from wall-clock noise."""
+    card = _concept_card(observations)
+    interval_days = (card.due - card.last_review).total_seconds() / 86400
+    days_since = round((utc(now) - card.last_review).total_seconds() / 86400)
+    return days_since / interval_days
 
 
 def get_learning_profile(domain: str | None = None) -> list[MasteryEstimate]:
@@ -484,6 +426,7 @@ def get_learning_profile(domain: str | None = None) -> list[MasteryEstimate]:
     # deterministically, which the downstream ratio/understanding tiebreak
     # sorts (recommend_review_scored, _prioritize_by_importance) depend on
     # for reproducible ordering among exact ties.
+    now = datetime.now(UTC)
     profile = []
     for key in dict.fromkeys(list(mistakes_by_key) + list(evidence_by_key)):
         domain_key, concept = key
@@ -493,6 +436,7 @@ def get_learning_profile(domain: str | None = None) -> list[MasteryEstimate]:
             # Only not_reached evidence exists for this key -- absence, not
             # a tracked concept (decisions.md #44's resolved open question).
             continue
+        card = _concept_card(observations)
         profile.append(
             MasteryEstimate(
                 domain=domain_key,
@@ -500,6 +444,9 @@ def get_learning_profile(domain: str | None = None) -> list[MasteryEstimate]:
                 conceptual_understanding=_conceptual_understanding(observations),
                 mistake_count=len(group_mistakes),
                 observation_count=len(observations),
+                stability_days=round(card.stability, 1),
+                recall_now=round(recall_probability(card, now), 2),
+                next_review=card.due,
             )
         )
     return profile

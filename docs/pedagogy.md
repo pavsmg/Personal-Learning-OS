@@ -92,20 +92,23 @@ application before marking a concept `correct_with_application`, or does
 it default to crediting an agreeable-sounding transcript? This has to be
 checkable the same way the live-session version already is.
 
-**Why borrowing FSRS's semantics but not its fitted parameters is the
-evidence-respecting choice, not a shortcut.** Modern spaced-repetition
+**Why FSRS's default parameters but no per-user fitting (`decisions.md`
+#91; #44 first used hand-picked growth rates instead).** Modern spaced-repetition
 schedulers (FSRS) fit per-user stability/difficulty parameters from
 review history — and need on the order of 10^3 graded reviews to do that
 reliably. Twenty minutes of Anki review generates on that order in a
 handful of sessions; twenty minutes of conversation generates roughly
 five graded observations. Copying FSRS's *fitting* approach at this data
 volume wouldn't be a smaller version of a validated method, it would be
-overfitting noise and calling it personalization. Using FSRS's
-*scheduling logic* (review when predicted recall decays to a target
-retention) with fixed, stated constants instead is the design that
-matches what the actual evidence base supports at this scale — the same
-reasoning `OVERDUE_TIE_BUCKET_SIZE` and `SHAKY_SETTLED_THRESHOLD` already
-use elsewhere in this project for the same reason.
+overfitting noise and calling it personalization. FSRS's *default*
+parameters are a different thing: fitted on large collections of other
+people's Anki reviews, they are the best available prior, far better
+than growth rates chosen by hand. #44 used hand-picked rates (×1.8 for a
+correct answer, a 30-day cap); #91 replaced them with FSRS itself. So a
+concept's schedule now follows the same forgetting curve as Anki's, and
+the profile reports `recall_now`, the predicted chance of still
+recalling it, which falls with time even when the understanding score
+doesn't.
 
 **Untested claim this doesn't resolve.** Whether an LLM's single
 end-of-session graded pass over a transcript produces stability/

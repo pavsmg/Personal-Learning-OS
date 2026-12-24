@@ -44,13 +44,16 @@ to `TUTORING_TOOLS`.
 
 ## Progression (`domain-model.md`)
 
-- `get_learning_profile`
+- `get_learning_profile` — per concept: `conceptual_understanding`, the
+  counts, and its FSRS memory model (`decisions.md` #91): `stability_days`,
+  `recall_now` (predicted chance of recalling it today) and `next_review`.
 - `estimate_mastery` — conceptual understanding of one concept, derived from
   both recorded mistakes and end-of-session graded evidence
   (`decisions.md` #44). Returns `null` for a concept with no recorded
   history: "no evidence yet," which is not the same as understood, and is
   deliberately not reported as a score (`decisions.md` #45).
-- `recommend_review`
+- `recommend_review` — concepts ranked by how overdue they are on their
+  FSRS schedule (#91).
 
 ## Error memory (`domain-model.md`)
 
