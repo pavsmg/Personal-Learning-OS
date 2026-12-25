@@ -89,6 +89,9 @@ numbers.
   syllabi and `stages.json` instead.
 - Preserve the existing Language-Lab boundary. It remains a separate project
   at `~/Projects/Language-Lab`; read ADR #7 before language-practice changes.
+- `pavsmg/cs-hands-on` (`~/Projects/cs-hands-on`, formerly the Linux
+  practice lab) is the hands-on workspace where practice commands run; it
+  tracks nothing, this repo records (ADR #96).
 
 ## Learning And Data Constraints
 
