@@ -48,10 +48,10 @@ speaking practice, a grammar question; then "review what was recorded"
 with the user:** the Anki connection (backlog, discussion started
 2026-12-24: where Anki runs, FSRS on or off, which decks, a copy of the
 collection to look at, and the overlap with Language-Lab's
-`KNOWN_WORDS.csv`). **Housekeeping the user does:** remove Claude Code's
-local `learning-os` stdio connection (it writes to the laptop's old
-database; the claude.ai connector already reaches the server) and rotate
-`MCP_TOKEN` (printed by mistake in a session transcript on 2026-12-24).
+`KNOWN_WORDS.csv`). **Housekeeping:** Claude Code's local `learning-os`
+stdio connection is removed (it wrote to the laptop's old database; the
+claude.ai connector reaches the server). Rotate `MCP_TOKEN` if not done
+yet (printed by mistake in a session transcript on 2026-12-24).
 Three merged branches remain on GitHub (`remote-mcp`,
 `explanation-limit`, `search-accents`). Server updates: in `deploy/`,
 `git pull && sudo docker compose up -d --build`.
