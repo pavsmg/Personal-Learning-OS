@@ -568,6 +568,31 @@ A quick practice run over due items only (no topic plan, graded per
 item), from the phone. Left out of #92 on purpose: the user would rather
 consider connecting items to Anki, later. Comes back once items exist.
 
+### Anki as a source of what the learner knows (discussion, 2026-12-24)
+
+Not a design yet. The user studies Japanese vocabulary, grammar and
+reading/listening sentences in Anki, with months of history, and wants
+this system to *read* it (never to re-study the same cards here): known
+words (mature cards), words being forgotten (lapses, leeches, low
+recall), grammar points, so the tutor can build sentences from known
+words plus one weak target (about 98% known words for comfortable
+reading, Hu & Nation 2000), keep speaking practice to vocabulary the
+learner can follow, and notice words Anki says they recognise but they
+can't produce (#93). Shape discussed: read-only, from a copy of
+`collection.anki2` (full review log, replayable through this repo's
+FSRS) or AnkiConnect (live, Anki must be open); the backend returns a
+summary and a word check (the agent sends a sentence's dictionary forms,
+the backend says which are unknown or weak), never the whole vocabulary.
+Hard parts: a mapping per note type and deck, sentence cards covering
+many words, recognition vs use, sync freshness. **Overlaps
+Language-Lab's `KNOWN_WORDS.csv` and its planned "Pinned Sentence Miner"
+(known-vocabulary lock, one new thing per sentence)**: decide the source
+of truth before building (relates to "Language curriculum: two sources of
+truth" and #7). **Waiting on the user:** where Anki runs (Anki is not on
+this laptop; desktop elsewhere or AnkiDroid?), whether FSRS is on, which
+decks matter, and optionally a copy of the collection to inspect before
+a design entry.
+
 ### Another provider for the text and voice clients (`decisions.md` #83)
 
 The text client (`clients/llm_client.py`, Chat Completions) and the voice

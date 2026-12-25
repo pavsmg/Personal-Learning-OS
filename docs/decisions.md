@@ -5357,3 +5357,31 @@ guessing wouldn't.
 **Status:** Decided and built (2026-12-24), branch `cv-recall` (same PR
 as #94). The two patterns above are corrected on the server by hand once
 this is deployed (user's answers, 2026-12-24).
+
+---
+
+## 96. The Linux practice lab becomes `cs-hands-on`, a workspace that tracks nothing
+
+**Context:** `pavsmg/linux-practice-lab` was where this project started:
+a Claude Code sandbox with its own `MISTAKES.md`, `PYTHON_MISTAKES.md`,
+practice logs, a `ROADMAP.md` with retention checks, and an `Inbox.md`
+promoted to the vault. Unused since 2026-08-01. Its patterns were
+imported here on 2026-12-18 (#81), but its `CLAUDE.md` still told an
+agent to track mistakes in its own files, with the old "2 clean sessions"
+rule (#90 replaced it), and pointed at an old vault path: a session there
+would have recorded in two places under two sets of rules. The one thing
+it does that this repo can't is give practice commands a safe place to
+run.
+
+**Decision** (user, 2026-12-24): rename it `pavsmg/cs-hands-on` and keep
+only that job: a disposable, git-ignored `sandbox/` and kept exercises in
+`topics/<domain>/`. Its new `AGENTS.md` (imported by `CLAUDE.md`) says
+tutoring goes through the `learning-os-tutor` skill and records nothing
+in files. The old tracking files and `CLAUDE.md` move to `archive/` as
+history. The July retention results from its practice log were added on
+the server as graded evidence (5 rows, quality 0.7 as reconstructed,
+source `linux-practice-lab`); its three Inbox entries became vault notes
+through `/study-notes`.
+
+**Status:** Done (2026-12-24): `cs-hands-on` commit `40395d3`, vault
+commit `6d7153f`.

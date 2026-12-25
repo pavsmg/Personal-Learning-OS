@@ -26,13 +26,41 @@ re-deriving scope from `vision.md`/`architecture.md` each time.
 
 ## Where to resume
 
+**End of 2026-12-24: everything deployed; next, real sessions.** Merged
+and live on the server: #12, #13, #16 and #17 (decisions #89–#95; schema
+v9, 29 tools); the skill ZIP on claude.ai is rebuilt from `b2542d3`. Done
+by hand on the server: the user set first priorities (checked with
+`list_priorities`); four English patterns have confirmed kinds
+("comparative structure errors" → `habit`, "stacked prepositions" →
+`fluency`, the a/an and "how … like" patterns confirmed as they were);
+the Linux lab's July results went in as 5 graded evidence rows (source
+`linux-practice-lab`), so `Input Output Redirection and Pipes`, `Finding
+Files with find and locate` and `Archiving and Compressing` are
+`learning` and due. The Linux lab is now `pavsmg/cs-hands-on` (#96): the
+hands-on workspace, tracking nothing itself; its Inbox became vault
+notes (Starship; additions to PS1 and virtual environment, vault commit
+`6d7153f`).
+
+**Next:** real sessions before any more building (backlog: "Try #92",
+"Try #93"): Linux practice in `~/Projects/cs-hands-on`, a Japanese
+speaking practice, a grammar question; then "review what was recorded"
+(copy the server's exports, compare with what the user remembers). **Open
+with the user:** the Anki connection (backlog, discussion started
+2026-12-24: where Anki runs, FSRS on or off, which decks, a copy of the
+collection to look at, and the overlap with Language-Lab's
+`KNOWN_WORDS.csv`). **Housekeeping the user does:** remove Claude Code's
+local `learning-os` stdio connection (it writes to the laptop's old
+database; the claude.ai connector already reaches the server) and rotate
+`MCP_TOKEN` (printed by mistake in a session transcript on 2026-12-24).
+Three merged branches remain on GitHub (`remote-mcp`,
+`explanation-limit`, `search-accents`). Server updates: in `deploy/`,
+`git pull && sudo docker compose up -d --build`.
+
 **Pattern kinds confirmed by the learner, 2026-12-24 (decisions.md #95),
 branch `cv-recall`.** Patterns have `kind_confirmed` (schema v9); the
 skill asks the learner about guessed kinds at the end of a session and no
-longer records self-corrections as slips. After deploying: set
-"comparative structure errors" to `habit` and "stacked prepositions" to
-`fluency` (a self-correction, not an error), both confirmed, per the
-user's answers.
+longer records self-corrections as slips. Deployed; the two English
+patterns were corrected on the server per the user's answers.
 
 **CV strengths must still be remembered, 2026-12-24 (decisions.md #94),
 branch `cv-recall`.** `get_cv_strengths` requires predicted recall today
